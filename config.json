@@ -1,4 +1,5 @@
 {
+  "apiBaseUrl": "https://for-motel-elections-halo.trycloudflare.com",
   "gatewayUrl": "https://for-motel-elections-halo.trycloudflare.com",
   "googleClientId": "301774544276-7ncpcotidvuuh5qods5ofb2099918tpo.apps.googleusercontent.com",
   "discordClientId": "1576391849801818202",

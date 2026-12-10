@@ -1,0 +1,198 @@
+{
+  "name": "arquipelago",
+  "displayName": "Arquipélago",
+  "widthTiles": 1024,
+  "heightTiles": 1024,
+  "worldWidthCm": 102400,
+  "worldHeightCm": 102400,
+  "tileSizeCm": 100,
+  "gridWidth": 256,
+  "gridHeight": 256,
+  "minHeight": -1.8,
+  "maxHeight": 4.325,
+  "waterLevel": 0.0,
+  "heightData": "assets/maps/arquipelago_height.bin",
+  "minimapImage": "assets/maps/arquipelago_minimap.webp",
+  "spawnTile": {
+    "x": 512,
+    "y": 512
+  },
+  "landmarks": [
+    {
+      "name": "Capital das Velas",
+      "x": 512,
+      "y": 512,
+      "kind": "city"
+    },
+    {
+      "name": "Manguezal",
+      "x": 842,
+      "y": 512,
+      "kind": "island"
+    },
+    {
+      "name": "Dunas",
+      "x": 745,
+      "y": 745,
+      "kind": "island"
+    },
+    {
+      "name": "Mata Tropical",
+      "x": 512,
+      "y": 842,
+      "kind": "island"
+    },
+    {
+      "name": "Recife",
+      "x": 279,
+      "y": 745,
+      "kind": "island"
+    },
+    {
+      "name": "Tundra",
+      "x": 182,
+      "y": 512,
+      "kind": "island"
+    },
+    {
+      "name": "Pântano",
+      "x": 279,
+      "y": 279,
+      "kind": "island"
+    },
+    {
+      "name": "Falésias",
+      "x": 512,
+      "y": 182,
+      "kind": "island"
+    },
+    {
+      "name": "Vulcão",
+      "x": 745,
+      "y": 279,
+      "kind": "island"
+    },
+    {
+      "name": "Porto: Capital das Velas",
+      "x": 671,
+      "y": 512,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Manguezal",
+      "x": 756,
+      "y": 512,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Dunas",
+      "x": 687,
+      "y": 687,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Mata Tropical",
+      "x": 512,
+      "y": 754,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Recife",
+      "x": 322,
+      "y": 702,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Tundra",
+      "x": 281,
+      "y": 512,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Pântano",
+      "x": 327,
+      "y": 327,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Falésias",
+      "x": 512,
+      "y": 267,
+      "kind": "port"
+    },
+    {
+      "name": "Porto: Vulcão",
+      "x": 691,
+      "y": 333,
+      "kind": "port"
+    },
+    {
+      "name": "Archipelago Guide",
+      "x": 512,
+      "y": 517,
+      "kind": "npc"
+    },
+    {
+      "name": "Sail Market",
+      "x": 519,
+      "y": 508,
+      "kind": "npc"
+    }
+  ],
+  "areas": [
+    {
+      "id": 187,
+      "name": "Capital das Velas",
+      "color": "#a99b6c",
+      "isCity": true
+    },
+    {
+      "id": 190,
+      "name": "Mata Tropical",
+      "color": "#317547",
+      "isCity": false
+    },
+    {
+      "id": 195,
+      "name": "Vulcão",
+      "color": "#965e50",
+      "isCity": false
+    },
+    {
+      "id": 194,
+      "name": "Falésias",
+      "color": "#9a9690",
+      "isCity": false
+    },
+    {
+      "id": 192,
+      "name": "Tundra",
+      "color": "#b6d5de",
+      "isCity": false
+    },
+    {
+      "id": 189,
+      "name": "Dunas",
+      "color": "#d1af70",
+      "isCity": false
+    },
+    {
+      "id": 188,
+      "name": "Manguezal",
+      "color": "#48825e",
+      "isCity": false
+    },
+    {
+      "id": 193,
+      "name": "Pântano",
+      "color": "#697c43",
+      "isCity": false
+    },
+    {
+      "id": 191,
+      "name": "Recife",
+      "color": "#dfca8f",
+      "isCity": false
+    }
+  ]
+}

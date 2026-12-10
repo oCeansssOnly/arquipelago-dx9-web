@@ -4557,11 +4557,13 @@ async function startBootSequence(options = { mode: 'oauth' }) {
       }
       setProgress('Obtendo credenciais seguras...', 2);
       const ticket = await fetchWasmTicket(state.sessionToken);
+      const urlChar = new URLSearchParams(window.location.search).get('char') || '';
       window.__TOP_AUTOLOGIN__ = {
         username: ticket.username,
         password: ticket.password,
         region: ticket.region,
         server: ticket.server,
+        ...(urlChar ? { autoChar: urlChar } : {}),
       };
       window.__TOP_WS_URL__ = `${wsBase}/ws-raw?token=${encodeURIComponent(state.sessionToken)}`;
       appendLog(`Ticket WASM pronto para conta ${ticket.username}.`);
@@ -4641,6 +4643,18 @@ function wireUiControls() {
     dom.btnToggleAudio.classList.toggle('active', !state.audioMuted);
   });
 
+  const returnToPortal = () => {
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: 'arquipelago:exit-game' }, window.location.origin);
+        return;
+      } catch {}
+    }
+    window.location.assign('./');
+  };
+  document.getElementById('btn-hud-portal')?.addEventListener('click', returnToPortal);
+  document.getElementById('btn-return-portal')?.addEventListener('click', returnToPortal);
+
   dom.btnToggleFullscreen.addEventListener('click', () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {});
@@ -4687,10 +4701,24 @@ async function main() {
 
   await loadConfig();
   await Promise.all([checkGatewayHealth(), restoreAuthSession()]);
-  await initGoogleSignIn();
 
-  // Optional `?autostart=1` for automated local testing
   const params = new URLSearchParams(window.location.search);
+  const fromPortal = params.get('portal') === '1';
+  const devMode = params.get('dev') === '1';
+
+  // Portal-first architecture: login happens on the Portal (./), NEVER inside the game tab!
+  if (state.sessionToken && (fromPortal || params.get('autostart') === '1')) {
+    dom.authSection?.classList.add('hidden');
+    startBootSequence({ mode: 'oauth' });
+    return;
+  }
+
+  if (!devMode && !state.sessionToken && window.location.pathname.endsWith('play.html')) {
+    window.location.replace('./');
+    return;
+  }
+
+  await initGoogleSignIn();
   if (params.get('autostart') === '1') {
     startBootSequence({ mode: state.sessionToken ? 'oauth' : 'dev' });
   }
