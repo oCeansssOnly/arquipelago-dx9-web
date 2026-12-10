@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="./style.css?v=20261210e" />
+  <link rel="stylesheet" href="./style.css?v=20261210f" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -34,13 +34,15 @@
 
   <!-- Top-center subtle HUD controls (never overlaps minimap!) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v6)">
       <span><strong id="hud-fps">--</strong> FPS</span>
+      <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
       <span id="hud-vfs" title="Assets carregados sob demanda">
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
+      <span style="opacity:.55;font-size:.62rem">v6</span>
     </div>
     <button id="btn-toggle-stats" class="hud-icon-btn active" type="button" title="Mostrar/ocultar FPS e Ping" aria-label="FPS e Ping">
       📊
@@ -220,6 +222,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261210e"></script>
+  <script type="module" src="./runner.js?v=20261210f"></script>
 </body>
 </html>

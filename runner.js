@@ -67,6 +67,7 @@ const dom = {
   hudCorner: document.getElementById('hud-corner'),
   hudStats: document.getElementById('hud-stats'),
   hudFps: document.getElementById('hud-fps'),
+  hudFrameMs: document.getElementById('hud-frame-ms'),
   hudPing: document.getElementById('hud-ping'),
   hudFetchDot: document.getElementById('hud-fetch-dot'),
   hudFetchCount: document.getElementById('hud-fetch-count'),
@@ -571,25 +572,70 @@ class AssetCacheDB {
   constructor() {
     this.db = null;
     this.pendingWrites = [];
+    this.deferredLargeWrites = [];
     this.flushTimer = null;
+    this.hooksInstalled = false;
+  }
+
+  installDeferredFlushHooks() {
+    if (this.hooksInstalled) return;
+    this.hooksInstalled = true;
+    const flushLarge = () => {
+      if (!this.db || this.deferredLargeWrites.length === 0) return;
+      const items = this.deferredLargeWrites.splice(0, 6);
+      try {
+        const tx = this.db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        for (const rec of items) store.put(rec);
+      } catch {}
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flushLarge();
+    });
+    window.addEventListener('pagehide', flushLarge);
   }
 
   queuePut(key, bytes, size, relPath = '') {
-    if (!this.db) return;
-    this.pendingWrites.push({ key, relPath, size, data: bytes, ts: Date.now() });
-    if (this.pendingWrites.length >= 24) {
-      this.flushWrites();
-    } else if (!this.flushTimer) {
+    if (!this.db || !(bytes instanceof Uint8Array)) return;
+    this.installDeferredFlushHooks();
+    const rec = { key, relPath, size, data: bytes, ts: Date.now() };
+    // Never structured-clone multi-megabyte maps into LevelDB during active gameplay frames!
+    if (bytes.byteLength > 4 * 1024 * 1024) {
+      if (this.deferredLargeWrites.length < 12) {
+        this.deferredLargeWrites.push(rec);
+      }
+      return;
+    }
+    this.pendingWrites.push(rec);
+    if (!this.flushTimer) {
       this.flushTimer = setTimeout(() => {
         this.flushTimer = null;
-        this.flushWrites();
-      }, 2200);
+        this.scheduleIdleFlush();
+      }, 3000);
+    }
+  }
+
+  scheduleIdleFlush() {
+    const run = () => this.flushWrites();
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 2000 });
+    } else {
+      setTimeout(run, 100);
     }
   }
 
   flushWrites() {
     if (!this.db || this.pendingWrites.length === 0) return;
-    const batch = this.pendingWrites.splice(0, 32);
+    // Cap each IndexedDB transaction to <= 8 small files and <= 1.2 MB to prevent main-thread pauses
+    const batch = [];
+    let batchBytes = 0;
+    while (this.pendingWrites.length > 0 && batch.length < 8) {
+      const next = this.pendingWrites[0];
+      if (batch.length > 0 && batchBytes + next.data.byteLength > 1200 * 1024) break;
+      batch.push(this.pendingWrites.shift());
+      batchBytes += next.data.byteLength;
+    }
+    if (batch.length === 0) return;
     try {
       const tx = this.db.transaction(IDB_STORE, 'readwrite');
       const store = tx.objectStore(IDB_STORE);
@@ -598,7 +644,10 @@ class AssetCacheDB {
       }
       if (this.pendingWrites.length > 0) {
         tx.oncomplete = () => {
-          setTimeout(() => this.flushWrites(), 250);
+          this.flushTimer = setTimeout(() => {
+            this.flushTimer = null;
+            this.scheduleIdleFlush();
+          }, 1200);
         };
       }
     } catch {
@@ -945,7 +994,7 @@ function startBackgroundPrefetcher(FS, assetBase) {
   };
 
   // Tier 1: Critical world-entry files (prevents 1-3s freezes entering Argent City)
-  const tier1 = [
+  const tier1Large = [
     'model/scene/login02.lmo',
     'texture/scene/login61.dds',
     'texture/scene/login62.tga',
@@ -956,65 +1005,51 @@ function startBackgroundPrefetcher(FS, assetBase) {
     'texture/minimap/garner/garner.pk',
     'map/garner.map',
   ];
-  for (const p of tier1) enqueue(p, 'high');
+  for (const p of tier1Large) enqueue(p, 'high');
 
-  // Tier 2: On desktop, silently stream Argent City buildings, scene textures, effects & animations
-  // On mobile, skip bulk low-priority background prefetching so 100% of phone CPU stays on 30 FPS rendering!
+  // Tier 2: On desktop, batch-stream ALL scene models & textures + effects & items
+  // using POST /api/assets/batch (32 files per single gzipped HTTP request -> ~50 requests total!)
+  // On mobile, skip bulk low-priority background prefetching so 100% of phone CPU stays on rendering!
   if (!mobile) {
     const allKeys = Object.keys(assetIndex);
+    // Argent City first (highest hit rate right at spawn), then all remaining scene models/textures/effects
+    const priorityBuckets = [[], [], []];
     for (const k of allKeys) {
       if (
         k.startsWith('model/scene/by-') ||
         k.startsWith('model/scene/nml-') ||
         k.startsWith('texture/scene/01') ||
-        k.startsWith('texture/scene/02') ||
+        k.startsWith('texture/scene/02')
+      ) {
+        priorityBuckets[0].push(k);
+      } else if (
+        k.startsWith('model/scene/') ||
+        k.startsWith('texture/scene/') ||
         k.startsWith('effect/') ||
-        k.startsWith('texture/effect/') ||
         k.startsWith('model/item/') ||
-        k.startsWith('texture/item/') ||
+        k.startsWith('texture/item/')
+      ) {
+        priorityBuckets[1].push(k);
+      } else if (
+        k.startsWith('texture/effect/') ||
         k.startsWith('animation/00') ||
         k.startsWith('animation/02') ||
         k.startsWith('texture/icon/')
       ) {
-        enqueue(k, 'low');
+        priorityBuckets[2].push(k);
       }
+    }
+    for (const bucket of priorityBuckets) {
+      for (const k of bucket) enqueue(k, 'low');
     }
   }
 
   let prefetchedCount = 0;
-  const maxLowCount = mobile ? 0 : 1200;
+  const maxLowCount = mobile ? 0 : 4000;
+  const textDecoder = new TextDecoder('utf-8');
 
-  async function fetchAndHydrate(relPath) {
+  function writeToMemfs(relPath, bytes, saveToCache = true) {
     const low = relPath.toLowerCase();
-    if (existsInMemfs(relPath)) return;
-
-    // Wait briefly if a synchronous on-demand VFS XHR is running so it gets full bandwidth
-    while (state.vfsActiveFetches > 0) {
-      await new Promise((r) => setTimeout(r, 80));
-    }
-
-    let bytes = null;
-    const cacheKey = `v1::${low}`;
-    if (activeAssetCache) {
-      bytes = await activeAssetCache.get(cacheKey);
-    }
-
-    if (!bytes) {
-      const encodedPath = relPath.split('/').map(encodeURIComponent).join('/');
-      const url = `${assetBase}/${encodedPath}`;
-      try {
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const buf = await res.arrayBuffer();
-        bytes = new Uint8Array(buf);
-        if (activeAssetCache && bytes.byteLength <= 60 * 1024 * 1024) {
-          activeAssetCache.queuePut(cacheKey, bytes, bytes.byteLength, relPath);
-        }
-      } catch {
-        return;
-      }
-    }
-
     if (!bytes || existsInMemfs(relPath)) return;
     const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
     const slash = clean.lastIndexOf('/');
@@ -1023,35 +1058,123 @@ function startBackgroundPrefetcher(FS, assetBase) {
       FS.writeFile(clean, bytes);
       written.add(low);
       prefetchedCount++;
+      if (saveToCache && activeAssetCache && bytes.byteLength <= 60 * 1024 * 1024) {
+        activeAssetCache.queuePut(`v1::${low}`, bytes, bytes.byteLength, relPath);
+      }
     } catch {
       // Ignore MEMFS write errors
     }
   }
 
+  async function fetchSingleAndHydrate(relPath) {
+    const low = relPath.toLowerCase();
+    if (existsInMemfs(relPath)) return;
+    while (state.vfsActiveFetches > 0) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    const cacheKey = `v1::${low}`;
+    if (activeAssetCache) {
+      const cached = await activeAssetCache.get(cacheKey);
+      if (cached) {
+        writeToMemfs(relPath, cached, false);
+        return;
+      }
+    }
+    const encodedPath = relPath.split('/').map(encodeURIComponent).join('/');
+    try {
+      const res = await fetch(`${assetBase}/${encodedPath}`);
+      if (!res.ok) return;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      writeToMemfs(relPath, bytes, true);
+    } catch {}
+  }
+
+  async function fetchBatchAndHydrate(relPaths) {
+    const needed = [];
+    for (const relPath of relPaths) {
+      if (existsInMemfs(relPath)) continue;
+      if (activeAssetCache) {
+        const cached = await activeAssetCache.get(`v1::${relPath.toLowerCase()}`);
+        if (cached) {
+          writeToMemfs(relPath, cached, false);
+          continue;
+        }
+      }
+      needed.push(relPath);
+    }
+    if (needed.length === 0) return;
+
+    while (state.vfsActiveFetches > 0) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+
+    try {
+      const res = await fetch(`${state.config.gatewayUrl}/api/assets/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths: needed }),
+      });
+      if (!res.ok) return;
+      const buf = await res.arrayBuffer();
+      const view = new DataView(buf);
+      const u8 = new Uint8Array(buf);
+      if (buf.byteLength < 4) return;
+      const count = view.getUint32(0, true);
+      let off = 4;
+      for (let i = 0; i < count && off + 6 <= buf.byteLength; i++) {
+        const pathLen = view.getUint16(off, true);
+        off += 2;
+        if (off + pathLen + 4 > buf.byteLength) break;
+        const rel = textDecoder.decode(u8.subarray(off, off + pathLen));
+        off += pathLen;
+        const dataLen = view.getUint32(off, true);
+        off += 4;
+        if (off + dataLen > buf.byteLength) break;
+        // Copy out a standalone slice so the big batch ArrayBuffer can be GC'd
+        const fileBytes = u8.slice(off, off + dataLen);
+        off += dataLen;
+        writeToMemfs(rel, fileBytes, true);
+      }
+    } catch {}
+  }
+
+  function isLargeSingleFile(rel) {
+    const low = rel.toLowerCase();
+    return low.endsWith('.map') || low.endsWith('.obj') || low.endsWith('.pk') || low === 'animation/0000.lab' || low === 'model/scene/login02.lmo';
+  }
+
   async function bgWorker() {
     while (true) {
-      let next = null;
       if (highPriority.length > 0) {
-        next = highPriority.shift();
-      } else if (lowPriority.length > 0 && prefetchedCount < maxLowCount) {
-        next = lowPriority.shift();
-      } else {
-        await new Promise((r) => setTimeout(r, 600));
+        const first = highPriority[0];
+        if (isLargeSingleFile(first)) {
+          highPriority.shift();
+          await fetchSingleAndHydrate(first);
+        } else {
+          const batch = [];
+          while (highPriority.length > 0 && batch.length < 24 && !isLargeSingleFile(highPriority[0])) {
+            batch.push(highPriority.shift());
+          }
+          await fetchBatchAndHydrate(batch);
+        }
+        await new Promise((r) => setTimeout(r, mobile ? 140 : 16));
         continue;
       }
-      if (next) {
-        await fetchAndHydrate(next);
-        // Yield between writes so main-thread rendering stays silky smooth
-        await new Promise((r) => setTimeout(r, mobile ? 140 : 12));
+      if (lowPriority.length > 0 && prefetchedCount < maxLowCount) {
+        const batch = lowPriority.splice(0, 32);
+        await fetchBatchAndHydrate(batch);
+        await new Promise((r) => setTimeout(r, 25));
+        continue;
       }
+      await new Promise((r) => setTimeout(r, 600));
     }
   }
 
-  const concurrency = mobile ? 1 : 4;
+  const concurrency = mobile ? 1 : 3;
   for (let i = 0; i < concurrency; i++) {
     bgWorker();
   }
-  appendLog(`Prefetcher assíncrono iniciado (${highPriority.length} prioritários + ${Math.min(lowPriority.length, maxLowCount)} em segundo plano).`);
+  appendLog(`Prefetcher em lote iniciado (${highPriority.length} prioritários + ${Math.min(lowPriority.length, maxLowCount)} em segundo plano).`);
 }
 
 function buildSystemIni(resInfo) {
@@ -1388,6 +1511,7 @@ function bindWasmExports(mod) {
     onFocus: fn('_topcompat_on_focus'),
     injectKey: fn('_topcompat_inject_key'),
     getFps: fn('_topcompat_get_fps'),
+    getFrameMs: fn('_topcompat_get_frame_ms'),
     setMobileMode: fn('_topcompat_set_mobile_mode'),
     onJoystick: fn('_topcompat_on_joystick'),
     onCameraDrag: fn('_topcompat_on_camera_drag'),
@@ -2176,6 +2300,9 @@ function startMetricsLoop() {
       const wasmFps = state.wasmApi?.getFps ? state.wasmApi.getFps() : 0;
       const fps = wasmFps > 0 ? wasmFps : Math.round((frames * 1000) / elapsed);
       dom.hudFps.textContent = String(fps);
+      if (dom.hudFrameMs && state.wasmApi?.getFrameMs) {
+        dom.hudFrameMs.textContent = `${state.wasmApi.getFrameMs()}ms`;
+      }
       frames = 0;
       lastTs = now;
     }
