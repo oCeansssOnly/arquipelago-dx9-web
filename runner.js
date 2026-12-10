@@ -72,11 +72,10 @@ const dom = {
   hudFetchDot: document.getElementById('hud-fetch-dot'),
   hudFetchCount: document.getElementById('hud-fetch-count'),
   btnOpenSettings: document.getElementById('btn-open-settings'),
-  btnToggleStats: document.getElementById('btn-toggle-stats'),
   btnToggleAudio: document.getElementById('btn-toggle-audio'),
-  btnToggleTouch: document.getElementById('btn-toggle-touch'),
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
+  mobTopCluster: document.getElementById('mob-top-cluster'),
   mobileKbdBar: document.getElementById('mobile-kbd-bar'),
   mobileKbdForm: document.getElementById('mobile-kbd-form'),
   mobileChatHistory: document.getElementById('mobile-chat-history'),
@@ -96,6 +95,16 @@ const dom = {
   pickerGrid: document.getElementById('picker-grid'),
   btnClosePicker: document.getElementById('btn-close-picker'),
   btnPickerClear: document.getElementById('btn-picker-clear'),
+  hudEditorOverlay: document.getElementById('hud-editor-overlay'),
+  hudEditorLayer: document.getElementById('hud-editor-layer'),
+  hudEdSelectedName: document.getElementById('hud-ed-selected-name'),
+  hudEdScaleWrap: document.getElementById('hud-ed-scale-wrap'),
+  hudEdScale: document.getElementById('hud-ed-scale'),
+  hudEdScaleVal: document.getElementById('hud-ed-scale-val'),
+  btnHudEdReset: document.getElementById('btn-hud-ed-reset'),
+  btnHudEdCancel: document.getElementById('btn-hud-ed-cancel'),
+  btnHudEdSave: document.getElementById('btn-hud-ed-save'),
+  btnOpenHudEditor: document.getElementById('btn-open-hud-editor'),
   btnRestoreTouchHud: document.getElementById('btn-restore-touch-hud'),
   portraitLockOverlay: document.getElementById('portrait-lock-overlay'),
   btnForceLandscape: document.getElementById('btn-force-landscape'),
@@ -109,6 +118,7 @@ const dom = {
   settingsReloadBanner: document.getElementById('settings-reload-banner'),
   btnSettingsReload: document.getElementById('btn-settings-reload'),
   setAntialias: document.getElementById('set-antialias'),
+  setShowStats: document.getElementById('set-show-stats'),
   setGroundMark: document.getElementById('set-ground-mark'),
   setEffects: document.getElementById('set-effects'),
   setApparel: document.getElementById('set-apparel'),
@@ -140,6 +150,7 @@ function getDefaultSettings() {
     renderScale: 1.0,
     textureLod: 0, // 0=Alta, 1=Média, 2=Baixa
     antialias: !mobile, // MSAA on by default on PC, off on mobile for max 60 FPS headroom
+    showStats: true, // FPS / frame ms / Ping badge (configurable in Settings for PC & Mobile)
     groundMark: true,
     effects: true,
     apparel: true,
@@ -1649,6 +1660,33 @@ function bindWasmExports(mod) {
     isEntityAt: fn('_topcompat_is_entity_at'),
     hasOpenPopup: fn('_topcompat_has_open_popup'),
     getOpenWindowsMask: fn('_topcompat_get_open_windows_mask'),
+    toggleWindow: (key) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_toggle_window', 'number', ['string'], [String(key || '')]);
+        }
+      } catch {}
+      return 0;
+    },
+    closeTopPopup: fn('_topcompat_close_top_popup'),
+    getHudRects: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_hud_rects', 'string', [], []));
+        }
+      } catch {}
+      return { canvasW: 1280, canvasH: 720, items: [] };
+    },
+    setHudFormLayout: (formName, x, y, scale) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_set_hud_form_layout', 'number', ['string', 'number', 'number', 'number'], [String(formName || ''), Math.round(x), Math.round(y), Number(scale) || 1]);
+        }
+      } catch {}
+      return 0;
+    },
+    resetHudFormLayouts: fn('_topcompat_reset_hud_form_layouts'),
+    backgroundNetTick: fn('_topcompat_background_net_tick'),
     submitMobileText: (text, sendEnter = 1) => {
       try {
         if (mod && typeof mod.ccall === 'function') {
@@ -2075,6 +2113,14 @@ function installInputBridge() {
   document.addEventListener('visibilitychange', () => {
     if (state.running) {
       state.wasmApi?.onFocus?.(document.hidden ? 0 : 1);
+      if (document.hidden) {
+        state.wasmApi?.backgroundNetTick?.();
+      }
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (state.running && hudLayoutAppliedForWorld) {
+      applySavedHudLayout();
     }
   });
 
@@ -2734,15 +2780,36 @@ function installInputBridge() {
     }
   }, 450);
 
-  // --- Quick Hotkeys & Direct 1-Tap RPG Dock Buttons (Alt+E/A/S/Q, Tab, Escape) ---
+  // --- Direct 1-Tap RPG Dock Buttons (Bolsa, Status, Skills, Quests, Mapa) + Close Popup ---
+  // Uses direct C++ form toggle/close exports (100% reliable — no fragile Tab/Escape key spoofing!)
+  document.querySelectorAll('[data-win-toggle]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const key = btn.getAttribute('data-win-toggle');
+      if (!key || !state.running) return;
+      dom.mobExtraTray?.classList.add('hidden');
+      dom.btnMobExtraFan?.classList.remove('active');
+      state.wasmApi?.toggleWindow?.(key);
+      syncActiveWindowHighlights();
+    });
+  });
+
+  dom.btnMobClosePopup?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.closeTopPopup?.();
+    syncActiveWindowHighlights();
+  });
+
+  // Fallback for any remaining hotkey buttons
   document.querySelectorAll('[data-hotkey]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       const spec = btn.getAttribute('data-hotkey');
       if (!spec || !state.running) return;
-      dom.mobExtraTray?.classList.add('hidden');
-      dom.btnMobExtraFan?.classList.remove('active');
       triggerHotkey(spec);
       window.setTimeout(syncActiveWindowHighlights, 90);
     });
@@ -2920,15 +2987,43 @@ async function launchWasmClient(downloadedFiles) {
 // Live FPS & Periodic Ping Loop
 // ============================================================================
 let metricsStarted = false;
+let lastRafTickMs = performance.now();
+let bgKeepaliveWorker = null;
+let hudLayoutAppliedForWorld = false;
+
+function startBackgroundKeepaliveWorker() {
+  if (bgKeepaliveWorker) return;
+  try {
+    const code = 'setInterval(() => postMessage(1), 250);';
+    const blob = new Blob([code], { type: 'application/javascript' });
+    bgKeepaliveWorker = new Worker(URL.createObjectURL(blob));
+    bgKeepaliveWorker.onmessage = () => {
+      if (!state.running || !state.wasmApi?.backgroundNetTick) return;
+      if (document.hidden || performance.now() - lastRafTickMs > 400) {
+        state.wasmApi.backgroundNetTick();
+      }
+    };
+  } catch {
+    // Fallback if CSP blocks Blob workers
+    window.setInterval(() => {
+      if (!state.running || !state.wasmApi?.backgroundNetTick) return;
+      if (document.hidden || performance.now() - lastRafTickMs > 400) {
+        state.wasmApi.backgroundNetTick();
+      }
+    }, 500);
+  }
+}
 
 function startMetricsLoop() {
   if (metricsStarted) return;
   metricsStarted = true;
+  startBackgroundKeepaliveWorker();
 
   let frames = 0;
   let lastTs = performance.now();
 
   function tick(now) {
+    lastRafTickMs = now;
     frames++;
     const elapsed = now - lastTs;
     if (elapsed >= 600) {
@@ -2955,6 +3050,15 @@ function startMetricsLoop() {
 
   window.setInterval(() => {
     if (state.running && !document.hidden) {
+      const ws = state.wasmApi?.getWorldState?.();
+      if (ws && ws.inWorld) {
+        if (!hudLayoutAppliedForWorld) {
+          hudLayoutAppliedForWorld = true;
+          applySavedHudLayout();
+        }
+      } else {
+        hudLayoutAppliedForWorld = false;
+      }
       if (state.touchEnabled) {
         refreshMobileSkillWheel();
         syncActiveWindowHighlights();
@@ -3245,6 +3349,9 @@ function applySettingsLive() {
   const s = state.settings;
   if (!s) return;
   document.documentElement.style.setProperty('--mob-hud-opacity', String((s.hudOpacity || 90) / 100));
+  const showStats = s.showStats !== false;
+  state.statsVisible = showStats;
+  dom.hudStats?.classList.toggle('hidden', !showStats);
   if (!state.running || !state.wasmApi) return;
 
   const chatModeInt = s.chatMode === 'minimal' ? 1 : s.chatMode === 'immersive' ? 2 : 0;
@@ -3293,6 +3400,7 @@ function syncSettingsModalUi() {
   });
 
   if (dom.setAntialias) dom.setAntialias.checked = Boolean(s.antialias);
+  if (dom.setShowStats) dom.setShowStats.checked = s.showStats !== false;
   if (dom.setGroundMark) dom.setGroundMark.checked = Boolean(s.groundMark);
   if (dom.setEffects) dom.setEffects.checked = Boolean(s.effects);
   if (dom.setApparel) dom.setApparel.checked = Boolean(s.apparel);
@@ -3371,6 +3479,7 @@ function wireSettingsModal() {
   });
 
   dom.setAntialias?.addEventListener('change', () => update({ antialias: dom.setAntialias.checked }));
+  dom.setShowStats?.addEventListener('change', () => update({ showStats: dom.setShowStats.checked }));
   dom.setGroundMark?.addEventListener('change', () => update({ groundMark: dom.setGroundMark.checked }));
   dom.setEffects?.addEventListener('change', () => update({ effects: dom.setEffects.checked }));
   dom.setApparel?.addEventListener('change', () => update({ apparel: dom.setApparel.checked }));
@@ -3396,6 +3505,389 @@ function wireSettingsModal() {
 
   dom.btnSettingsReload?.addEventListener('click', () => {
     window.location.reload();
+  });
+
+  dom.btnOpenHudEditor?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeModal();
+    enterHudEditMode();
+  });
+}
+
+// ============================================================================
+// Interactive HUD Layout Editor (PC & Mobile: Drag & Resize Native Game HUD + Touch Buttons!)
+// ============================================================================
+const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v1';
+
+const MOBILE_EDITABLE_DEFS = [
+  { id: 'joystick', label: 'Analógico',      shortLabel: 'Analógico', getEl: () => dom.mobileJoystick },
+  { id: 'attack',   label: 'Botão Ação',     shortLabel: 'Ação',      getEl: () => dom.btnMobileAttack },
+  { id: 'slot0',    label: 'Habilidade 1',   shortLabel: 'H1',        getEl: () => document.querySelector('[data-fast-slot="0"]') },
+  { id: 'slot1',    label: 'Habilidade 2',   shortLabel: 'H2',        getEl: () => document.querySelector('[data-fast-slot="1"]') },
+  { id: 'slot2',    label: 'Habilidade 3',   shortLabel: 'H3',        getEl: () => document.querySelector('[data-fast-slot="2"]') },
+  { id: 'slot3',    label: 'Habilidade 4',   shortLabel: 'H4',        getEl: () => document.querySelector('[data-fast-slot="3"]') },
+  { id: 'slot4',    label: 'Poção HP',       shortLabel: 'HP',        getEl: () => document.querySelector('[data-fast-slot="4"]') },
+  { id: 'slot5',    label: 'Poção SP',       shortLabel: 'SP',        getEl: () => document.querySelector('[data-fast-slot="5"]') },
+  { id: 'buffs',    label: 'Botão Buffs',    shortLabel: 'Buffs',     getEl: () => dom.btnMobExtraFan },
+  { id: 'dock',     label: 'Barra de Menus', shortLabel: 'Menus',     getEl: () => dom.mobTopCluster },
+  { id: 'minchat',  label: 'Chat Rápido',    shortLabel: 'Chat',      getEl: () => dom.minimalChatFeed },
+];
+
+function getCanvasInnerRect() {
+  const canvas = dom.canvas;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) {
+    return { left: 0, top: 0, width: 1280, height: 720 };
+  }
+  if (canvas.classList.contains('mobile-fill')) {
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  }
+  const cw = state.chosenRes?.w || canvas.width || 1280;
+  const ch = state.chosenRes?.h || canvas.height || 720;
+  const canvasAspect = cw / ch;
+  const rectAspect = rect.width / rect.height;
+  let drawW = rect.width;
+  let drawH = rect.height;
+  let offX = 0;
+  let offY = 0;
+  if (rectAspect > canvasAspect) {
+    drawW = rect.height * canvasAspect;
+    offX = (rect.width - drawW) * 0.5;
+  } else {
+    drawH = rect.width / canvasAspect;
+    offY = (rect.height - drawH) * 0.5;
+  }
+  return { left: rect.left + offX, top: rect.top + offY, width: drawW, height: drawH };
+}
+
+function loadSavedHudLayout() {
+  try {
+    const raw = localStorage.getItem(HUD_LAYOUT_KEY);
+    if (!raw) return { native: {}, mobile: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      native: (parsed && typeof parsed.native === 'object' && parsed.native) || {},
+      mobile: (parsed && typeof parsed.mobile === 'object' && parsed.mobile) || {},
+    };
+  } catch {
+    return { native: {}, mobile: {} };
+  }
+}
+
+function saveHudLayoutStore(layout) {
+  try {
+    localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(layout));
+  } catch {}
+}
+
+function applyMobileDomEntry(el, entry) {
+  if (!el) return;
+  if (!entry) {
+    el.style.left = '';
+    el.style.top = '';
+    el.style.right = '';
+    el.style.bottom = '';
+    el.style.transform = '';
+    el.style.transformOrigin = '';
+    return;
+  }
+  const vw = Math.max(320, window.innerWidth || 880);
+  const vh = Math.max(200, window.innerHeight || 390);
+  const leftPx = Math.max(0, Math.min(vw - 24, (entry.leftPct / 100) * vw));
+  const topPx = Math.max(0, Math.min(vh - 24, (entry.topPct / 100) * vh));
+  const sc = Math.max(0.7, Math.min(1.45, Number(entry.scale) || 1));
+  el.style.left = `${leftPx.toFixed(1)}px`;
+  el.style.top = `${topPx.toFixed(1)}px`;
+  el.style.right = 'auto';
+  el.style.bottom = 'auto';
+  el.style.transformOrigin = 'top left';
+  el.style.transform = sc === 1 ? 'none' : `scale(${sc.toFixed(2)})`;
+}
+
+function applySavedHudLayout(customStore = null) {
+  const layout = customStore || loadSavedHudLayout();
+  if (state.wasmApi?.getHudRects && state.wasmApi?.setHudFormLayout) {
+    const info = state.wasmApi.getHudRects();
+    const cw = info?.canvasW || state.chosenRes?.w || 1280;
+    const ch = info?.canvasH || state.chosenRes?.h || 720;
+    for (const [formId, entry] of Object.entries(layout.native || {})) {
+      if (!entry || typeof entry !== 'object') continue;
+      const x = Math.round(((entry.xPct || 0) / 100) * cw);
+      const y = Math.round(((entry.yPct || 0) / 100) * ch);
+      const sc = Math.max(0.65, Math.min(1.5, Number(entry.scale) || 1));
+      state.wasmApi.setHudFormLayout(formId, x, y, sc);
+    }
+  }
+  if (isMobileViewport() || state.touchEnabled) {
+    for (const def of MOBILE_EDITABLE_DEFS) {
+      const el = def.getEl();
+      if (!el) continue;
+      applyMobileDomEntry(el, layout.mobile?.[def.id] || null);
+    }
+  }
+}
+
+let hudEditSnapshot = null;
+let hudEditDraft = null;
+let hudEditItems = [];
+let hudEditSelected = null;
+
+function selectHudEditItem(item) {
+  hudEditSelected = item;
+  for (const it of hudEditItems) {
+    it.boxEl?.classList.toggle('selected', it === item);
+  }
+  if (!item) {
+    if (dom.hudEdSelectedName) dom.hudEdSelectedName.textContent = 'Toque ou arraste um elemento';
+    dom.hudEdScaleWrap?.classList.add('hidden');
+    return;
+  }
+  if (dom.hudEdSelectedName) dom.hudEdSelectedName.textContent = item.label;
+  dom.hudEdScaleWrap?.classList.remove('hidden');
+  const pct = Math.round((item.scale || 1) * 100);
+  if (dom.hudEdScale) dom.hudEdScale.value = String(pct);
+  if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${pct}%`;
+}
+
+function syncHudEditBoxStyle(item) {
+  if (!item.boxEl) return;
+  if (item.kind === 'native') {
+    const cr = getCanvasInnerRect();
+    const cw = item.canvasW || 1280;
+    const ch = item.canvasH || 720;
+    const sx = cr.width / cw;
+    const sy = cr.height / ch;
+    item.boxEl.style.left = `${(cr.left + item.x * sx).toFixed(1)}px`;
+    item.boxEl.style.top = `${(cr.top + item.y * sy).toFixed(1)}px`;
+    item.boxEl.style.width = `${Math.max(24, item.origW * item.scale * sx).toFixed(1)}px`;
+    item.boxEl.style.height = `${Math.max(20, item.origH * item.scale * sy).toFixed(1)}px`;
+  } else {
+    const r = item.domEl.getBoundingClientRect();
+    item.boxEl.style.left = `${r.left.toFixed(1)}px`;
+    item.boxEl.style.top = `${r.top.toFixed(1)}px`;
+    item.boxEl.style.width = `${Math.max(28, r.width).toFixed(1)}px`;
+    item.boxEl.style.height = `${Math.max(28, r.height).toFixed(1)}px`;
+  }
+}
+
+function applyHudEditItemTransform(item) {
+  if (item.kind === 'native') {
+    const cw = item.canvasW || 1280;
+    const ch = item.canvasH || 720;
+    const maxX = Math.max(0, cw - Math.round(item.origW * item.scale));
+    const maxY = Math.max(0, ch - Math.round(item.origH * item.scale));
+    item.x = Math.max(0, Math.min(maxX, Math.round(item.x)));
+    item.y = Math.max(0, Math.min(maxY, Math.round(item.y)));
+    state.wasmApi?.setHudFormLayout?.(item.id, item.x, item.y, item.scale);
+    hudEditDraft.native[item.id] = {
+      xPct: Number(((item.x / cw) * 100).toFixed(3)),
+      yPct: Number(((item.y / ch) * 100).toFixed(3)),
+      scale: Number(item.scale.toFixed(2)),
+    };
+  } else {
+    const vw = Math.max(320, window.innerWidth || 880);
+    const vh = Math.max(200, window.innerHeight || 390);
+    const maxL = Math.max(0, vw - Math.round(item.origW * item.scale));
+    const maxT = Math.max(0, vh - Math.round(item.origH * item.scale));
+    item.left = Math.max(0, Math.min(maxL, item.left));
+    item.top = Math.max(0, Math.min(maxT, item.top));
+    const entry = {
+      leftPct: Number(((item.left / vw) * 100).toFixed(3)),
+      topPct: Number(((item.top / vh) * 100).toFixed(3)),
+      scale: Number(item.scale.toFixed(2)),
+    };
+    hudEditDraft.mobile[item.id] = entry;
+    applyMobileDomEntry(item.domEl, entry);
+  }
+  syncHudEditBoxStyle(item);
+}
+
+function buildHudEditorHandles() {
+  if (!dom.hudEditorLayer) return;
+  dom.hudEditorLayer.innerHTML = '';
+  hudEditItems = [];
+  hudEditSelected = null;
+
+  const info = state.wasmApi?.getHudRects?.();
+  if (info && Array.isArray(info.items)) {
+    for (const f of info.items) {
+      if (!f.visible) continue;
+      hudEditItems.push({
+        kind: 'native',
+        id: f.id,
+        label: f.label,
+        x: f.x,
+        y: f.y,
+        origW: f.origW || f.w,
+        origH: f.origH || f.h,
+        scale: f.scale || 1,
+        canvasW: info.canvasW || 1280,
+        canvasH: info.canvasH || 720,
+      });
+    }
+  }
+
+  if (state.touchEnabled) {
+    for (const def of MOBILE_EDITABLE_DEFS) {
+      const el = def.getEl();
+      if (!el || el.classList.contains('hidden')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) continue;
+      const saved = hudEditDraft.mobile?.[def.id];
+      const sc = saved ? (Number(saved.scale) || 1) : 1;
+      hudEditItems.push({
+        kind: 'mobile',
+        id: def.id,
+        label: def.label,
+        shortLabel: def.shortLabel || def.label,
+        domEl: el,
+        left: r.left,
+        top: r.top,
+        origW: r.width / sc,
+        origH: r.height / sc,
+        scale: sc,
+      });
+    }
+  }
+
+  for (const item of hudEditItems) {
+    const box = document.createElement('div');
+    box.className = `hud-ed-box${item.kind === 'native' ? ' native-box' : ''}`;
+    box.setAttribute('data-ed-id', item.id);
+
+    const lbl = document.createElement('span');
+    lbl.className = 'hud-ed-label';
+    lbl.textContent = item.shortLabel || item.label;
+    box.appendChild(lbl);
+
+    const resizer = document.createElement('div');
+    resizer.className = 'hud-ed-resize';
+    resizer.title = 'Arraste para redimensionar';
+    box.appendChild(resizer);
+
+    item.boxEl = box;
+    syncHudEditBoxStyle(item);
+
+    // Drag to reposition
+    box.addEventListener('pointerdown', (ev) => {
+      if (ev.target === resizer) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      selectHudEditItem(item);
+      box.setPointerCapture?.(ev.pointerId);
+      const startClientX = ev.clientX;
+      const startClientY = ev.clientY;
+      const cr = getCanvasInnerRect();
+      const startX = item.kind === 'native' ? item.x : item.left;
+      const startY = item.kind === 'native' ? item.y : item.top;
+
+      const onMove = (mev) => {
+        mev.preventDefault();
+        const dx = mev.clientX - startClientX;
+        const dy = mev.clientY - startClientY;
+        if (item.kind === 'native') {
+          item.x = startX + dx * ((item.canvasW || 1280) / Math.max(1, cr.width));
+          item.y = startY + dy * ((item.canvasH || 720) / Math.max(1, cr.height));
+        } else {
+          item.left = startX + dx;
+          item.top = startY + dy;
+        }
+        applyHudEditItemTransform(item);
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+
+    // Corner drag to resize
+    resizer.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      selectHudEditItem(item);
+      resizer.setPointerCapture?.(ev.pointerId);
+      const startClientX = ev.clientX;
+      const startScale = item.scale || 1;
+      const onMove = (mev) => {
+        mev.preventDefault();
+        const dx = mev.clientX - startClientX;
+        const nextScale = Math.max(0.7, Math.min(1.45, Math.round((startScale + dx / 140) * 20) / 20));
+        item.scale = nextScale;
+        applyHudEditItemTransform(item);
+        const pct = Math.round(nextScale * 100);
+        if (dom.hudEdScale) dom.hudEdScale.value = String(pct);
+        if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${pct}%`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+
+    dom.hudEditorLayer.appendChild(box);
+  }
+  selectHudEditItem(hudEditItems[0] || null);
+}
+
+function enterHudEditMode() {
+  if (!state.running || !dom.hudEditorOverlay) return;
+  hudEditSnapshot = loadSavedHudLayout();
+  hudEditDraft = JSON.parse(JSON.stringify(hudEditSnapshot));
+  dom.hudEditorOverlay.classList.remove('hidden');
+  buildHudEditorHandles();
+}
+
+function exitHudEditMode(saveChanges) {
+  if (!dom.hudEditorOverlay) return;
+  dom.hudEditorOverlay.classList.add('hidden');
+  if (dom.hudEditorLayer) dom.hudEditorLayer.innerHTML = '';
+  if (saveChanges && hudEditDraft) {
+    saveHudLayoutStore(hudEditDraft);
+  } else if (!saveChanges && hudEditSnapshot) {
+    state.wasmApi?.resetHudFormLayouts?.();
+    applySavedHudLayout(hudEditSnapshot);
+  }
+  hudEditItems = [];
+  hudEditSelected = null;
+  if (state.running) dom.canvas.focus({ preventScroll: true });
+}
+
+function wireHudEditorControls() {
+  dom.hudEdScale?.addEventListener('input', () => {
+    if (!hudEditSelected) return;
+    const sc = Math.max(0.7, Math.min(1.45, Number(dom.hudEdScale.value) / 100));
+    hudEditSelected.scale = sc;
+    if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${Math.round(sc * 100)}%`;
+    applyHudEditItemTransform(hudEditSelected);
+  });
+
+  dom.btnHudEdReset?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    hudEditDraft = { native: {}, mobile: {} };
+    state.wasmApi?.resetHudFormLayouts?.();
+    for (const def of MOBILE_EDITABLE_DEFS) {
+      applyMobileDomEntry(def.getEl(), null);
+    }
+    buildHudEditorHandles();
+  });
+
+  dom.btnHudEdCancel?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    exitHudEditMode(false);
+  });
+
+  dom.btnHudEdSave?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    exitHudEditMode(true);
   });
 }
 
@@ -3471,9 +3963,14 @@ async function startBootSequence(options = { mode: 'oauth' }) {
 // HUD Utility Controls
 // ============================================================================
 function setTouchOverlayVisible(visible) {
+  // Never enable Mobile Touch UI on Desktop PC!
+  if (!isMobileViewport()) {
+    state.touchEnabled = false;
+    dom.touchOverlay.classList.add('hidden');
+    return;
+  }
   state.touchEnabled = Boolean(visible);
   dom.touchOverlay.classList.toggle('hidden', !state.touchEnabled);
-  dom.btnToggleTouch.classList.toggle('active', state.touchEnabled);
 }
 
 function wireUiControls() {
@@ -3501,22 +3998,11 @@ function wireUiControls() {
     dom.btnToggleLog.textContent = hidden ? 'Mostrar logs ▾' : 'Ocultar logs ▴';
   });
 
-  dom.btnToggleStats.addEventListener('click', () => {
-    state.statsVisible = !state.statsVisible;
-    dom.hudStats.classList.toggle('hidden', !state.statsVisible);
-    dom.btnToggleStats.classList.toggle('active', state.statsVisible);
-  });
-
   dom.btnToggleAudio.addEventListener('click', () => {
     state.audioMuted = !state.audioMuted;
     audioEngine.setMuted(state.audioMuted);
     dom.btnToggleAudio.textContent = state.audioMuted ? '🔇' : '🔊';
     dom.btnToggleAudio.classList.toggle('active', !state.audioMuted);
-  });
-
-  dom.btnToggleTouch.addEventListener('click', () => {
-    setTouchOverlayVisible(!state.touchEnabled);
-    state.wasmApi?.setMobileMode?.(state.touchEnabled ? 1 : 0);
   });
 
   dom.btnToggleFullscreen.addEventListener('click', () => {
@@ -3557,7 +4043,9 @@ async function main() {
   installVfsActivityMonitor();
   wireUiControls();
   wireSettingsModal();
+  wireHudEditorControls();
   installInputBridge();
+  applySettingsLive();
   syncSettingsModalUi();
 
   await loadConfig();

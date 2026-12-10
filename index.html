@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="./style.css?v=20261210m" />
+  <link rel="stylesheet" href="./style.css?v=20261210n" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -40,9 +40,9 @@
     </form>
   </div>
 
-  <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry + brass icons by minimap!) -->
+  <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v13)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v14)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -50,20 +50,14 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v13</span>
+      <span style="opacity:.55;font-size:.6rem">v14</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
-      <button id="btn-open-settings" class="hud-icon-btn" type="button" title="Configurações (Gráficos, FPS, Controles)" aria-label="Configurações">
+      <button id="btn-open-settings" class="hud-icon-btn" type="button" title="Configurações (Gráficos, FPS, HUD, Controles)" aria-label="Configurações">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-      <button id="btn-toggle-stats" class="hud-icon-btn active" type="button" title="Mostrar/ocultar FPS e Ping" aria-label="FPS e Ping">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
       </button>
       <button id="btn-toggle-audio" class="hud-icon-btn active" type="button" title="Ativar/silenciar áudio" aria-label="Áudio">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-      </button>
-      <button id="btn-toggle-touch" class="hud-icon-btn" type="button" title="Controles Mobile" aria-label="Controles Mobile">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
       </button>
       <button id="btn-toggle-fullscreen" class="hud-icon-btn" type="button" title="Tela cheia" aria-label="Tela cheia">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -140,6 +134,17 @@
               <span class="toggle-track"></span>
             </label>
           </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Estatísticas de Desempenho</div>
+              <div class="setting-desc">Exibir contador de FPS, tempo de frame e Ping na tela</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-show-stats" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
         </div>
 
         <!-- Tab 2: In-Game Graphics Options -->
@@ -200,12 +205,20 @@
           </div>
         </div>
 
-        <!-- Tab 3: Interface, Mobile HUD & Audio -->
+        <!-- Tab 3: Interface, HUD Layout & Audio -->
         <div class="settings-pane hidden" data-settings-pane="hud">
           <div class="setting-row">
             <div class="setting-meta">
+              <div class="setting-label">Personalizar Layout do HUD</div>
+              <div class="setting-desc">Mova e redimensione os elementos do jogo e botões livremente na tela</div>
+            </div>
+            <button id="btn-open-hud-editor" class="btn btn-primary btn-xs" type="button" style="width:auto">Editar HUD</button>
+          </div>
+
+          <div class="setting-row mobile-only-setting">
+            <div class="setting-meta">
               <div class="setting-label">Tamanho da UI Mobile</div>
-              <div class="setting-desc">Ajusta o tamanho das janelas do jogo (aplica ao recarregar)</div>
+              <div class="setting-desc">Ajusta o tamanho base das janelas do jogo (aplica ao recarregar)</div>
             </div>
             <div class="seg-group" id="set-mob-ui-group">
               <button class="seg-btn" data-mobui="large" type="button">Grande</button>
@@ -214,7 +227,7 @@
             </div>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row mobile-only-setting">
             <div class="setting-meta">
               <div class="setting-label">Controles Touch na Tela</div>
               <div class="setting-desc">Desligue para jogar apenas tocando no chão (estilo clássico)</div>
@@ -225,7 +238,7 @@
             </label>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row mobile-only-setting">
             <div class="setting-meta">
               <div class="setting-label">Opacidade dos Controles Touch</div>
               <div class="setting-desc"><span id="set-hud-opacity-val">90%</span></div>
@@ -245,7 +258,7 @@
             </div>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row pc-only-setting">
             <div class="setting-meta">
               <div class="setting-label">Movimento no PC</div>
               <div class="setting-desc">Moderno usa WASD + Enter p/ chat; Clássico usa só clique</div>
@@ -322,28 +335,28 @@
     </div>
 
     <!-- Top-Right Direct 1-Tap Pirate-RPG Dock (seamlessly docked beside the real Minimap — zero extra menus!) -->
-    <div class="mob-top-cluster" role="toolbar" aria-label="Atalhos do jogo">
-      <button id="btn-mob-close-popup" class="mob-rpg-tile mob-rpg-close hidden" data-hotkey="Escape" type="button" title="Fechar janela">
+    <div id="mob-top-cluster" class="mob-top-cluster" data-hud-id="mob-dock" data-hud-label="Barra de Menus" role="toolbar" aria-label="Atalhos do jogo">
+      <button id="btn-mob-close-popup" class="mob-rpg-tile mob-rpg-close hidden" type="button" title="Fechar janela">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         <span>Fechar</span>
       </button>
-      <button class="mob-rpg-tile" data-hotkey="Alt+E" data-win-bit="1" type="button" title="Bolsa">
+      <button class="mob-rpg-tile" data-win-toggle="bag" data-win-bit="1" type="button" title="Bolsa">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg>
         <span>Bolsa</span>
       </button>
-      <button class="mob-rpg-tile" data-hotkey="Alt+A" data-win-bit="2" type="button" title="Status">
+      <button class="mob-rpg-tile" data-win-toggle="status" data-win-bit="2" type="button" title="Status">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>
         <span>Status</span>
       </button>
-      <button class="mob-rpg-tile" data-hotkey="Alt+S" data-win-bit="4" type="button" title="Skills">
+      <button class="mob-rpg-tile" data-win-toggle="skills" data-win-bit="4" type="button" title="Skills">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
         <span>Skills</span>
       </button>
-      <button class="mob-rpg-tile" data-hotkey="Alt+Q" data-win-bit="8" type="button" title="Quests">
+      <button class="mob-rpg-tile" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
         <span>Quests</span>
       </button>
-      <button class="mob-rpg-tile" data-hotkey="Tab" data-win-bit="16" type="button" title="Mapa">
+      <button class="mob-rpg-tile" data-win-toggle="map" data-win-bit="16" type="button" title="Mapa">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
         <span>Mapa</span>
       </button>
@@ -416,6 +429,27 @@
       <div class="picker-footer">
         <span class="picker-hint">Dica: segure qualquer botão equipado para trocar</span>
         <button id="btn-picker-clear" class="btn btn-ghost btn-xs hidden" type="button">Remover Atalho</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive HUD Layout Editor Overlay (Drag & Resize Native Game HUD + Mobile Buttons — PC & Mobile!) -->
+  <div id="hud-editor-overlay" class="hud-editor-overlay hidden" role="dialog" aria-label="Editor de Layout do HUD">
+    <div id="hud-editor-layer" class="hud-editor-layer"></div>
+    <div id="hud-editor-toolbar" class="hud-editor-toolbar">
+      <div class="hud-ed-info">
+        <span class="hud-ed-badge">Modo Edição</span>
+        <strong id="hud-ed-selected-name">Toque ou arraste um elemento</strong>
+      </div>
+      <div id="hud-ed-scale-wrap" class="hud-ed-scale-wrap hidden">
+        <label for="hud-ed-scale">Tamanho</label>
+        <input id="hud-ed-scale" type="range" min="70" max="145" step="5" value="100" />
+        <span id="hud-ed-scale-val">100%</span>
+      </div>
+      <div class="hud-ed-actions">
+        <button id="btn-hud-ed-reset" class="btn btn-ghost btn-xs" type="button" style="width:auto">Restaurar</button>
+        <button id="btn-hud-ed-cancel" class="btn btn-ghost btn-xs" type="button" style="width:auto">Cancelar</button>
+        <button id="btn-hud-ed-save" class="btn btn-primary btn-xs" type="button" style="width:auto">Salvar</button>
       </div>
     </div>
   </div>
@@ -519,6 +553,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261210m"></script>
+  <script type="module" src="./runner.js?v=20261210n"></script>
 </body>
 </html>

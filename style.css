@@ -965,20 +965,18 @@ body.is-mobile .hud-stats {
   pointer-events: auto;
 }
 
-/* Bottom-Right: Native Mobile MMORPG Combat Arc + Dedicated Quick-Potions + Expandable Buffs Fan */
+/* Bottom-Right: Native Mobile MMORPG Combat Arc + Dedicated Quick-Potions + Expandable Buffs Fan
+   (full-viewport transparent host so EVERY individual button can be dragged anywhere on screen!) */
 .mob-action-pad {
   position: fixed;
-  right: calc(10px + var(--safe-right));
-  bottom: calc(10px + var(--safe-bottom));
-  width: 248px;
-  height: 214px;
+  inset: 0;
   pointer-events: none;
 }
 
 .mob-attack-btn {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
   width: 68px;
   height: 68px;
   border-radius: 50%;
@@ -1083,10 +1081,10 @@ body.is-mobile .hud-stats {
 }
 
 /* Ergonomic 4-Skill Combat Thumb Arc around bottom-right Attack button (8px clear gap between every socket!) */
-.mob-c1 { right: 86px; bottom: 8px; }
-.mob-c2 { right: 78px; bottom: 60px; }
-.mob-c3 { right: 46px; bottom: 104px; }
-.mob-c4 { right: 0px;  bottom: 132px; }
+.mob-c1 { right: calc(96px + var(--safe-right)); bottom: calc(18px + var(--safe-bottom)); }
+.mob-c2 { right: calc(88px + var(--safe-right)); bottom: calc(70px + var(--safe-bottom)); }
+.mob-c3 { right: calc(56px + var(--safe-right)); bottom: calc(114px + var(--safe-bottom)); }
+.mob-c4 { right: calc(10px + var(--safe-right)); bottom: calc(142px + var(--safe-bottom)); }
 
 /* Always-Visible Quick-Potion / Consumable Sockets (HP & SP — 1 tap, never hidden!) */
 .mob-potion-btn {
@@ -1107,16 +1105,16 @@ body.is-mobile .hud-stats {
 }
 
 .mob-p1 {
-  right: 142px;
-  bottom: 10px;
+  right: calc(152px + var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
   border-color: rgba(235, 98, 98, 0.72);
   background: radial-gradient(circle at 35% 30%, rgba(92, 26, 36, 0.82), rgba(28, 10, 18, 0.9));
 }
 .mob-p1 .pot-hp { color: #ff9c9c; }
 
 .mob-p2 {
-  right: 136px;
-  bottom: 58px;
+  right: calc(146px + var(--safe-right));
+  bottom: calc(68px + var(--safe-bottom));
   border-color: rgba(86, 172, 245, 0.72);
   background: radial-gradient(circle at 35% 30%, rgba(22, 58, 104, 0.82), rgba(8, 22, 46, 0.9));
 }
@@ -1125,8 +1123,8 @@ body.is-mobile .hud-stats {
 /* Subtle Buffs / Extras Trigger Orb tucked cleanly above SP+ (never touches Minimap!) */
 .mob-extra-trigger {
   position: absolute;
-  right: 126px;
-  bottom: 106px;
+  right: calc(136px + var(--safe-right));
+  bottom: calc(116px + var(--safe-bottom));
   height: 28px;
   padding: 0 9px;
   border-radius: 999px;
@@ -1175,8 +1173,8 @@ body.is-mobile .hud-stats {
 /* Expandable Horizontal Buffs & Extras Tray (fans cleanly above SP+ — zero overlap with Minimap or Top Dock!) */
 .mob-extra-tray {
   position: absolute;
-  right: 122px;
-  bottom: 140px;
+  right: calc(132px + var(--safe-right));
+  bottom: calc(150px + var(--safe-bottom));
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1728,6 +1726,163 @@ body.is-mobile .hud-stats {
   padding: 10px 14px;
   border-top: 1px solid rgba(145, 186, 224, 0.16);
   background: rgba(8, 18, 34, 0.85);
+}
+
+/* Platform-Scoped Settings Rows */
+body:not(.is-mobile) .mobile-only-setting {
+  display: none;
+}
+
+body.is-mobile .pc-only-setting {
+  display: none;
+}
+
+/* ==========================================================================
+   Interactive HUD Layout Editor Overlay (PC & Mobile — Drag & Resize!)
+   ========================================================================== */
+.hud-editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(3, 10, 22, 0.24);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.hud-editor-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-ed-box {
+  position: fixed;
+  border: 2px dashed rgba(247, 217, 142, 0.82);
+  background: rgba(14, 34, 62, 0.28);
+  border-radius: 10px;
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+
+.hud-ed-box.native-box {
+  border-color: rgba(70, 214, 200, 0.88);
+  background: rgba(16, 62, 76, 0.22);
+}
+
+.hud-ed-box.selected {
+  border-style: solid;
+  border-color: #ffe38f;
+  background: rgba(230, 186, 97, 0.2);
+  box-shadow:
+    0 0 0 2px rgba(255, 227, 143, 0.45),
+    0 6px 20px rgba(0, 0, 0, 0.55);
+  z-index: 5;
+}
+
+.hud-ed-label {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #fff8e2;
+  background: rgba(6, 15, 28, 0.84);
+  border: 1px solid rgba(230, 186, 97, 0.5);
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+  max-width: calc(100% - 6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-ed-resize {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3cd7a, #c48d2d);
+  border: 2px solid #0b182b;
+  cursor: nwse-resize;
+  touch-action: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.hud-editor-toolbar {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  max-width: 96vw;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(11, 24, 44, 0.96), rgba(6, 14, 28, 0.97));
+  border: 1.5px solid rgba(230, 186, 97, 0.72);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+}
+
+body.is-mobile .hud-editor-toolbar {
+  top: calc(50px + var(--safe-top));
+}
+
+.hud-ed-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--text-main);
+}
+
+.hud-ed-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(230, 186, 97, 0.22);
+  border: 1px solid rgba(230, 186, 97, 0.6);
+  color: var(--gold-bright);
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.hud-ed-scale-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.hud-ed-scale-wrap input[type="range"] {
+  width: 92px;
+  accent-color: #e6ba61;
+}
+
+.hud-ed-scale-wrap span {
+  min-width: 34px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-ed-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* Responsive compact phone layout */
