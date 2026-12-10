@@ -969,10 +969,11 @@ function startBackgroundPrefetcher(FS, assetBase) {
   };
 
   // Expose sibling prefetcher triggered whenever C++ opens an uncached asset
+  const boostedPrefixes = new Set();
   window.__TOP_ON_DEMAND_FETCH__ = (relPath) => {
     if (!relPath || typeof relPath !== 'string') return;
     const low = relPath.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
-    // Character animation -> prefetch matching character models & textures
+    // Character animation -> prefetch matching character models & textures in 1 batch
     const animMatch = low.match(/^animation\/(\d{4})\.lab$/);
     if (animMatch) {
       const prefix = animMatch[1];
@@ -983,13 +984,36 @@ function startBackgroundPrefetcher(FS, assetBase) {
       }
       return;
     }
-    // Map entry -> prefetch its .obj, .rbo, and minimap .pk
+    // Map entry (garner, darkblue/Icicle, magicsea/Shaitan, etc.) -> prefetch .obj, .rbo, minimap .pk
     const mapMatch = low.match(/^map\/([^/]+)\.map$/);
     if (mapMatch) {
       const m = mapMatch[1];
       enqueue(`map/${m}.obj`, 'high');
       enqueue(`map/${m}.rbo`, 'high');
       enqueue(`texture/minimap/${m}/${m}.pk`, 'high');
+      return;
+    }
+    // Scene building/texture prefix (e.g. bs- in Icicle, by- in Argent, sh- in Shaitan) -> prioritize zone assets!
+    const sceneModMatch = low.match(/^model\/scene\/([a-z0-9]{2,4}[-_])/);
+    if (sceneModMatch) {
+      const pref = `model/scene/${sceneModMatch[1]}`;
+      if (!boostedPrefixes.has(pref)) {
+        boostedPrefixes.add(pref);
+        for (const k of Object.keys(assetIndex)) {
+          if (k.startsWith(pref)) enqueue(k, 'high');
+        }
+      }
+      return;
+    }
+    const sceneTexMatch = low.match(/^texture\/scene\/([a-z0-9]{2})/);
+    if (sceneTexMatch) {
+      const pref = `texture/scene/${sceneTexMatch[1]}`;
+      if (!boostedPrefixes.has(pref)) {
+        boostedPrefixes.add(pref);
+        for (const k of Object.keys(assetIndex)) {
+          if (k.startsWith(pref)) enqueue(k, 'high');
+        }
+      }
     }
   };
 
