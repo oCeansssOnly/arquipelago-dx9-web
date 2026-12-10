@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="./style.css?v=20261210o" />
+  <link rel="stylesheet" href="./style.css?v=20261210p" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -42,7 +42,7 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v15)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v16)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -50,7 +50,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v15</span>
+      <span style="opacity:.55;font-size:.6rem">v16</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-open-settings" class="hud-icon-btn" type="button" title="Configurações (Gráficos, FPS, HUD, Controles)" aria-label="Configurações">
@@ -433,10 +433,59 @@
     </div>
   </div>
 
+  <!-- Native-Style Mobile Pirate-RPG Panel (Status, Skills & Quests — Finger-Friendly & High Contrast) -->
+  <div id="mob-rpg-modal" class="rpg-backdrop hidden" role="dialog" aria-modal="true" aria-label="Painel do Personagem">
+    <div class="rpg-card">
+      <div class="rpg-header">
+        <div class="rpg-tabs" role="tablist">
+          <button class="rpg-tab active" data-rpg-tab="status" type="button">🛡️ Status</button>
+          <button class="rpg-tab" data-rpg-tab="skills" type="button">✨ Skills</button>
+          <button class="rpg-tab" data-rpg-tab="quests" type="button">📜 Quests</button>
+        </div>
+        <div class="rpg-header-actions">
+          <button id="btn-rpg-classic" class="rpg-classic-btn" type="button" title="Abrir janela original do jogo">Clássica</button>
+          <button id="btn-close-rpg" class="settings-close-btn rpg-close-btn" type="button" aria-label="Fechar">✖</button>
+        </div>
+      </div>
+
+      <!-- Pane 1: Character Status & Attribute Allocation -->
+      <div id="rpg-pane-status" class="rpg-pane" data-rpg-pane="status"></div>
+
+      <!-- Pane 2: Skills Upgrade, Cast & Quick-Equip -->
+      <div id="rpg-pane-skills" class="rpg-pane hidden" data-rpg-pane="skills">
+        <div class="rpg-skills-topbar">
+          <div class="rpg-subtabs" id="rpg-skill-filters">
+            <button class="rpg-subtab active" data-sk-tab="all" type="button">Todas</button>
+            <button class="rpg-subtab" data-sk-tab="fight" type="button">⚔️ Combate</button>
+            <button class="rpg-subtab" data-sk-tab="life" type="button">🌿 Vida</button>
+            <button class="rpg-subtab" data-sk-tab="sail" type="button">⛵ Navegação</button>
+          </div>
+          <div id="rpg-skill-points" class="rpg-points-pill">Pts Skill: <strong>0</strong></div>
+        </div>
+        <div id="rpg-skills-list" class="rpg-skills-grid"></div>
+      </div>
+
+      <!-- Pane 3: Quests List, Objectives, Auto-Walk & Rewards -->
+      <div id="rpg-pane-quests" class="rpg-pane hidden" data-rpg-pane="quests">
+        <div class="rpg-quests-split">
+          <div id="rpg-quests-list" class="rpg-quests-list"></div>
+          <div id="rpg-quest-detail" class="rpg-quest-detail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive HUD Layout Editor Overlay (Drag & Resize Native Game HUD + Mobile Buttons — PC & Mobile!) -->
   <div id="hud-editor-overlay" class="hud-editor-overlay hidden" role="dialog" aria-label="Editor de Layout do HUD">
     <div id="hud-editor-layer" class="hud-editor-layer"></div>
     <div id="hud-editor-toolbar" class="hud-editor-toolbar">
+      <div id="hud-ed-drag-grip" class="hud-ed-grip" title="Arraste para mover esta barra">
+        <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true">
+          <circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/>
+          <circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/>
+          <circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/>
+        </svg>
+      </div>
       <div class="hud-ed-info">
         <span class="hud-ed-badge">Modo Edição</span>
         <strong id="hud-ed-selected-name">Toque ou arraste um elemento</strong>
@@ -554,6 +603,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261210o"></script>
+  <script type="module" src="./runner.js?v=20261210p"></script>
 </body>
 </html>

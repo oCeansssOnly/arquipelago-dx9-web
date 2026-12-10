@@ -96,8 +96,20 @@ const dom = {
   pickerGrid: document.getElementById('picker-grid'),
   btnClosePicker: document.getElementById('btn-close-picker'),
   btnPickerClear: document.getElementById('btn-picker-clear'),
+  mobRpgModal: document.getElementById('mob-rpg-modal'),
+  rpgPaneStatus: document.getElementById('rpg-pane-status'),
+  rpgPaneSkills: document.getElementById('rpg-pane-skills'),
+  rpgPaneQuests: document.getElementById('rpg-pane-quests'),
+  rpgSkillPoints: document.getElementById('rpg-skill-points'),
+  rpgSkillsList: document.getElementById('rpg-skills-list'),
+  rpgQuestsList: document.getElementById('rpg-quests-list'),
+  rpgQuestDetail: document.getElementById('rpg-quest-detail'),
+  btnCloseRpg: document.getElementById('btn-close-rpg'),
+  btnRpgClassic: document.getElementById('btn-rpg-classic'),
   hudEditorOverlay: document.getElementById('hud-editor-overlay'),
   hudEditorLayer: document.getElementById('hud-editor-layer'),
+  hudEditorToolbar: document.getElementById('hud-editor-toolbar'),
+  hudEdDragGrip: document.getElementById('hud-ed-drag-grip'),
   hudEdSelectedName: document.getElementById('hud-ed-selected-name'),
   hudEdScaleWrap: document.getElementById('hud-ed-scale-wrap'),
   hudEdScale: document.getElementById('hud-ed-scale'),
@@ -1737,6 +1749,50 @@ function bindWasmExports(mod) {
       } catch {}
       return null;
     },
+    getCharStatus: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_char_status', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    addAttrPoint: (attrName) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_add_attr_point', 'number', ['string'], [String(attrName || '')]);
+        }
+      } catch {}
+      return 0;
+    },
+    getSkillsDetail: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_skills_detail', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    upgradeSkill: fn('_topcompat_upgrade_skill'),
+    execSkill: fn('_topcompat_exec_skill'),
+    getQuestsState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_quests_state', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    selectQuest: fn('_topcompat_select_quest'),
+    abandonQuest: fn('_topcompat_abandon_quest'),
+    navigateQuestCoord: (coordText) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_navigate_quest_coord', 'number', ['string'], [String(coordText || '')]);
+        }
+      } catch {}
+      return 0;
+    },
   };
 }
 
@@ -2797,6 +2853,14 @@ function installInputBridge() {
       if (!key || !state.running) return;
       dom.mobExtraTray?.classList.add('hidden');
       dom.btnMobExtraFan?.classList.remove('active');
+      if (state.touchEnabled && (key === 'status' || key === 'skills' || key === 'quests')) {
+        if (mobRpgOpen && mobRpgTab === key) {
+          closeMobRpgModal();
+        } else {
+          openMobRpgModal(key);
+        }
+        return;
+      }
       state.wasmApi?.toggleWindow?.(key);
       syncActiveWindowHighlights();
     });
@@ -3898,6 +3962,11 @@ function enterHudEditMode() {
   hudEditSnapshot = loadSavedHudLayout();
   hudEditDraft = JSON.parse(JSON.stringify(hudEditSnapshot));
   dom.hudEditorOverlay.classList.remove('hidden');
+  if (dom.hudEditorToolbar) {
+    dom.hudEditorToolbar.style.left = '50%';
+    dom.hudEditorToolbar.style.top = isMobileViewport() ? '52px' : '58px';
+    dom.hudEditorToolbar.style.transform = 'translateX(-50%)';
+  }
   buildHudEditorHandles();
 }
 
@@ -3957,6 +4026,504 @@ function wireHudEditorControls() {
   dom.btnHudEdSave?.addEventListener('click', (ev) => {
     ev.preventDefault();
     exitHudEditMode(true);
+  });
+
+  // Floating draggable HUD Editor toolbar (drag anywhere so it NEVER covers stats/minimap/buttons!)
+  if (dom.hudEditorToolbar) {
+    dom.hudEditorToolbar.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('button, input, label, select')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const tb = dom.hudEditorToolbar;
+      const rect = tb.getBoundingClientRect();
+      tb.style.left = `${rect.left}px`;
+      tb.style.top = `${rect.top}px`;
+      tb.style.transform = 'none';
+      tb.classList.add('dragging');
+      try { tb.setPointerCapture?.(ev.pointerId); } catch {}
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const origLeft = rect.left;
+      const origTop = rect.top;
+
+      const onMove = (mev) => {
+        mev.preventDefault();
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const w = tb.offsetWidth || rect.width;
+        const h = tb.offsetHeight || rect.height;
+        const nextL = Math.max(4, Math.min(vw - w - 4, origLeft + (mev.clientX - startX)));
+        const nextT = Math.max(4, Math.min(vh - h - 4, origTop + (mev.clientY - startY)));
+        tb.style.left = `${nextL}px`;
+        tb.style.top = `${nextT}px`;
+      };
+      const onUp = () => {
+        tb.classList.remove('dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+  }
+}
+
+// ============================================================================
+// Native-Style Mobile Pirate-RPG Modal (Status, Skills & Quests)
+// ============================================================================
+let mobRpgOpen = false;
+let mobRpgTab = 'status';
+let mobRpgSkillFilter = 'all';
+let mobRpgAbandonArmedId = -1;
+let mobRpgRefreshTimer = 0;
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function cleanGameRichText(raw) {
+  let txt = String(raw || '');
+  // Convert legacy game color tags like <rText>, <bText>, <pText>, <gText>, <yText> into clean readable text
+  txt = txt.replace(/<[a-zA-Z]([^<>]*)>/g, '$1');
+  txt = txt.replace(/\\n/g, '\n');
+  return txt.trim();
+}
+
+function extractQuestCoords(text) {
+  const out = [];
+  const seen = new Set();
+  const KNOWN_MAPS = [
+    'Argent City', 'Shaitan City', 'Icicle Castle', 'Thundoria Castle',
+    'Thundoria', 'Ascaron', 'Magical Ocean', 'Deep Blue', 'Dream Island',
+    'Zephyr Isle', 'Glacier Isle', 'Outlaw Isle', 'Isle of Chill', 'Canary Isle',
+    'Cupid Isle', 'Isle of Fortune', 'Summer Island', 'Autumn Island', 'Spring Town',
+  ];
+  const re = /\(\s*(\d{1,4})\s*,\s*(\d{1,4})\s*\)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const x = m[1];
+    const y = m[2];
+    const key = `${x},${y}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const before = text.slice(Math.max(0, m.index - 42), m.index);
+    let mapName = '';
+    for (const km of KNOWN_MAPS) {
+      if (before.toLowerCase().includes(km.toLowerCase())) {
+        mapName = km;
+        break;
+      }
+    }
+    const label = mapName ? `${mapName} (${x}, ${y})` : `(${x}, ${y})`;
+    const navArg = `${mapName || 'Argent City'}(${x},${y})`;
+    out.push({ label, navArg });
+  }
+  return out;
+}
+
+function openMobRpgModal(tab = 'status') {
+  if (!dom.mobRpgModal || !state.running) return;
+  mobRpgOpen = true;
+  mobRpgTab = tab;
+  mobRpgAbandonArmedId = -1;
+  dom.mobRpgModal.classList.remove('hidden');
+  switchMobRpgTab(tab);
+  if (mobRpgRefreshTimer) window.clearInterval(mobRpgRefreshTimer);
+  mobRpgRefreshTimer = window.setInterval(() => {
+    if (mobRpgOpen && state.running) {
+      renderMobRpgActivePane();
+    }
+  }, 950);
+}
+
+function closeMobRpgModal() {
+  mobRpgOpen = false;
+  mobRpgAbandonArmedId = -1;
+  if (mobRpgRefreshTimer) {
+    window.clearInterval(mobRpgRefreshTimer);
+    mobRpgRefreshTimer = 0;
+  }
+  dom.mobRpgModal?.classList.add('hidden');
+  syncActiveWindowHighlights();
+  if (state.running) dom.canvas.focus({ preventScroll: true });
+}
+
+function switchMobRpgTab(tab) {
+  mobRpgTab = tab;
+  mobRpgAbandonArmedId = -1;
+  document.querySelectorAll('[data-rpg-tab]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-rpg-tab') === tab);
+  });
+  document.querySelectorAll('[data-rpg-pane]').forEach((p) => {
+    p.classList.toggle('hidden', p.getAttribute('data-rpg-pane') !== tab);
+  });
+  if (tab === 'quests') {
+    const q = state.wasmApi?.getQuestsState?.();
+    if (q && q.quests?.length > 0 && (!q.detail || q.selectedId === 65535)) {
+      state.wasmApi?.selectQuest?.(q.quests[0].id);
+    }
+  }
+  renderMobRpgActivePane();
+}
+
+function renderMobRpgActivePane() {
+  if (mobRpgTab === 'status') renderRpgStatus();
+  else if (mobRpgTab === 'skills') renderRpgSkills();
+  else if (mobRpgTab === 'quests') renderRpgQuests();
+}
+
+function renderRpgStatus() {
+  if (!dom.rpgPaneStatus) return;
+  const st = state.wasmApi?.getCharStatus?.();
+  if (!st || !st.ok) {
+    dom.rpgPaneStatus.innerHTML = '<div class="rpg-empty">Entre no mundo para ver os atributos do personagem.</div>';
+    return;
+  }
+  const hpPct = Math.max(0, Math.min(100, Math.round((st.hp / Math.max(1, st.maxHp)) * 100)));
+  const spPct = Math.max(0, Math.min(100, Math.round((st.sp / Math.max(1, st.maxSp)) * 100)));
+  const expPct = Math.max(0, Math.min(100, Math.round((st.exp / Math.max(1, st.expMax)) * 100)));
+  const attrs = [
+    { key: 'str', code: 'FOR', label: 'Força (Ataque físico)', val: st.str },
+    { key: 'agi', code: 'AGI', label: 'Agilidade (Esquiva / Vel.)', val: st.agi },
+    { key: 'dex', code: 'ACC', label: 'Precisão (Acerto / Arco)', val: st.dex },
+    { key: 'con', code: 'CON', label: 'Constituição (HP / Def.)', val: st.con },
+    { key: 'sta', code: 'ESP', label: 'Espírito (SP / Magia)', val: st.sta },
+  ];
+
+  dom.rpgPaneStatus.innerHTML = `
+    <div class="rpg-status-grid">
+      <div class="rpg-box">
+        <div class="rpg-box-title">
+          <span>Personagem</span>
+          <span class="rpg-tag">Nv. ${st.lv}</span>
+        </div>
+        <div class="rpg-char-name">${escapeHtml(st.name || 'Pirata')}</div>
+        <div class="rpg-char-sub">
+          <span class="rpg-tag">${escapeHtml(st.job || 'Novato')}</span>
+          ${st.guild ? `<span class="rpg-tag">⚓ ${escapeHtml(st.guild)}</span>` : ''}
+        </div>
+        <div class="rpg-bar-row">
+          <div class="rpg-bar-head"><span>HP</span><span>${st.hp} / ${st.maxHp}</span></div>
+          <div class="rpg-bar-track"><div class="rpg-bar-fill hp" style="width:${hpPct}%"></div></div>
+        </div>
+        <div class="rpg-bar-row">
+          <div class="rpg-bar-head"><span>SP</span><span>${st.sp} / ${st.maxSp}</span></div>
+          <div class="rpg-bar-track"><div class="rpg-bar-fill sp" style="width:${spPct}%"></div></div>
+        </div>
+        <div class="rpg-bar-row">
+          <div class="rpg-bar-head"><span>EXP</span><span>${expPct}%</span></div>
+          <div class="rpg-bar-track"><div class="rpg-bar-fill exp" style="width:${expPct}%"></div></div>
+        </div>
+        <div class="rpg-meta-row"><span>Ouro</span><strong>${Number(st.gold || 0).toLocaleString('pt-BR')} G</strong></div>
+        <div class="rpg-meta-row"><span>Reputação</span><strong>${st.fame}</strong></div>
+      </div>
+
+      <div class="rpg-box">
+        <div class="rpg-box-title">
+          <span>Atributos Base</span>
+          <span class="rpg-ap-badge${st.ap <= 0 ? ' zero' : ''}">Pontos: ${st.ap}</span>
+        </div>
+        ${attrs.map((a) => `
+          <div class="rpg-attr-row">
+            <div class="rpg-attr-name">
+              <strong>${a.code}</strong>
+              <span>${a.label}</span>
+            </div>
+            <div class="rpg-attr-right">
+              <span class="rpg-attr-val">${a.val}</span>
+              <button class="rpg-plus-btn" type="button" data-add-attr="${a.key}" ${st.ap <= 0 ? 'disabled' : ''}>+</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="rpg-box">
+        <div class="rpg-box-title">
+          <span>Combate</span>
+          <span class="rpg-tag">Skills: ${st.tp}</span>
+        </div>
+        <div class="rpg-combat-grid">
+          <div class="rpg-stat-tile"><span>Ataque</span><strong>${st.minAtk} – ${st.maxAtk}</strong></div>
+          <div class="rpg-stat-tile"><span>Defesa</span><strong>${st.def}</strong></div>
+          <div class="rpg-stat-tile"><span>Res. Física</span><strong>${st.pdef}</strong></div>
+          <div class="rpg-stat-tile"><span>Precisão</span><strong>${st.hit}</strong></div>
+          <div class="rpg-stat-tile"><span>Esquiva</span><strong>${st.flee}</strong></div>
+          <div class="rpg-stat-tile"><span>Vel. Ataque</span><strong>${st.aspd}</strong></div>
+          <div class="rpg-stat-tile"><span>Vel. Mov.</span><strong>${st.mspd}</strong></div>
+          <div class="rpg-stat-tile"><span>Crítico</span><strong>${st.crt}</strong></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  dom.rpgPaneStatus.querySelectorAll('[data-add-attr]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const attr = btn.getAttribute('data-add-attr');
+      if (!attr) return;
+      state.wasmApi?.addAttrPoint?.(attr);
+      window.setTimeout(renderRpgStatus, 180);
+    });
+  });
+}
+
+function findFirstAvailableCombatSlot() {
+  const labels = state.wasmApi?.getHotbarLabels?.() || [];
+  // Prefer combat arc slots 0, 1, 2, 3, then buff slots 6..11
+  const order = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11];
+  for (const idx of order) {
+    if (!labels[idx] || !labels[idx].filled) return idx;
+  }
+  return 0;
+}
+
+function renderRpgSkills() {
+  if (!dom.rpgSkillsList) return;
+  const data = state.wasmApi?.getSkillsDetail?.();
+  if (!data || !data.ok) {
+    dom.rpgSkillsList.innerHTML = '<div class="rpg-empty">Nenhuma habilidade carregada ainda.</div>';
+    return;
+  }
+  if (dom.rpgSkillPoints) {
+    dom.rpgSkillPoints.innerHTML = `Combate: <strong>${data.tp}</strong> · Vida: <strong>${data.lifeTp}</strong>`;
+  }
+  const list = (data.skills || []).filter((s) => mobRpgSkillFilter === 'all' || s.tab === mobRpgSkillFilter);
+  if (list.length === 0) {
+    dom.rpgSkillsList.innerHTML = '<div class="rpg-empty">Nenhuma habilidade disponível nesta categoria.</div>';
+    return;
+  }
+
+  dom.rpgSkillsList.innerHTML = '';
+  for (const sk of list) {
+    const card = document.createElement('div');
+    card.className = `rpg-skill-card${sk.canUpgrade ? ' upgradeable' : ''}`;
+    const cdSec = sk.cd > 0 ? `${(sk.cd / 1000).toFixed(1)}s` : 'Instant';
+    const metaParts = [sk.passive ? 'Passiva' : 'Ativa'];
+    if (sk.sp > 0) metaParts.push(`${sk.sp} SP`);
+    if (!sk.passive && sk.cd > 0) metaParts.push(`CD ${cdSec}`);
+    const descText = cleanGameRichText(sk.desc || sk.effect || '');
+    const slotText = sk.slot >= 0 ? `F${sk.slot + 1}` : '';
+
+    card.innerHTML = `
+      <div class="rpg-skill-top">
+        <div class="rpg-skill-ico-wrap">
+          <img alt="" data-sk-ico="${escapeHtml(sk.icon || '')}" />
+          ${slotText ? `<span class="rpg-skill-slot-badge">${slotText}</span>` : ''}
+        </div>
+        <div class="rpg-skill-info">
+          <div class="rpg-skill-head">
+            <span class="rpg-skill-name">${escapeHtml(sk.name)}</span>
+            <span class="rpg-skill-lv">${sk.isMax ? `Nv.${sk.lv} MAX` : `Nv.${sk.lv}`}</span>
+          </div>
+          <div class="rpg-skill-meta">${escapeHtml(metaParts.join(' · '))}</div>
+        </div>
+      </div>
+      ${descText ? `<div class="rpg-skill-desc">${escapeHtml(descText)}</div>` : ''}
+      <div class="rpg-skill-actions">
+        ${sk.canUpgrade ? `<button class="rpg-act-btn upgrade" type="button" data-sk-upg="${sk.id}">▲ Upar (+1)</button>` : ''}
+        ${!sk.passive && sk.lv > 0 ? `<button class="rpg-act-btn equip" type="button" data-sk-equip="${sk.id}" data-sk-type="${sk.scType}">${slotText ? `⚡ Trocar (${slotText})` : '⚡ Equipar'}</button>` : ''}
+        ${!sk.passive && sk.lv > 0 ? `<button class="rpg-act-btn" type="button" data-sk-use="${sk.id}">▶ Usar</button>` : ''}
+      </div>
+    `;
+
+    const img = card.querySelector('img[data-sk-ico]');
+    if (img && sk.icon) {
+      requestGameIconUrl(sk.icon, (url) => {
+        if (url) img.src = url;
+      });
+    } else if (img) {
+      img.style.display = 'none';
+    }
+
+    card.querySelector('[data-sk-upg]')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      state.wasmApi?.upgradeSkill?.(sk.id);
+      window.setTimeout(() => {
+        renderRpgSkills();
+        refreshMobileSkillWheel();
+      }, 220);
+    });
+
+    card.querySelector('[data-sk-equip]')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const targetSlot = findFirstAvailableCombatSlot();
+      state.wasmApi?.assignFastSlot?.(targetSlot, sk.scType, sk.id);
+      window.setTimeout(() => {
+        refreshMobileSkillWheel();
+        renderRpgSkills();
+      }, 140);
+    });
+
+    card.querySelector('[data-sk-use]')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      state.wasmApi?.execSkill?.(sk.id);
+      closeMobRpgModal();
+    });
+
+    dom.rpgSkillsList.appendChild(card);
+  }
+}
+
+function renderRpgQuests() {
+  if (!dom.rpgQuestsList || !dom.rpgQuestDetail) return;
+  const data = state.wasmApi?.getQuestsState?.();
+  const quests = data?.quests || [];
+
+  if (quests.length === 0) {
+    dom.rpgQuestsList.innerHTML = '<div class="rpg-empty">Você não tem missões ativas no momento.<br/>Fale com NPCs nas cidades para aceitar quests!</div>';
+    dom.rpgQuestDetail.innerHTML = '<div class="rpg-empty">Nenhuma missão selecionada.</div>';
+    return;
+  }
+
+  const catLabels = { story: 'História', normal: 'Normal', guild: 'Guilda' };
+  const stateLabels = { pending: 'Em andamento', complete: '✓ Completa', failed: '✕ Falhou' };
+
+  dom.rpgQuestsList.innerHTML = '';
+  for (const q of quests) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `rpg-quest-item${q.id === data.selectedId ? ' active' : ''}`;
+    btn.innerHTML = `
+      <span class="rpg-quest-title">${escapeHtml(q.name)}</span>
+      <span class="rpg-quest-badges">
+        <span class="rpg-q-pill">${catLabels[q.cat] || 'Missão'}</span>
+        <span class="rpg-q-pill ${q.state}">${stateLabels[q.state] || q.state}</span>
+      </span>
+    `;
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      mobRpgAbandonArmedId = -1;
+      state.wasmApi?.selectQuest?.(q.id);
+      window.setTimeout(renderRpgQuests, 180);
+    });
+    dom.rpgQuestsList.appendChild(btn);
+  }
+
+  const det = data.detail;
+  if (!det) {
+    dom.rpgQuestDetail.innerHTML = '<div class="rpg-empty">Carregando detalhes da missão...</div>';
+    return;
+  }
+
+  const cleanDesc = cleanGameRichText(det.desc || '');
+  const coords = extractQuestCoords(cleanDesc + '\n' + (det.needs || []).map((n) => n.text).join('\n'));
+  const armed = mobRpgAbandonArmedId === det.id;
+
+  dom.rpgQuestDetail.innerHTML = `
+    <div class="rpg-qd-title">${escapeHtml(det.title || 'Missão')}</div>
+    ${cleanDesc ? `<div class="rpg-qd-desc">${escapeHtml(cleanDesc)}</div>` : ''}
+    ${coords.length > 0 ? `
+      <div class="rpg-qd-section-label">Navegação Rápida</div>
+      <div>${coords.map((c) => `<button class="rpg-coord-btn" type="button" data-q-coord="${escapeHtml(c.navArg)}">🧭 Ir até ${escapeHtml(c.label)}</button>`).join('')}</div>
+    ` : ''}
+    ${(det.needs && det.needs.length > 0) ? `
+      <div class="rpg-qd-section-label">Objetivos</div>
+      ${det.needs.map((nd) => {
+        const hasCount = nd.kind === 'item' || nd.kind === 'kill';
+        const done = hasCount && nd.cur >= nd.max && nd.max > 0;
+        const prefix = nd.kind === 'kill' ? '⚔️ ' : nd.kind === 'item' ? '🎒 ' : '• ';
+        return `
+          <div class="rpg-need-row">
+            <span>${prefix}${escapeHtml(cleanGameRichText(nd.text))}</span>
+            ${hasCount ? `<span class="rpg-need-count${done ? ' done' : ''}">${nd.cur} / ${nd.max}${done ? ' ✓' : ''}</span>` : ''}
+          </div>
+        `;
+      }).join('')}
+    ` : ''}
+    ${(det.prizes && det.prizes.length > 0) ? `
+      <div class="rpg-qd-section-label">Recompensas</div>
+      <div class="rpg-prizes-wrap">
+        ${det.prizes.map((pr, idx) => `
+          <span class="rpg-prize-chip">
+            ${pr.icon ? `<img alt="" data-pr-ico="${idx}" />` : (pr.kind === 'gold' ? '🪙' : '🎁')}
+            <span>${escapeHtml(pr.name)}${pr.qty > 0 ? ` ×${pr.qty}` : ''}</span>
+          </span>
+        `).join('')}
+      </div>
+    ` : ''}
+    <div class="rpg-qd-footer">
+      <button id="btn-rpg-abandon" class="rpg-danger-btn${armed ? ' confirm' : ''}" type="button">
+        ${armed ? 'Confirmar Abandono?' : '🗑 Abandonar Missão'}
+      </button>
+    </div>
+  `;
+
+  (det.prizes || []).forEach((pr, idx) => {
+    if (!pr.icon) return;
+    const img = dom.rpgQuestDetail.querySelector(`img[data-pr-ico="${idx}"]`);
+    if (img) {
+      requestGameIconUrl(pr.icon, (url) => {
+        if (url) img.src = url;
+      });
+    }
+  });
+
+  dom.rpgQuestDetail.querySelectorAll('[data-q-coord]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const coord = btn.getAttribute('data-q-coord');
+      if (coord) {
+        state.wasmApi?.navigateQuestCoord?.(coord);
+        closeMobRpgModal();
+      }
+    });
+  });
+
+  dom.rpgQuestDetail.querySelector('#btn-rpg-abandon')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if (mobRpgAbandonArmedId !== det.id) {
+      mobRpgAbandonArmedId = det.id;
+      renderRpgQuests();
+      return;
+    }
+    mobRpgAbandonArmedId = -1;
+    state.wasmApi?.abandonQuest?.(det.id);
+    window.setTimeout(renderRpgQuests, 260);
+  });
+}
+
+function wireMobileRpgModal() {
+  document.querySelectorAll('[data-rpg-tab]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const tab = btn.getAttribute('data-rpg-tab');
+      if (tab) switchMobRpgTab(tab);
+    });
+  });
+
+  document.querySelectorAll('[data-sk-tab]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      mobRpgSkillFilter = btn.getAttribute('data-sk-tab') || 'all';
+      document.querySelectorAll('[data-sk-tab]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderRpgSkills();
+    });
+  });
+
+  dom.btnCloseRpg?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    closeMobRpgModal();
+  });
+
+  dom.btnRpgClassic?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const cur = mobRpgTab;
+    closeMobRpgModal();
+    state.wasmApi?.toggleWindow?.(cur);
+    syncActiveWindowHighlights();
+  });
+
+  dom.mobRpgModal?.addEventListener('click', (ev) => {
+    if (ev.target === dom.mobRpgModal) closeMobRpgModal();
   });
 }
 
@@ -4113,6 +4680,7 @@ async function main() {
   wireUiControls();
   wireSettingsModal();
   wireHudEditorControls();
+  wireMobileRpgModal();
   installInputBridge();
   applySettingsLive();
   syncSettingsModalUi();
