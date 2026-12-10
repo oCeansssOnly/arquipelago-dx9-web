@@ -1562,8 +1562,11 @@ async function launchWasmClient(downloadedFiles) {
   setProgress('Carregando motor WebAssembly...', 84, `${downloadedFiles.size} arquivos prontos`, 'Game.wasm');
   appendLog(`Carregando ${state.config.gameJsUrl}...`);
 
-  const gameBaseDir = state.config.gameJsUrl.includes('/')
-    ? state.config.gameJsUrl.slice(0, state.config.gameJsUrl.lastIndexOf('/') + 1)
+  const gameUrlParts = state.config.gameJsUrl.split('?');
+  const gameUrlPath = gameUrlParts[0];
+  const gameUrlQuery = gameUrlParts.length > 1 ? `?${gameUrlParts.slice(1).join('?')}` : '';
+  const gameBaseDir = gameUrlPath.includes('/')
+    ? gameUrlPath.slice(0, gameUrlPath.lastIndexOf('/') + 1)
     : './';
 
   let runtimeReadyResolve;
@@ -1575,7 +1578,7 @@ async function launchWasmClient(downloadedFiles) {
     canvas: dom.canvas,
     locateFile(path) {
       if (/^https?:\/\//i.test(path) || path.startsWith('/')) return path;
-      return `${gameBaseDir}${path}`;
+      return `${gameBaseDir}${path}${path.includes('?') ? '' : gameUrlQuery}`;
     },
     print(text) {
       console.log(`[WASM] ${text}`);
