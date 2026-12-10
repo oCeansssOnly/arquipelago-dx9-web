@@ -570,6 +570,40 @@ async function fetchWasmTicket(sessionToken) {
 class AssetCacheDB {
   constructor() {
     this.db = null;
+    this.pendingWrites = [];
+    this.flushTimer = null;
+  }
+
+  queuePut(key, bytes, size, relPath = '') {
+    if (!this.db) return;
+    this.pendingWrites.push({ key, relPath, size, data: bytes, ts: Date.now() });
+    if (this.pendingWrites.length >= 24) {
+      this.flushWrites();
+    } else if (!this.flushTimer) {
+      this.flushTimer = setTimeout(() => {
+        this.flushTimer = null;
+        this.flushWrites();
+      }, 2200);
+    }
+  }
+
+  flushWrites() {
+    if (!this.db || this.pendingWrites.length === 0) return;
+    const batch = this.pendingWrites.splice(0, 32);
+    try {
+      const tx = this.db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      for (const rec of batch) {
+        store.put(rec);
+      }
+      if (this.pendingWrites.length > 0) {
+        tx.oncomplete = () => {
+          setTimeout(() => this.flushWrites(), 250);
+        };
+      }
+    } catch {
+      // Ignore quota / private mode errors
+    }
   }
 
   async open() {
@@ -610,12 +644,12 @@ class AssetCacheDB {
     }
   }
 
-  async put(key, bytes, size) {
+  async put(key, bytes, size, relPath = '') {
     if (!this.db) return;
     try {
       await new Promise((resolve) => {
         const tx = this.db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put({ key, size, data: bytes, ts: Date.now() });
+        tx.objectStore(IDB_STORE).put({ key, relPath, size, data: bytes, ts: Date.now() });
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
       });
@@ -623,7 +657,54 @@ class AssetCacheDB {
       // Ignore quota / private mode errors
     }
   }
+
+  async loadCachedExtras(alreadyLoadedLower, maxTotalBytes) {
+    if (!this.db) return new Map();
+    const extras = new Map();
+    let usedBytes = 0;
+    try {
+      await new Promise((resolve) => {
+        const tx = this.db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor) {
+            resolve();
+            return;
+          }
+          const rec = cursor.value;
+          if (
+            rec &&
+            typeof rec.key === 'string' &&
+            rec.key.startsWith('v1::') &&
+            rec.data instanceof Uint8Array
+          ) {
+            const relLower = rec.key.slice(4);
+            if (
+              relLower &&
+              !alreadyLoadedLower.has(relLower) &&
+              usedBytes + rec.data.byteLength <= maxTotalBytes
+            ) {
+              const canonical =
+                (window.__TOP_ASSET_INDEX__ && window.__TOP_ASSET_INDEX__[relLower]) ||
+                rec.relPath ||
+                relLower;
+              extras.set(canonical, rec.data);
+              usedBytes += rec.data.byteLength;
+            }
+          }
+          cursor.continue();
+        };
+        req.onerror = () => resolve();
+      });
+    } catch {
+      // Ignore cursor errors
+    }
+    return extras;
+  }
 }
+
+let activeAssetCache = null;
 
 // ============================================================================
 // Boot Asset Prefetcher + MEMFS Hydrator
@@ -671,7 +752,9 @@ async function prefetchBootAssets(assetBase) {
 
   const cache = new AssetCacheDB();
   const cacheReady = await cache.open();
+  activeAssetCache = cacheReady ? cache : null;
   const downloaded = new Map(); // relPath -> Uint8Array
+  const downloadedLower = new Set();
 
   let completedFiles = 0;
   let completedBytes = 0;
@@ -697,12 +780,14 @@ async function prefetchBootAssets(assetBase) {
   async function fetchOne(entry) {
     const relPath = entry.path;
     const size = Number(entry.size || 0);
-    const cacheKey = `${assetBase}::${relPath.toLowerCase()}`;
+    const relLower = relPath.toLowerCase();
+    const cacheKey = `v1::${relLower}`;
 
     if (cacheReady) {
       const cached = await cache.get(cacheKey, size);
       if (cached) {
         downloaded.set(relPath, cached);
+        downloadedLower.add(relLower);
         cacheHits++;
         completedFiles++;
         completedBytes += size || cached.byteLength;
@@ -721,8 +806,9 @@ async function prefetchBootAssets(assetBase) {
         const buf = await res.arrayBuffer();
         const bytes = new Uint8Array(buf);
         downloaded.set(relPath, bytes);
-        if (cacheReady && bytes.byteLength <= 40 * 1024 * 1024) {
-          cache.put(cacheKey, bytes, size || bytes.byteLength);
+        downloadedLower.add(relLower);
+        if (cacheReady && bytes.byteLength <= 60 * 1024 * 1024) {
+          cache.put(cacheKey, bytes, size || bytes.byteLength, relPath);
         }
         completedFiles++;
         completedBytes += size || bytes.byteLength;
@@ -753,13 +839,223 @@ async function prefetchBootAssets(assetBase) {
   }
   await Promise.all(workers);
 
+  // Hydrate previously visited world assets (maps, buildings, NPCs, textures) straight from IndexedDB
+  if (cacheReady) {
+    const extraBudget = isMobileViewport() ? 85 * 1024 * 1024 : 180 * 1024 * 1024;
+    const extras = await cache.loadCachedExtras(downloadedLower, extraBudget);
+    for (const [relPath, bytes] of extras.entries()) {
+      downloaded.set(relPath, bytes);
+    }
+    if (extras.size > 0) {
+      appendLog(`Cache local: +${extras.size} arquivos de áreas anteriores restaurados instantaneamente.`);
+    }
+  }
+
   appendLog(
     `Assets baixados: ${downloaded.size}/${totalFiles} (${cacheHits} do cache, ${failedCount} falhas).`,
   );
   return downloaded;
 }
 
+// ============================================================================
+// Background Async Asset Streaming Prefetcher (Eliminates Main-Thread Sync XHR Stutters!)
+// ============================================================================
+let bgPrefetchStarted = false;
+
+function startBackgroundPrefetcher(FS, assetBase) {
+  if (bgPrefetchStarted || !FS) return;
+  bgPrefetchStarted = true;
+
+  const mobile = isMobileViewport();
+  const assetIndex = window.__TOP_ASSET_INDEX__ || Object.create(null);
+  const queued = new Set();
+  const written = new Set();
+  const highPriority = [];
+  const lowPriority = [];
+  const createdDirs = new Set();
+
+  function ensureDir(dir) {
+    if (!dir || dir === '/' || dir === '.' || createdDirs.has(dir)) return;
+    try {
+      FS.mkdirTree(dir);
+    } catch {}
+    createdDirs.add(dir);
+  }
+
+  function existsInMemfs(relPath) {
+    const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (written.has(clean.toLowerCase())) return true;
+    try {
+      const info = FS.analyzePath(clean);
+      if (info && info.exists) {
+        written.add(clean.toLowerCase());
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function enqueue(rawPath, priority = 'low') {
+    if (!rawPath || typeof rawPath !== 'string') return;
+    const low = rawPath.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+    const canonical = assetIndex[low];
+    if (!canonical) return;
+    if (queued.has(low) || existsInMemfs(canonical)) return;
+    queued.add(low);
+    if (priority === 'high') {
+      highPriority.push(canonical);
+    } else {
+      lowPriority.push(canonical);
+    }
+  }
+
+  // Expose IndexedDB async batched persister for any remaining sync-XHR hits
+  window.__TOP_CACHE_PUT__ = (relPath, bytes) => {
+    if (!relPath || !(bytes instanceof Uint8Array)) return;
+    const low = relPath.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+    written.add(low);
+    if (activeAssetCache && bytes.byteLength <= 60 * 1024 * 1024) {
+      activeAssetCache.queuePut(`v1::${low}`, bytes, bytes.byteLength, relPath);
+    }
+  };
+
+  // Expose sibling prefetcher triggered whenever C++ opens an uncached asset
+  window.__TOP_ON_DEMAND_FETCH__ = (relPath) => {
+    if (!relPath || typeof relPath !== 'string') return;
+    const low = relPath.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+    // Character animation -> prefetch matching character models & textures
+    const animMatch = low.match(/^animation\/(\d{4})\.lab$/);
+    if (animMatch) {
+      const prefix = animMatch[1];
+      for (const k of Object.keys(assetIndex)) {
+        if (k.startsWith(`model/character/${prefix}`) || k.startsWith(`texture/character/${prefix}`)) {
+          enqueue(k, 'high');
+        }
+      }
+      return;
+    }
+    // Map entry -> prefetch its .obj, .rbo, and minimap .pk
+    const mapMatch = low.match(/^map\/([^/]+)\.map$/);
+    if (mapMatch) {
+      const m = mapMatch[1];
+      enqueue(`map/${m}.obj`, 'high');
+      enqueue(`map/${m}.rbo`, 'high');
+      enqueue(`texture/minimap/${m}/${m}.pk`, 'high');
+    }
+  };
+
+  // Tier 1: Critical world-entry files (prevents 1-3s freezes entering Argent City)
+  const tier1 = [
+    'model/scene/login02.lmo',
+    'texture/scene/login61.dds',
+    'texture/scene/login62.tga',
+    'texture/scene/login63.dds',
+    'map/garner.rbo',
+    'map/garner.obj',
+    'animation/0000.lab',
+    'texture/minimap/garner/garner.pk',
+    'map/garner.map',
+  ];
+  for (const p of tier1) enqueue(p, 'high');
+
+  // Tier 2: On desktop, silently stream Argent City buildings, scene textures, effects & animations
+  // On mobile, skip bulk low-priority background prefetching so 100% of phone CPU stays on 30 FPS rendering!
+  if (!mobile) {
+    const allKeys = Object.keys(assetIndex);
+    for (const k of allKeys) {
+      if (
+        k.startsWith('model/scene/by-') ||
+        k.startsWith('model/scene/nml-') ||
+        k.startsWith('texture/scene/01') ||
+        k.startsWith('texture/scene/02') ||
+        k.startsWith('effect/') ||
+        k.startsWith('texture/effect/') ||
+        k.startsWith('model/item/') ||
+        k.startsWith('texture/item/') ||
+        k.startsWith('animation/00') ||
+        k.startsWith('animation/02') ||
+        k.startsWith('texture/icon/')
+      ) {
+        enqueue(k, 'low');
+      }
+    }
+  }
+
+  let prefetchedCount = 0;
+  const maxLowCount = mobile ? 0 : 1200;
+
+  async function fetchAndHydrate(relPath) {
+    const low = relPath.toLowerCase();
+    if (existsInMemfs(relPath)) return;
+
+    // Wait briefly if a synchronous on-demand VFS XHR is running so it gets full bandwidth
+    while (state.vfsActiveFetches > 0) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+
+    let bytes = null;
+    const cacheKey = `v1::${low}`;
+    if (activeAssetCache) {
+      bytes = await activeAssetCache.get(cacheKey);
+    }
+
+    if (!bytes) {
+      const encodedPath = relPath.split('/').map(encodeURIComponent).join('/');
+      const url = `${assetBase}/${encodedPath}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const buf = await res.arrayBuffer();
+        bytes = new Uint8Array(buf);
+        if (activeAssetCache && bytes.byteLength <= 60 * 1024 * 1024) {
+          activeAssetCache.queuePut(cacheKey, bytes, bytes.byteLength, relPath);
+        }
+      } catch {
+        return;
+      }
+    }
+
+    if (!bytes || existsInMemfs(relPath)) return;
+    const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    const slash = clean.lastIndexOf('/');
+    if (slash > 0) ensureDir(clean.slice(0, slash));
+    try {
+      FS.writeFile(clean, bytes);
+      written.add(low);
+      prefetchedCount++;
+    } catch {
+      // Ignore MEMFS write errors
+    }
+  }
+
+  async function bgWorker() {
+    while (true) {
+      let next = null;
+      if (highPriority.length > 0) {
+        next = highPriority.shift();
+      } else if (lowPriority.length > 0 && prefetchedCount < maxLowCount) {
+        next = lowPriority.shift();
+      } else {
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
+      if (next) {
+        await fetchAndHydrate(next);
+        // Yield between writes so main-thread rendering stays silky smooth
+        await new Promise((r) => setTimeout(r, mobile ? 140 : 12));
+      }
+    }
+  }
+
+  const concurrency = mobile ? 1 : 4;
+  for (let i = 0; i < concurrency; i++) {
+    bgWorker();
+  }
+  appendLog(`Prefetcher assíncrono iniciado (${highPriority.length} prioritários + ${Math.min(lowPriority.length, maxLowCount)} em segundo plano).`);
+}
+
 function buildSystemIni(resInfo) {
+  const mobile = isMobileViewport();
   return [
     '[gameOption]',
     'cameraMode=1',
@@ -772,15 +1068,15 @@ function buildSystemIni(resInfo) {
     'showbars=1',
     'showpercentages=1',
     'showinfo=1',
-    `framerate=${isMobileViewport() ? 0 : 1}`,
+    `framerate=${mobile ? 0 : 1}`,
     'showmounts=1',
     '[video]',
-    'texture=0',
+    `texture=${mobile ? 1 : 0}`,
     'animation=1',
     'cameraRotate=1',
-    'groundMark=1',
+    `groundMark=${mobile ? 0 : 1}`,
     'depth32=1',
-    'quality=0',
+    `quality=${mobile ? 1 : 0}`,
     'fullScreen=0',
     `resolution=${resInfo.id}`,
     '[audio]',
@@ -1256,8 +1552,9 @@ function clientToCanvasCoords(clientX, clientY) {
     return { x: 0, y: 0 };
   }
 
-  const cw = canvas.width || state.chosenRes.w;
-  const ch = canvas.height || state.chosenRes.h;
+  // Always map into logical D3D9 resolution (1152x648 on mobile even when WebGL backing buffer is scaled down)
+  const cw = state.chosenRes?.w || canvas.width || 1152;
+  const ch = state.chosenRes?.h || canvas.height || 648;
 
   // Full-bleed mobile fill mode maps the entire canvas rect 1:1 with zero letterboxing
   if (canvas.classList.contains('mobile-fill')) {
@@ -1843,6 +2140,12 @@ async function launchWasmClient(downloadedFiles) {
 
   setProgress('Entrando no mundo...', 100);
   appendLog('Cliente nativo WebAssembly iniciado!');
+
+  // Kick off background async asset streaming (maps, buildings, textures, animations)
+  const modFS = state.module?.FS || window.FS;
+  if (modFS && window.__TOP_ASSET_BASE__) {
+    startBackgroundPrefetcher(modFS, window.__TOP_ASSET_BASE__);
+  }
 
   // Reveal game canvas & HUD
   dom.bootOverlay.classList.add('hidden');
