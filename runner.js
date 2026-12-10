@@ -76,7 +76,35 @@ const dom = {
   btnToggleAudio: document.getElementById('btn-toggle-audio'),
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
+  mobFloatingDockLayer: document.getElementById('mob-floating-dock-layer'),
   mobTopCluster: document.getElementById('mob-top-cluster'),
+  modernMinimap: document.getElementById('modern-minimap'),
+  modernMinimapCanvas: document.getElementById('modern-minimap-canvas'),
+  mmMapName: document.getElementById('mm-map-name'),
+  mmCoords: document.getElementById('mm-coords'),
+  mmRadarWrap: document.getElementById('mm-radar-wrap'),
+  btnMmZoomOut: document.getElementById('btn-mm-zoom-out'),
+  btnMmZoomIn: document.getElementById('btn-mm-zoom-in'),
+  btnMmOpenFull: document.getElementById('btn-mm-open-full'),
+  btnMmStopNav: document.getElementById('btn-mm-stop-nav'),
+  modernFullmapModal: document.getElementById('modern-fullmap-modal'),
+  fullmapCanvasWrap: document.getElementById('fullmap-canvas-wrap'),
+  fullmapCanvas: document.getElementById('fullmap-canvas'),
+  fullmapTitle: document.getElementById('fullmap-title'),
+  fullmapPlayerPos: document.getElementById('fullmap-player-pos'),
+  fullmapGotoForm: document.getElementById('fullmap-goto-form'),
+  fullmapGotoX: document.getElementById('fullmap-goto-x'),
+  fullmapGotoY: document.getElementById('fullmap-goto-y'),
+  btnFmZoomOut: document.getElementById('btn-fm-zoom-out'),
+  btnFmZoomIn: document.getElementById('btn-fm-zoom-in'),
+  btnFmCenter: document.getElementById('btn-fm-center'),
+  btnFmSidebar: document.getElementById('btn-fm-sidebar'),
+  btnCloseFullmap: document.getElementById('btn-close-fullmap'),
+  fullmapSidebar: document.getElementById('fullmap-sidebar'),
+  fullmapPoiList: document.getElementById('fullmap-poi-list'),
+  fullmapCursorInfo: document.getElementById('fullmap-cursor-info'),
+  btnFmStopWalk: document.getElementById('btn-fm-stop-walk'),
+  btnFmWalkPin: document.getElementById('btn-fm-walk-pin'),
   mobileKbdBar: document.getElementById('mobile-kbd-bar'),
   mobileKbdForm: document.getElementById('mobile-kbd-form'),
   mobileChatHistory: document.getElementById('mobile-chat-history'),
@@ -97,6 +125,13 @@ const dom = {
   btnClosePicker: document.getElementById('btn-close-picker'),
   btnPickerClear: document.getElementById('btn-picker-clear'),
   mobRpgModal: document.getElementById('mob-rpg-modal'),
+  rpgPaneBag: document.getElementById('rpg-pane-bag'),
+  rpgEquipGrid: document.getElementById('rpg-equip-grid'),
+  rpgBagGrid: document.getElementById('rpg-bag-grid'),
+  rpgBagDetail: document.getElementById('rpg-bag-detail'),
+  rpgBagGold: document.getElementById('rpg-bag-gold'),
+  rpgBagImp: document.getElementById('rpg-bag-imp'),
+  rpgBagCap: document.getElementById('rpg-bag-cap'),
   rpgPaneStatus: document.getElementById('rpg-pane-status'),
   rpgPaneSkills: document.getElementById('rpg-pane-skills'),
   rpgPaneQuests: document.getElementById('rpg-pane-quests'),
@@ -105,7 +140,6 @@ const dom = {
   rpgQuestsList: document.getElementById('rpg-quests-list'),
   rpgQuestDetail: document.getElementById('rpg-quest-detail'),
   btnCloseRpg: document.getElementById('btn-close-rpg'),
-  btnRpgClassic: document.getElementById('btn-rpg-classic'),
   hudEditorOverlay: document.getElementById('hud-editor-overlay'),
   hudEditorLayer: document.getElementById('hud-editor-layer'),
   hudEditorToolbar: document.getElementById('hud-editor-toolbar'),
@@ -114,7 +148,18 @@ const dom = {
   hudEdScaleWrap: document.getElementById('hud-ed-scale-wrap'),
   hudEdScale: document.getElementById('hud-ed-scale'),
   hudEdScaleVal: document.getElementById('hud-ed-scale-val'),
+  hudEdOpacity: document.getElementById('hud-ed-opacity'),
+  hudEdOpacityVal: document.getElementById('hud-ed-opacity-val'),
+  btnHudEdOpGlobal: document.getElementById('btn-hud-ed-op-global'),
   btnHudEdFlip: document.getElementById('btn-hud-ed-flip'),
+  btnHudEdDock: document.getElementById('btn-hud-ed-dock'),
+  btnHudEdHide: document.getElementById('btn-hud-ed-hide'),
+  btnHudEdVisibility: document.getElementById('btn-hud-ed-visibility'),
+  hudEdVisPanel: document.getElementById('hud-ed-vis-panel'),
+  btnHudEdVisClose: document.getElementById('btn-hud-ed-vis-close'),
+  hudEdGlobalOpacity: document.getElementById('hud-ed-global-opacity'),
+  hudEdGlobalOpacityVal: document.getElementById('hud-ed-global-opacity-val'),
+  hudEdVisList: document.getElementById('hud-ed-vis-list'),
   btnHudEdReset: document.getElementById('btn-hud-ed-reset'),
   btnHudEdCancel: document.getElementById('btn-hud-ed-cancel'),
   btnHudEdSave: document.getElementById('btn-hud-ed-save'),
@@ -139,6 +184,10 @@ const dom = {
   setMounts: document.getElementById('set-mounts'),
   setBars: document.getElementById('set-bars'),
   setTouchHud: document.getElementById('set-touch-hud'),
+  setModernMenus: document.getElementById('set-modern-menus'),
+  setModernBigmap: document.getElementById('set-modern-bigmap'),
+  setModernMinimap: document.getElementById('set-modern-minimap'),
+  setHdOriginalHud: document.getElementById('set-hd-original-hud'),
   setHudOpacity: document.getElementById('set-hud-opacity'),
   setHudOpacityVal: document.getElementById('set-hud-opacity-val'),
   setMusicVol: document.getElementById('set-music-vol'),
@@ -172,6 +221,10 @@ function getDefaultSettings() {
     showBars: true,
     mobileUiSize: 'comfort', // 'large' | 'comfort' | 'compact'
     hudOpacity: 90,
+    modernMenus: mobile, // Modern Bag/Status/Skills/Quests (default ON on mobile, optional on PC)
+    modernBigmap: mobile, // Modern Full Map (default ON on mobile, optional on PC)
+    modernMinimap: mobile, // Modern Radar Minimap (default ON on mobile, optional on PC)
+    hdOriginalHud: true, // Crisp 2x TrueType fonts & smooth UI filtering on classic HUD
     chatMode: mobile ? 'minimal' : 'default', // 'minimal' | 'default' | 'immersive'
     pcControlMode: 'wasd', // 'wasd' | 'classic'
     musicVol: 6,
@@ -1699,20 +1752,65 @@ function bindWasmExports(mod) {
       } catch {}
       return { canvasW: 1280, canvasH: 720, items: [] };
     },
-    setHudFormLayout: (formName, x, y, scale, vertical = 0) => {
+    setHudFormLayout: (formName, x, y, scale, vertical = 0, alpha = 1.0, hidden = 0) => {
       try {
         if (mod && typeof mod.ccall === 'function') {
           return mod.ccall(
             'topcompat_set_hud_form_layout',
             'number',
-            ['string', 'number', 'number', 'number', 'number'],
-            [String(formName || ''), Math.round(x), Math.round(y), Number(scale) || 1, vertical ? 1 : 0],
+            ['string', 'number', 'number', 'number', 'number', 'number', 'number'],
+            [
+              String(formName || ''),
+              Math.round(x),
+              Math.round(y),
+              Number(scale) || 1,
+              vertical ? 1 : 0,
+              Math.max(0.15, Math.min(1.0, Number(alpha) || 1)),
+              hidden ? 1 : 0,
+            ],
           );
         }
       } catch {}
       return 0;
     },
     resetHudFormLayouts: fn('_topcompat_reset_hud_form_layouts'),
+    setModernUiFlags: fn('_topcompat_set_modern_ui_flags'),
+    getBagState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_bag_state', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    useBagItem: fn('_topcompat_use_bag_item'),
+    unequipSlot: fn('_topcompat_unequip_slot'),
+    swapBagItems: fn('_topcompat_swap_bag_items'),
+    throwBagItem: fn('_topcompat_throw_bag_item'),
+    getMapState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_map_state', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    mapWalkTo: fn('_topcompat_map_walk_to'),
+    cancelMapWalk: fn('_topcompat_cancel_map_walk'),
+    readMapTileBytes: (tx, ty) => {
+      try {
+        const readFn = mod._topcompat_read_map_tile_static;
+        const ptrFn = mod._topcompat_get_map_tile_buf;
+        if (typeof readFn !== 'function' || typeof ptrFn !== 'function') return null;
+        const len = readFn(tx | 0, ty | 0);
+        if (!len || len <= 0) return null;
+        const ptr = ptrFn();
+        const heap = mod.HEAPU8 || (typeof HEAPU8 !== 'undefined' ? HEAPU8 : null);
+        if (!heap || !ptr) return null;
+        return heap.slice(ptr, ptr + len);
+      } catch {}
+      return null;
+    },
     backgroundNetTick: fn('_topcompat_background_net_tick'),
     submitMobileText: (text, sendEnter = 1) => {
       try {
@@ -2083,10 +2181,61 @@ function installInputBridge() {
   window.addEventListener('keydown', (ev) => {
     if (!state.running) return;
     if (document.activeElement === dom.mobileKbdInput) return;
-    if (dom.settingsModal && !dom.settingsModal.classList.contains('hidden')) return;
+    if (dom.settingsModal && !dom.settingsModal.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        dom.settingsModal.classList.add('hidden');
+      }
+      return;
+    }
+    if (dom.modernFullmapModal && !dom.modernFullmapModal.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeFullMapModal();
+      }
+      return;
+    }
+    if (dom.mobRpgModal && !dom.mobRpgModal.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeMobRpgModal();
+      }
+      return;
+    }
+    if (dom.hudEditorOverlay && !dom.hudEditorOverlay.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        exitHudEditMode(false);
+      }
+      return;
+    }
 
     const isModernWasd = !state.touchEnabled && (state.settings?.pcControlMode || 'wasd') === 'wasd';
     const textActive = Boolean(state.wasmApi?.isTextInputActive?.() === 1);
+
+    // Direct Alt+E/A/S/Q/M shortcuts for Modern Menus & Full Map (works even when canvas isn't focused!)
+    if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !textActive && !ev.repeat) {
+      const ws = state.wasmApi?.getWorldState?.();
+      if (ws && ws.inWorld) {
+        const k = (ev.code || '').toUpperCase();
+        if (state.settings?.modernMenus) {
+          const mapKeyToTab = { KEYE: 'bag', KEYA: 'status', KEYS: 'skills', KEYQ: 'quests' };
+          const tab = mapKeyToTab[k];
+          if (tab) {
+            ev.preventDefault();
+            if (mobRpgOpen && mobRpgTab === tab) closeMobRpgModal();
+            else openMobRpgModal(tab);
+            return;
+          }
+        }
+        if (state.settings?.modernBigmap && k === 'KEYM') {
+          ev.preventDefault();
+          if (fullMapOpen) closeFullMapModal();
+          else openFullMapModal();
+          return;
+        }
+      }
+    }
 
     if (isModernWasd && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
       // Pressing Enter when NOT typing opens & focuses chat input cleanly!
@@ -2852,7 +3001,7 @@ function installInputBridge() {
   }, 450);
 
   // --- Direct 1-Tap RPG Dock Buttons (Bolsa, Status, Skills, Quests, Mapa) + Close Popup ---
-  // Uses direct C++ form toggle/close exports (100% reliable — no fragile Tab/Escape key spoofing!)
+  // Respects Settings (Modern Menus / Modern Full Map vs Classic In-Game Windows)
   document.querySelectorAll('[data-win-toggle]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -2861,11 +3010,21 @@ function installInputBridge() {
       if (!key || !state.running) return;
       dom.mobExtraTray?.classList.add('hidden');
       dom.btnMobExtraFan?.classList.remove('active');
-      if (state.touchEnabled && (key === 'status' || key === 'skills' || key === 'quests')) {
-        if (mobRpgOpen && mobRpgTab === key) {
-          closeMobRpgModal();
+      if (key === 'bag' || key === 'status' || key === 'skills' || key === 'quests') {
+        if (state.settings?.modernMenus) {
+          if (mobRpgOpen && mobRpgTab === key) {
+            closeMobRpgModal();
+          } else {
+            openMobRpgModal(key);
+          }
+          return;
+        }
+      }
+      if (key === 'map' && state.settings?.modernBigmap) {
+        if (fullMapOpen) {
+          closeFullMapModal();
         } else {
-          openMobRpgModal(key);
+          openFullMapModal();
         }
         return;
       }
@@ -3034,6 +3193,7 @@ async function launchWasmClient(downloadedFiles) {
   }
 
   state.module = modInstance || window.Module;
+  window.Module = state.module;
   state.wasmApi = bindWasmExports(state.module);
   state.running = true;
 
@@ -3052,10 +3212,10 @@ async function launchWasmClient(downloadedFiles) {
     startBackgroundPrefetcher(modFS, window.__TOP_ASSET_BASE__);
   }
 
-  // Reveal game canvas & HUD
+  // Reveal game canvas & HUD (Keep Mobile Touch HUD hidden during Login/Select; it auto-enables once inWorld)
   dom.bootOverlay.classList.add('hidden');
   dom.hudCorner.classList.remove('hidden');
-  setTouchOverlayVisible(mobile);
+  setTouchOverlayVisible(false);
   updatePortraitLockOverlay();
   dom.canvas.focus({ preventScroll: true });
 
@@ -3130,21 +3290,46 @@ function startMetricsLoop() {
   window.setInterval(() => {
     if (state.running && !document.hidden) {
       const ws = state.wasmApi?.getWorldState?.();
-      if (ws && ws.inWorld) {
+      const inWorld = Boolean(ws && ws.inWorld);
+      if (inWorld) {
         if (!hudLayoutAppliedForWorld) {
           hudLayoutAppliedForWorld = true;
+          applySettingsLive();
           applySavedHudLayout();
+        }
+        if (isMobileViewport()) {
+          const wantTouch = state.settings?.touchHud !== false;
+          if (state.touchEnabled !== wantTouch) {
+            setTouchOverlayVisible(wantTouch);
+            dom.btnRestoreTouchHud?.classList.toggle('hidden', wantTouch);
+          }
         }
       } else {
         hudLayoutAppliedForWorld = false;
+        if (state.touchEnabled) {
+          setTouchOverlayVisible(false);
+        }
+        dom.btnRestoreTouchHud?.classList.add('hidden');
       }
       if (state.touchEnabled) {
         refreshMobileSkillWheel();
         syncActiveWindowHighlights();
       }
       refreshChatOverlay();
+      refreshModernMinimapVisibility(inWorld);
     }
   }, 650);
+
+  // Smooth ~8 Hz refresh for Modern Minimap & Modern Full Map radar overlays
+  window.setInterval(() => {
+    if (!state.running || document.hidden) return;
+    if (state.settings?.modernMinimap && dom.modernMinimap && !dom.modernMinimap.classList.contains('hidden')) {
+      renderModernMinimap();
+    }
+    if (fullMapOpen) {
+      renderFullMap();
+    }
+  }, 130);
 }
 
 function syncActiveWindowHighlights() {
@@ -3161,6 +3346,88 @@ function syncActiveWindowHighlights() {
 // ============================================================================
 const gameIconCache = new Map();
 const gameIconPending = new Set();
+const gameIconCallbacks = new Map();
+
+function notifyIconReady(key, url) {
+  const cbs = gameIconCallbacks.get(key);
+  if (cbs) {
+    gameIconCallbacks.delete(key);
+    for (const cb of cbs) {
+      try { cb(url); } catch {}
+    }
+  }
+}
+
+function requestGameIconUrl(iconFile, onReady = null) {
+  if (!iconFile) return null;
+  const clean = iconFile.replace(/\\/g, '/').replace(/^\/+/, '');
+  const key = clean.toLowerCase();
+  if (gameIconCache.has(key)) {
+    const cached = gameIconCache.get(key);
+    if (typeof onReady === 'function') onReady(cached);
+    return cached;
+  }
+  if (typeof onReady === 'function') {
+    if (!gameIconCallbacks.has(key)) gameIconCallbacks.set(key, []);
+    gameIconCallbacks.get(key).push(onReady);
+  }
+  if (gameIconPending.has(key)) return null;
+
+  // Game icons in texture/icon/ are predominantly .png (plus occasional .tga)
+  const hasExt = /\.(png|tga|bmp|jpg)$/i.test(clean);
+  const basePath = clean.includes('/') ? clean : `texture/icon/${clean}`;
+  const candidates = hasExt ? [basePath] : [`${basePath}.png`, `${basePath}.tga`];
+
+  const modFS = state.module?.FS || window.FS;
+  if (modFS) {
+    for (const rel of candidates) {
+      try {
+        const bytes = modFS.readFile(rel);
+        if (rel.toLowerCase().endsWith('.png')) {
+          const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+          gameIconCache.set(key, url);
+          notifyIconReady(key, url);
+          return url;
+        }
+        const url = decodeTgaToDataUrl(bytes);
+        if (url) {
+          gameIconCache.set(key, url);
+          notifyIconReady(key, url);
+          return url;
+        }
+      } catch {}
+    }
+  }
+
+  // Fallback: resolve canonical filename in asset index and load directly!
+  if (window.__TOP_ASSET_BASE__) {
+    const assetIdx = window.__TOP_ASSET_INDEX__ || {};
+    const resolved = candidates.map((p) => assetIdx[p.toLowerCase()]).find(Boolean) || candidates[0];
+    const enc = resolved.split('/').map(encodeURIComponent).join('/');
+    if (resolved.toLowerCase().endsWith('.png')) {
+      const directUrl = `${window.__TOP_ASSET_BASE__}/${enc}`;
+      gameIconCache.set(key, directUrl);
+      notifyIconReady(key, directUrl);
+      return directUrl;
+    }
+    gameIconPending.add(key);
+    fetch(`${window.__TOP_ASSET_BASE__}/${enc}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((buf) => {
+        if (buf) {
+          const url = decodeTgaToDataUrl(new Uint8Array(buf));
+          if (url) {
+            gameIconCache.set(key, url);
+            notifyIconReady(key, url);
+            refreshMobileSkillWheel();
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => gameIconPending.delete(key));
+  }
+  return null;
+}
 
 function decodeTgaToDataUrl(u8) {
   if (!u8 || u8.length < 18) return null;
@@ -3238,65 +3505,6 @@ function decodeTgaToDataUrl(u8) {
   const ctx = c.getContext('2d');
   ctx.putImageData(new ImageData(pixels, w, h), 0, 0);
   return c.toDataURL('image/png');
-}
-
-function requestGameIconUrl(iconFile) {
-  if (!iconFile) return null;
-  const clean = iconFile.replace(/\\/g, '/').replace(/^\/+/, '');
-  const key = clean.toLowerCase();
-  if (gameIconCache.has(key)) return gameIconCache.get(key);
-  if (gameIconPending.has(key)) return null;
-
-  // Game icons in texture/icon/ are predominantly .png (plus occasional .tga)
-  const hasExt = /\.(png|tga|bmp|jpg)$/i.test(clean);
-  const basePath = clean.includes('/') ? clean : `texture/icon/${clean}`;
-  const candidates = hasExt ? [basePath] : [`${basePath}.png`, `${basePath}.tga`];
-
-  const modFS = state.module?.FS || window.FS;
-  if (modFS) {
-    for (const rel of candidates) {
-      try {
-        const bytes = modFS.readFile(rel);
-        if (rel.toLowerCase().endsWith('.png')) {
-          const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
-          gameIconCache.set(key, url);
-          return url;
-        }
-        const url = decodeTgaToDataUrl(bytes);
-        if (url) {
-          gameIconCache.set(key, url);
-          return url;
-        }
-      } catch {}
-    }
-  }
-
-  // Fallback: resolve canonical filename in asset index and load directly!
-  if (window.__TOP_ASSET_BASE__) {
-    const assetIdx = window.__TOP_ASSET_INDEX__ || {};
-    const resolved = candidates.map((p) => assetIdx[p.toLowerCase()]).find(Boolean) || candidates[0];
-    const enc = resolved.split('/').map(encodeURIComponent).join('/');
-    if (resolved.toLowerCase().endsWith('.png')) {
-      const directUrl = `${window.__TOP_ASSET_BASE__}/${enc}`;
-      gameIconCache.set(key, directUrl);
-      return directUrl;
-    }
-    gameIconPending.add(key);
-    fetch(`${window.__TOP_ASSET_BASE__}/${enc}`)
-      .then((r) => (r.ok ? r.arrayBuffer() : null))
-      .then((buf) => {
-        if (buf) {
-          const url = decodeTgaToDataUrl(new Uint8Array(buf));
-          if (url) {
-            gameIconCache.set(key, url);
-            refreshMobileSkillWheel();
-          }
-        }
-      })
-      .catch(() => {})
-      .finally(() => gameIconPending.delete(key));
-  }
-  return null;
 }
 
 function refreshMobileSkillWheel() {
@@ -3427,7 +3635,8 @@ function refreshChatOverlay() {
 function applySettingsLive() {
   const s = state.settings;
   if (!s) return;
-  document.documentElement.style.setProperty('--mob-hud-opacity', String((s.hudOpacity || 90) / 100));
+  const globalOp = Math.max(20, Math.min(100, Number(s.hudOpacity ?? 90))) / 100;
+  document.documentElement.style.setProperty('--mob-hud-opacity', String(globalOp));
   const showStats = s.showStats !== false;
   state.statsVisible = showStats;
   dom.hudStats?.classList.toggle('hidden', !showStats);
@@ -3440,6 +3649,12 @@ function applySettingsLive() {
   state.wasmApi.setRenderScale?.(s.renderScale);
   state.wasmApi.setChatMode?.(chatModeInt);
   state.wasmApi.setPcWasdMode?.((s.pcControlMode || 'wasd') === 'wasd' ? 1 : 0);
+  state.wasmApi.setModernUiFlags?.(
+    s.modernMenus ? 1 : 0,
+    s.modernBigmap ? 1 : 0,
+    s.modernMinimap ? 1 : 0,
+    s.hdOriginalHud !== false ? 1 : 0,
+  );
   state.wasmApi.applySettings?.(
     s.textureLod,
     s.groundMark ? 1 : 0,
@@ -3452,6 +3667,12 @@ function applySettingsLive() {
     s.musicVol,
     s.sfxVol,
   );
+  // Close modern modals if player turned them off in Settings
+  if (!s.modernMenus && mobRpgOpen) closeMobRpgModal();
+  if (!s.modernBigmap && fullMapOpen) closeFullMapModal();
+  const ws = state.wasmApi.getWorldState?.();
+  refreshModernMinimapVisibility(Boolean(ws && ws.inWorld));
+  applySavedHudLayout();
   refreshChatOverlay();
 }
 
@@ -3486,6 +3707,10 @@ function syncSettingsModalUi() {
   if (dom.setMounts) dom.setMounts.checked = Boolean(s.showMounts);
   if (dom.setBars) dom.setBars.checked = Boolean(s.showBars);
   if (dom.setTouchHud) dom.setTouchHud.checked = Boolean(state.touchEnabled);
+  if (dom.setModernMenus) dom.setModernMenus.checked = Boolean(s.modernMenus);
+  if (dom.setModernBigmap) dom.setModernBigmap.checked = Boolean(s.modernBigmap);
+  if (dom.setModernMinimap) dom.setModernMinimap.checked = Boolean(s.modernMinimap);
+  if (dom.setHdOriginalHud) dom.setHdOriginalHud.checked = s.hdOriginalHud !== false;
   if (dom.setHudOpacity) dom.setHudOpacity.value = String(s.hudOpacity);
   if (dom.setHudOpacityVal) dom.setHudOpacityVal.textContent = `${s.hudOpacity}%`;
   if (dom.setMusicVol) dom.setMusicVol.value = String(s.musicVol);
@@ -3571,6 +3796,10 @@ function wireSettingsModal() {
       dom.btnRestoreTouchHud?.classList.toggle('hidden', show);
     }
   });
+  dom.setModernMenus?.addEventListener('change', () => update({ modernMenus: dom.setModernMenus.checked }));
+  dom.setModernBigmap?.addEventListener('change', () => update({ modernBigmap: dom.setModernBigmap.checked }));
+  dom.setModernMinimap?.addEventListener('change', () => update({ modernMinimap: dom.setModernMinimap.checked }));
+  dom.setHdOriginalHud?.addEventListener('change', () => update({ hdOriginalHud: dom.setHdOriginalHud.checked }));
   dom.setHudOpacity?.addEventListener('input', () => update({ hudOpacity: Number(dom.setHudOpacity.value) }));
   dom.setMusicVol?.addEventListener('input', () => update({ musicVol: Number(dom.setMusicVol.value) }));
   dom.setSfxVol?.addEventListener('input', () => update({ sfxVol: Number(dom.setSfxVol.value) }));
@@ -3595,28 +3824,47 @@ function wireSettingsModal() {
 }
 
 // ============================================================================
-// Interactive HUD Layout Editor (PC & Mobile: Drag & Resize Native Game HUD + Touch Buttons!)
+// Interactive HUD Layout Editor v2 (PC & Mobile: Drag, Resize, Reorder/Undock
+// Dock Buttons, Hide/Show Any Element, Individual + Global Opacity!)
 // ============================================================================
 const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v1';
+const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'map', 'settings'];
+const DOCK_BUTTON_LABELS = {
+  bag:      { label: 'Botão Bolsa',         shortLabel: 'Bolsa' },
+  status:   { label: 'Botão Status',        shortLabel: 'Status' },
+  skills:   { label: 'Botão Skills',        shortLabel: 'Skills' },
+  quests:   { label: 'Botão Quests',        shortLabel: 'Quests' },
+  map:      { label: 'Botão Mapa',          shortLabel: 'Mapa' },
+  settings: { label: 'Botão Configurações', shortLabel: 'Config' },
+};
 
 const DOM_EDITABLE_DEFS = [
   // Shared (PC & Mobile)
-  { id: 'stats',    label: 'Estatísticas (FPS/Ping)', shortLabel: 'FPS/Ping',  scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
+  { id: 'stats',         label: 'Estatísticas (FPS/Ping)', shortLabel: 'FPS/Ping', scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
+  { id: 'modernMinimap', label: 'Minimapa Moderno',        shortLabel: 'Minimapa', scope: 'both',   orientable: false, getEl: () => dom.modernMinimap, isFeatureActive: () => Boolean(state.settings?.modernMinimap) },
   // PC-only DOM bar
-  { id: 'pcbar',    label: 'Botões do Topo',          shortLabel: 'Ações PC',  scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
+  { id: 'pcbar',         label: 'Botões do Topo',          shortLabel: 'Ações PC', scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
   // Mobile-only DOM controls
-  { id: 'joystick', label: 'Analógico',               shortLabel: 'Analógico', scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
-  { id: 'attack',   label: 'Botão Ação',              shortLabel: 'Ação',      scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
-  { id: 'slot0',    label: 'Habilidade 1',            shortLabel: 'H1',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="0"]') },
-  { id: 'slot1',    label: 'Habilidade 2',            shortLabel: 'H2',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="1"]') },
-  { id: 'slot2',    label: 'Habilidade 3',            shortLabel: 'H3',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="2"]') },
-  { id: 'slot3',    label: 'Habilidade 4',            shortLabel: 'H4',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="3"]') },
-  { id: 'slot4',    label: 'Poção HP',                shortLabel: 'HP',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="4"]') },
-  { id: 'slot5',    label: 'Poção SP',                shortLabel: 'SP',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="5"]') },
-  { id: 'buffs',    label: 'Botão Buffs',             shortLabel: 'Buffs',     scope: 'mobile', orientable: true,  getEl: () => dom.btnMobExtraFan, getFlipEl: () => dom.mobExtraTray },
-  { id: 'dock',     label: 'Barra de Menus',          shortLabel: 'Menus',     scope: 'mobile', orientable: true,  getEl: () => dom.mobTopCluster },
-  { id: 'minchat',  label: 'Chat Rápido',             shortLabel: 'Chat',      scope: 'mobile', orientable: false, getEl: () => dom.minimalChatFeed },
+  { id: 'joystick',      label: 'Analógico',               shortLabel: 'Analógico',scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
+  { id: 'attack',        label: 'Botão Ação',              shortLabel: 'Ação',     scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
+  { id: 'slot0',         label: 'Habilidade 1',            shortLabel: 'H1',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="0"]') },
+  { id: 'slot1',         label: 'Habilidade 2',            shortLabel: 'H2',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="1"]') },
+  { id: 'slot2',         label: 'Habilidade 3',            shortLabel: 'H3',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="2"]') },
+  { id: 'slot3',         label: 'Habilidade 4',            shortLabel: 'H4',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="3"]') },
+  { id: 'slot4',         label: 'Poção HP',                shortLabel: 'HP',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="4"]') },
+  { id: 'slot5',         label: 'Poção SP',                shortLabel: 'SP',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="5"]') },
+  { id: 'buffs',         label: 'Botão Buffs',             shortLabel: 'Buffs',    scope: 'mobile', orientable: true,  getEl: () => dom.btnMobExtraFan, getFlipEl: () => dom.mobExtraTray },
+  { id: 'dock',          label: 'Barra de Menus',          shortLabel: 'Barra',    scope: 'mobile', orientable: true,  getEl: () => dom.mobTopCluster },
+  { id: 'minchat',       label: 'Chat Rápido',             shortLabel: 'Chat',     scope: 'mobile', orientable: false, getEl: () => dom.minimalChatFeed },
 ];
+
+function getDockButtonEl(key) {
+  return document.querySelector(`[data-dock-item="${key}"]`);
+}
+
+function getGlobalHudOpacityPct() {
+  return Math.max(20, Math.min(100, Number(state.settings?.hudOpacity ?? 90)));
+}
 
 function getCanvasInnerRect() {
   const canvas = dom.canvas;
@@ -3645,30 +3893,54 @@ function getCanvasInnerRect() {
   return { left: rect.left + offX, top: rect.top + offY, width: drawW, height: drawH };
 }
 
+function normalizeHudLayoutStore(parsed) {
+  const order = Array.isArray(parsed?.dockOrder)
+    ? parsed.dockOrder.filter((k) => DEFAULT_DOCK_ORDER.includes(k))
+    : [];
+  for (const k of DEFAULT_DOCK_ORDER) {
+    if (!order.includes(k)) order.push(k);
+  }
+  return {
+    native: (parsed && typeof parsed.native === 'object' && parsed.native) || {},
+    mobile: (parsed && typeof parsed.mobile === 'object' && parsed.mobile) || {},
+    dockOrder: order,
+    dockItems: (parsed && typeof parsed.dockItems === 'object' && parsed.dockItems) || {},
+  };
+}
+
 function loadSavedHudLayout() {
   try {
     const raw = localStorage.getItem(HUD_LAYOUT_KEY);
-    if (!raw) return { native: {}, mobile: {} };
-    const parsed = JSON.parse(raw);
-    return {
-      native: (parsed && typeof parsed.native === 'object' && parsed.native) || {},
-      mobile: (parsed && typeof parsed.mobile === 'object' && parsed.mobile) || {},
-    };
+    if (!raw) return normalizeHudLayoutStore(null);
+    return normalizeHudLayoutStore(JSON.parse(raw));
   } catch {
-    return { native: {}, mobile: {} };
+    return normalizeHudLayoutStore(null);
   }
 }
 
 function saveHudLayoutStore(layout) {
   try {
-    localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(layout));
+    localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(normalizeHudLayoutStore(layout)));
   } catch {}
+}
+
+function applyElementOpacityAndHidden(el, entry) {
+  if (!el) return;
+  const hidden = Boolean(entry?.hidden);
+  el.classList.toggle('hud-user-hidden', hidden);
+  if (entry && typeof entry.opacity === 'number' && !Number.isNaN(entry.opacity)) {
+    const pct = Math.max(20, Math.min(100, entry.opacity));
+    el.style.setProperty('--hud-el-opacity', String(pct / 100));
+  } else {
+    el.style.removeProperty('--hud-el-opacity');
+  }
 }
 
 function applyMobileDomEntry(el, entry, def = null) {
   if (!el) return;
   const flipTarget = def?.getFlipEl ? def.getFlipEl() : el;
-  if (!entry) {
+  applyElementOpacityAndHidden(el, entry);
+  if (!entry || (typeof entry.leftPct !== 'number' && typeof entry.topPct !== 'number' && !entry.scale && !entry.vertical)) {
     el.style.position = '';
     el.style.left = '';
     el.style.top = '';
@@ -3680,39 +3952,99 @@ function applyMobileDomEntry(el, entry, def = null) {
     flipTarget?.classList.remove('hud-vertical');
     return;
   }
-  const vw = Math.max(320, window.innerWidth || 880);
-  const vh = Math.max(200, window.innerHeight || 390);
-  const leftPx = Math.max(0, Math.min(vw - 24, (entry.leftPct / 100) * vw));
-  const topPx = Math.max(0, Math.min(vh - 24, (entry.topPct / 100) * vh));
+  const hasPos = typeof entry.leftPct === 'number' && typeof entry.topPct === 'number';
   const sc = Math.max(0.5, Math.min(2.2, Number(entry.scale) || 1));
-  // Detach from centered flex parent (#hud-corner) when customized!
-  if (el.parentElement === dom.hudCorner) {
-    el.style.position = 'fixed';
-    el.style.zIndex = '31';
+  if (hasPos) {
+    const vw = Math.max(320, window.innerWidth || 880);
+    const vh = Math.max(200, window.innerHeight || 390);
+    const leftPx = Math.max(0, Math.min(vw - 24, (entry.leftPct / 100) * vw));
+    const topPx = Math.max(0, Math.min(vh - 24, (entry.topPct / 100) * vh));
+    if (el.parentElement === dom.hudCorner) {
+      el.style.position = 'fixed';
+      el.style.zIndex = '31';
+    }
+    el.style.left = `${leftPx.toFixed(1)}px`;
+    el.style.top = `${topPx.toFixed(1)}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
   }
-  el.style.left = `${leftPx.toFixed(1)}px`;
-  el.style.top = `${topPx.toFixed(1)}px`;
-  el.style.right = 'auto';
-  el.style.bottom = 'auto';
   el.style.transformOrigin = 'top left';
-  el.style.transform = sc === 1 ? 'none' : `scale(${sc.toFixed(2)})`;
+  el.style.transform = sc === 1 ? (hasPos ? 'none' : '') : `scale(${sc.toFixed(2)})`;
   if (def?.orientable && flipTarget) {
     flipTarget.classList.toggle('hud-vertical', Boolean(entry.vertical));
   }
 }
 
+function applyDockLayout(layout) {
+  if (!dom.mobTopCluster) return;
+  const norm = normalizeHudLayoutStore(layout);
+  const floatLayer = dom.mobFloatingDockLayer || dom.touchOverlay;
+  let dockedVisibleCount = 0;
+
+  for (const key of norm.dockOrder) {
+    const btn = getDockButtonEl(key);
+    if (!btn) continue;
+    const itemCfg = norm.dockItems[key] || {};
+    const isUndocked = itemCfg.docked === false;
+    applyElementOpacityAndHidden(btn, itemCfg);
+
+    if (isUndocked) {
+      btn.classList.add('hud-undocked');
+      if (floatLayer && btn.parentElement !== floatLayer) {
+        floatLayer.appendChild(btn);
+      }
+      const vw = Math.max(320, window.innerWidth || 880);
+      const vh = Math.max(200, window.innerHeight || 390);
+      const leftPx = Math.max(0, Math.min(vw - 32, ((itemCfg.leftPct ?? 50) / 100) * vw));
+      const topPx = Math.max(0, Math.min(vh - 32, ((itemCfg.topPct ?? 20) / 100) * vh));
+      const sc = Math.max(0.5, Math.min(2.2, Number(itemCfg.scale) || 1));
+      btn.style.left = `${leftPx.toFixed(1)}px`;
+      btn.style.top = `${topPx.toFixed(1)}px`;
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+      btn.style.transformOrigin = 'top left';
+      btn.style.transform = sc === 1 ? 'none' : `scale(${sc.toFixed(2)})`;
+    } else {
+      btn.classList.remove('hud-undocked');
+      btn.style.left = '';
+      btn.style.top = '';
+      btn.style.right = '';
+      btn.style.bottom = '';
+      btn.style.transform = '';
+      btn.style.transformOrigin = '';
+      dom.mobTopCluster.appendChild(btn);
+      if (!itemCfg.hidden) dockedVisibleCount++;
+    }
+  }
+  dom.mobTopCluster.classList.toggle('dock-empty', dockedVisibleCount === 0);
+}
+
 function applySavedHudLayout(customStore = null) {
-  const layout = customStore || loadSavedHudLayout();
+  const layout = normalizeHudLayoutStore(customStore || loadSavedHudLayout());
+  const globalAlpha = getGlobalHudOpacityPct() / 100;
+
   if (state.wasmApi?.getHudRects && state.wasmApi?.setHudFormLayout) {
     const info = state.wasmApi.getHudRects();
     const cw = info?.canvasW || state.chosenRes?.w || 1280;
     const ch = info?.canvasH || state.chosenRes?.h || 720;
-    for (const [formId, entry] of Object.entries(layout.native || {})) {
-      if (!entry || typeof entry !== 'object') continue;
-      const x = Math.round(((entry.xPct || 0) / 100) * cw);
-      const y = Math.round(((entry.yPct || 0) / 100) * ch);
-      const sc = Math.max(0.5, Math.min(2.2, Number(entry.scale) || 1));
-      state.wasmApi.setHudFormLayout(formId, x, y, sc, entry.vertical ? 1 : 0);
+    const allNativeIds = new Set([
+      ...(info?.items || []).map((f) => f.id),
+      ...Object.keys(layout.native || {}),
+    ]);
+    for (const formId of allNativeIds) {
+      const entry = layout.native?.[formId];
+      const live = info?.items?.find((f) => f.id === formId);
+      const hasCustomPos = entry && typeof entry.xPct === 'number' && typeof entry.yPct === 'number';
+      if (!entry && Math.abs(globalAlpha - 1.0) < 0.01) continue;
+      const x = hasCustomPos ? Math.round((entry.xPct / 100) * cw) : (live ? live.x : 0);
+      const y = hasCustomPos ? Math.round((entry.yPct / 100) * ch) : (live ? live.y : 0);
+      const sc = entry ? Math.max(0.5, Math.min(2.2, Number(entry.scale) || 1)) : (live ? live.scale : 1);
+      const vert = entry ? (entry.vertical ? 1 : 0) : (live?.vertical ? 1 : 0);
+      const effAlpha = (entry && typeof entry.opacity === 'number')
+        ? Math.max(0.2, Math.min(1.0, entry.opacity / 100))
+        : globalAlpha;
+      const hid = entry?.hidden ? 1 : 0;
+      state.wasmApi.setHudFormLayout(formId, x, y, sc, vert, effAlpha, hid);
     }
   }
   const isMob = isMobileViewport() || state.touchEnabled;
@@ -3722,6 +4054,9 @@ function applySavedHudLayout(customStore = null) {
     const el = def.getEl();
     if (!el) continue;
     applyMobileDomEntry(el, layout.mobile?.[def.id] || null, def);
+  }
+  if (isMob) {
+    applyDockLayout(layout);
   }
 }
 
@@ -3739,21 +4074,52 @@ function selectHudEditItem(item) {
     if (dom.hudEdSelectedName) dom.hudEdSelectedName.textContent = 'Toque ou arraste um elemento';
     dom.hudEdScaleWrap?.classList.add('hidden');
     dom.btnHudEdFlip?.classList.add('hidden');
+    dom.btnHudEdDock?.classList.add('hidden');
     return;
   }
-  if (dom.hudEdSelectedName) dom.hudEdSelectedName.textContent = item.label;
+  if (dom.hudEdSelectedName) {
+    const suffix = item.kind === 'dockItem'
+      ? (item.docked ? ' (na barra — arraste p/ reordenar ou p/ fora p/ soltar)' : ' (solto)')
+      : '';
+    dom.hudEdSelectedName.textContent = `${item.label}${suffix}`;
+  }
   dom.hudEdScaleWrap?.classList.remove('hidden');
-  const pct = Math.round((item.scale || 1) * 100);
-  if (dom.hudEdScale) dom.hudEdScale.value = String(pct);
-  if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${pct}%`;
+
+  const canScale = !(item.kind === 'dockItem' && item.docked);
+  if (dom.hudEdScale) {
+    dom.hudEdScale.disabled = !canScale;
+    dom.hudEdScale.value = String(Math.round((item.scale || 1) * 100));
+  }
+  if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${Math.round((item.scale || 1) * 100)}%`;
+
+  const hasCustomOp = typeof item.opacity === 'number' && !Number.isNaN(item.opacity);
+  const opVal = hasCustomOp ? Math.round(item.opacity) : getGlobalHudOpacityPct();
+  if (dom.hudEdOpacity) dom.hudEdOpacity.value = String(opVal);
+  if (dom.hudEdOpacityVal) dom.hudEdOpacityVal.textContent = hasCustomOp ? `${opVal}%` : `Global (${opVal}%)`;
+  dom.btnHudEdOpGlobal?.classList.toggle('hidden', !hasCustomOp);
+
   if (dom.btnHudEdFlip) {
     dom.btnHudEdFlip.classList.toggle('hidden', !item.orientable);
     dom.btnHudEdFlip.textContent = item.vertical ? '↻ Horizontal' : '↻ Vertical';
+  }
+  if (dom.btnHudEdDock) {
+    dom.btnHudEdDock.classList.toggle('hidden', item.kind !== 'dockItem');
+    dom.btnHudEdDock.textContent = item.docked ? '↗ Soltar da Barra' : '📌 Encaixar na Barra';
+  }
+  if (dom.btnHudEdHide) {
+    dom.btnHudEdHide.textContent = item.hidden ? '👁 Exibir' : '👁 Ocultar';
   }
 }
 
 function syncHudEditBoxStyle(item) {
   if (!item.boxEl) return;
+  item.boxEl.classList.toggle('is-hidden-preview', Boolean(item.hidden));
+  if (item.hidden) {
+    item.boxEl.classList.add('hidden');
+    return;
+  }
+  item.boxEl.classList.remove('hidden');
+
   if (item.kind === 'native') {
     const cr = getCanvasInnerRect();
     const cw = item.canvasW || 1280;
@@ -3766,6 +4132,10 @@ function syncHudEditBoxStyle(item) {
     item.boxEl.style.height = `${Math.max(20, item.origH * item.scale * sy).toFixed(1)}px`;
   } else {
     const r = item.domEl.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) {
+      item.boxEl.classList.add('hidden');
+      return;
+    }
     item.boxEl.style.left = `${r.left.toFixed(1)}px`;
     item.boxEl.style.top = `${r.top.toFixed(1)}px`;
     item.boxEl.style.width = `${Math.max(28, r.width).toFixed(1)}px`;
@@ -3773,7 +4143,20 @@ function syncHudEditBoxStyle(item) {
   }
 }
 
+function syncAllDockItemBoxes() {
+  for (const it of hudEditItems) {
+    if (it.kind === 'dockItem' || it.id === 'dock') {
+      syncHudEditBoxStyle(it);
+    }
+  }
+}
+
 function applyHudEditItemTransform(item) {
+  const globalAlpha = getGlobalHudOpacityPct() / 100;
+  const effAlpha = (typeof item.opacity === 'number' && !Number.isNaN(item.opacity))
+    ? Math.max(0.2, Math.min(1.0, item.opacity / 100))
+    : globalAlpha;
+
   if (item.kind === 'native') {
     const cw = item.canvasW || 1280;
     const ch = item.canvasH || 720;
@@ -3781,8 +4164,9 @@ function applyHudEditItemTransform(item) {
     const maxY = Math.max(0, ch - Math.round(item.origH * item.scale));
     item.x = Math.max(0, Math.min(maxX, Math.round(item.x)));
     item.y = Math.max(0, Math.min(maxY, Math.round(item.y)));
-    state.wasmApi?.setHudFormLayout?.(item.id, item.x, item.y, item.scale, item.vertical ? 1 : 0);
-    // Re-read origW/origH from C++ in case orientation flipped!
+    state.wasmApi?.setHudFormLayout?.(
+      item.id, item.x, item.y, item.scale, item.vertical ? 1 : 0, effAlpha, item.hidden ? 1 : 0,
+    );
     const info = state.wasmApi?.getHudRects?.();
     const updated = info?.items?.find((f) => f.id === item.id);
     if (updated) {
@@ -3796,7 +4180,26 @@ function applyHudEditItemTransform(item) {
       yPct: Number(((item.y / ch) * 100).toFixed(3)),
       scale: Number(item.scale.toFixed(2)),
       vertical: Boolean(item.vertical),
+      opacity: (typeof item.opacity === 'number' ? item.opacity : null),
+      hidden: Boolean(item.hidden),
     };
+  } else if (item.kind === 'dockItem') {
+    const vw = Math.max(320, window.innerWidth || 880);
+    const vh = Math.max(200, window.innerHeight || 390);
+    const maxL = Math.max(0, vw - Math.round(item.origW * item.scale));
+    const maxT = Math.max(0, vh - Math.round(item.origH * item.scale));
+    item.left = Math.max(0, Math.min(maxL, item.left));
+    item.top = Math.max(0, Math.min(maxT, item.top));
+    hudEditDraft.dockItems[item.dockKey] = {
+      docked: Boolean(item.docked),
+      leftPct: Number(((item.left / vw) * 100).toFixed(3)),
+      topPct: Number(((item.top / vh) * 100).toFixed(3)),
+      scale: Number((item.docked ? 1 : item.scale).toFixed(2)),
+      opacity: (typeof item.opacity === 'number' ? item.opacity : null),
+      hidden: Boolean(item.hidden),
+    };
+    applyDockLayout(hudEditDraft);
+    syncAllDockItemBoxes();
   } else {
     const vw = Math.max(320, window.innerWidth || 880);
     const vh = Math.max(200, window.innerHeight || 390);
@@ -3809,17 +4212,60 @@ function applyHudEditItemTransform(item) {
       topPct: Number(((item.top / vh) * 100).toFixed(3)),
       scale: Number(item.scale.toFixed(2)),
       vertical: Boolean(item.vertical),
+      opacity: (typeof item.opacity === 'number' ? item.opacity : null),
+      hidden: Boolean(item.hidden),
     };
     hudEditDraft.mobile[item.id] = entry;
     applyMobileDomEntry(item.domEl, entry, item.def);
-    // Refresh measured base dimensions after orientation flip
-    const r = item.domEl.getBoundingClientRect();
-    if (r.width > 4 && r.height > 4) {
-      item.origW = r.width / item.scale;
-      item.origH = r.height / item.scale;
+    if (!item.hidden) {
+      const r = item.domEl.getBoundingClientRect();
+      if (r.width > 4 && r.height > 4) {
+        item.origW = r.width / item.scale;
+        item.origH = r.height / item.scale;
+      }
     }
+    if (item.id === 'dock') syncAllDockItemBoxes();
   }
   syncHudEditBoxStyle(item);
+  renderHudEditorVisibilityList();
+}
+
+function renderHudEditorVisibilityList() {
+  if (!dom.hudEdVisList) return;
+  const hiddenCount = hudEditItems.filter((i) => i.hidden).length;
+  if (dom.btnHudEdVisibility) {
+    dom.btnHudEdVisibility.textContent = hiddenCount > 0 ? `👁 Visibilidade (${hiddenCount})` : '👁 Visibilidade';
+  }
+  if (dom.hudEdGlobalOpacity) {
+    const gOp = getGlobalHudOpacityPct();
+    dom.hudEdGlobalOpacity.value = String(gOp);
+    if (dom.hudEdGlobalOpacityVal) dom.hudEdGlobalOpacityVal.textContent = `${gOp}%`;
+  }
+  dom.hudEdVisList.innerHTML = '';
+  for (const item of hudEditItems) {
+    const row = document.createElement('div');
+    row.className = `hud-ed-vis-row${item.hidden ? ' is-off' : ''}`;
+    const opLabel = typeof item.opacity === 'number' ? `Opac ${item.opacity}%` : 'Opac Global';
+    const extra = item.kind === 'dockItem' ? (item.docked ? ' · Na barra' : ' · Solto') : '';
+    row.innerHTML = `
+      <div class="hud-ed-vis-row-meta">
+        <strong>${escapeHtml(item.label)}</strong>
+        <span class="hud-ed-vis-row-sub">${opLabel}${extra}</span>
+      </div>
+      <button type="button" class="hud-ed-vis-toggle${item.hidden ? ' hidden-state' : ''}">
+        ${item.hidden ? 'Oculto' : 'Visível'}
+      </button>
+    `;
+    row.querySelector('button')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      item.hidden = !item.hidden;
+      applyHudEditItemTransform(item);
+      if (!item.hidden) selectHudEditItem(item);
+      else if (hudEditSelected === item) selectHudEditItem(item);
+    });
+    dom.hudEdVisList.appendChild(row);
+  }
 }
 
 function buildHudEditorHandles() {
@@ -3831,16 +4277,20 @@ function buildHudEditorHandles() {
   const info = state.wasmApi?.getHudRects?.();
   if (info && Array.isArray(info.items)) {
     for (const f of info.items) {
-      if (!f.visible) continue;
+      if (!f.visible && !f.hidden) continue;
+      const saved = hudEditDraft.native?.[f.id];
       hudEditItems.push({
         kind: 'native',
         id: f.id,
         label: f.label,
+        shortLabel: f.label,
         x: f.x,
         y: f.y,
         origW: f.origW || f.w,
         origH: f.origH || f.h,
         scale: f.scale || 1,
+        opacity: (saved && typeof saved.opacity === 'number') ? saved.opacity : null,
+        hidden: Boolean(saved?.hidden ?? f.hidden),
         orientable: Boolean(f.orientable),
         vertical: Boolean(f.vertical),
         canvasW: info.canvasW || 1280,
@@ -3853,11 +4303,13 @@ function buildHudEditorHandles() {
   for (const def of DOM_EDITABLE_DEFS) {
     if (def.scope === 'mobile' && !state.touchEnabled) continue;
     if (def.scope === 'pc' && isMob) continue;
+    if (typeof def.isFeatureActive === 'function' && !def.isFeatureActive()) continue;
     const el = def.getEl();
-    if (!el || el.classList.contains('hidden')) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width < 8 || r.height < 8) continue;
+    if (!el) continue;
     const saved = hudEditDraft.mobile?.[def.id];
+    const isHidden = Boolean(saved?.hidden);
+    if (!isHidden && el.classList.contains('hidden')) continue;
+    const r = el.getBoundingClientRect();
     const sc = saved ? (Number(saved.scale) || 1) : 1;
     const flipTarget = def.getFlipEl ? def.getFlipEl() : el;
     const isVert = Boolean(saved?.vertical ?? flipTarget?.classList.contains('hud-vertical'));
@@ -3868,20 +4320,54 @@ function buildHudEditorHandles() {
       label: def.label,
       shortLabel: def.shortLabel || def.label,
       domEl: el,
-      left: r.left,
-      top: r.top,
-      origW: r.width / sc,
-      origH: r.height / sc,
+      left: r.width > 4 ? r.left : 40,
+      top: r.height > 4 ? r.top : 40,
+      origW: r.width > 4 ? (r.width / sc) : 120,
+      origH: r.height > 4 ? (r.height / sc) : 48,
       scale: sc,
+      opacity: (saved && typeof saved.opacity === 'number') ? saved.opacity : null,
+      hidden: isHidden,
       orientable: Boolean(def.orientable),
       vertical: isVert,
     });
   }
 
+  // Individual mobile dock buttons (reorder inside horizontal bar OR drag out to place anywhere!)
+  if (state.touchEnabled && dom.mobTopCluster) {
+    for (const key of hudEditDraft.dockOrder) {
+      const btn = getDockButtonEl(key);
+      if (!btn) continue;
+      const meta = DOCK_BUTTON_LABELS[key] || { label: key, shortLabel: key };
+      const saved = hudEditDraft.dockItems?.[key] || {};
+      const docked = saved.docked !== false;
+      const sc = docked ? 1 : (Number(saved.scale) || 1);
+      const r = btn.getBoundingClientRect();
+      hudEditItems.push({
+        kind: 'dockItem',
+        id: `dock_${key}`,
+        dockKey: key,
+        label: meta.label,
+        shortLabel: meta.shortLabel,
+        domEl: btn,
+        docked,
+        left: r.width > 4 ? r.left : 120,
+        top: r.height > 4 ? r.top : 24,
+        origW: r.width > 4 ? (r.width / sc) : 48,
+        origH: r.height > 4 ? (r.height / sc) : 42,
+        scale: sc,
+        opacity: (typeof saved.opacity === 'number') ? saved.opacity : null,
+        hidden: Boolean(saved.hidden),
+        orientable: false,
+        vertical: false,
+      });
+    }
+  }
+
   for (const item of hudEditItems) {
     const box = document.createElement('div');
-    box.className = `hud-ed-box${item.kind === 'native' ? ' native-box' : ''}`;
+    box.className = `hud-ed-box${item.kind === 'native' ? ' native-box' : ''}${item.kind === 'dockItem' ? ' dock-item-box' : ''}`;
     box.setAttribute('data-ed-id', item.id);
+    if (item.kind === 'dockItem') box.style.zIndex = '66';
 
     const lbl = document.createElement('span');
     lbl.className = 'hud-ed-label';
@@ -3891,12 +4377,14 @@ function buildHudEditorHandles() {
     const resizer = document.createElement('div');
     resizer.className = 'hud-ed-resize';
     resizer.title = 'Arraste para redimensionar';
+    if (item.kind === 'dockItem' && item.docked) resizer.style.display = 'none';
     box.appendChild(resizer);
 
     item.boxEl = box;
+    item.resizerEl = resizer;
     syncHudEditBoxStyle(item);
 
-    // Drag to reposition
+    // Drag to reposition (and for dockItem: reorder inside bar OR undock freely onto screen!)
     box.addEventListener('pointerdown', (ev) => {
       if (ev.target === resizer) return;
       ev.preventDefault();
@@ -3913,6 +4401,57 @@ function buildHudEditorHandles() {
         mev.preventDefault();
         const dx = mev.clientX - startClientX;
         const dy = mev.clientY - startClientY;
+
+        if (item.kind === 'dockItem') {
+          const dockRect = dom.mobTopCluster?.getBoundingClientRect();
+          const dockVert = dom.mobTopCluster?.classList.contains('hud-vertical');
+          const margin = 46;
+          const nearDock = dockRect && dockRect.width > 8 &&
+            mev.clientX >= dockRect.left - margin && mev.clientX <= dockRect.right + margin &&
+            mev.clientY >= dockRect.top - margin && mev.clientY <= dockRect.bottom + margin;
+
+          if (nearDock) {
+            if (!item.docked) {
+              item.docked = true;
+              item.scale = 1;
+              if (item.resizerEl) item.resizerEl.style.display = 'none';
+            }
+            // Reorder among currently docked buttons based on pointer X (or Y if vertical)
+            const order = hudEditDraft.dockOrder.filter((k) => k !== item.dockKey);
+            let insertAt = order.length;
+            for (let i = 0; i < order.length; i++) {
+              const otherKey = order[i];
+              const otherCfg = hudEditDraft.dockItems[otherKey];
+              if (otherCfg && (otherCfg.docked === false || otherCfg.hidden)) continue;
+              const oEl = getDockButtonEl(otherKey);
+              if (!oEl) continue;
+              const or = oEl.getBoundingClientRect();
+              const mid = dockVert ? (or.top + or.height * 0.5) : (or.left + or.width * 0.5);
+              const cur = dockVert ? mev.clientY : mev.clientX;
+              if (cur < mid) {
+                insertAt = i;
+                break;
+              }
+            }
+            order.splice(insertAt, 0, item.dockKey);
+            hudEditDraft.dockOrder = order;
+            applyHudEditItemTransform(item);
+            selectHudEditItem(item);
+            return;
+          } else {
+            // Dragged outside the dock -> smoothly undock as a free-floating customizable button!
+            if (item.docked) {
+              item.docked = false;
+              if (item.resizerEl) item.resizerEl.style.display = '';
+            }
+            item.left = mev.clientX - (item.origW * item.scale) * 0.5;
+            item.top = mev.clientY - (item.origH * item.scale) * 0.5;
+            applyHudEditItemTransform(item);
+            selectHudEditItem(item);
+            return;
+          }
+        }
+
         if (item.kind === 'native') {
           item.x = startX + dx * ((item.canvasW || 1280) / Math.max(1, cr.width));
           item.y = startY + dy * ((item.canvasH || 720) / Math.max(1, cr.height));
@@ -3962,7 +4501,9 @@ function buildHudEditorHandles() {
 
     dom.hudEditorLayer.appendChild(box);
   }
-  selectHudEditItem(hudEditItems[0] || null);
+  renderHudEditorVisibilityList();
+  const firstVisible = hudEditItems.find((i) => !i.hidden) || hudEditItems[0] || null;
+  selectHudEditItem(firstVisible);
 }
 
 function enterHudEditMode() {
@@ -3970,6 +4511,7 @@ function enterHudEditMode() {
   hudEditSnapshot = loadSavedHudLayout();
   hudEditDraft = JSON.parse(JSON.stringify(hudEditSnapshot));
   dom.hudEditorOverlay.classList.remove('hidden');
+  dom.hudEdVisPanel?.classList.add('hidden');
   if (dom.hudEditorToolbar) {
     dom.hudEditorToolbar.style.left = '50%';
     dom.hudEditorToolbar.style.top = isMobileViewport() ? '52px' : '58px';
@@ -3981,9 +4523,11 @@ function enterHudEditMode() {
 function exitHudEditMode(saveChanges) {
   if (!dom.hudEditorOverlay) return;
   dom.hudEditorOverlay.classList.add('hidden');
+  dom.hudEdVisPanel?.classList.add('hidden');
   if (dom.hudEditorLayer) dom.hudEditorLayer.innerHTML = '';
   if (saveChanges && hudEditDraft) {
     saveHudLayoutStore(hudEditDraft);
+    applySavedHudLayout(hudEditDraft);
   } else if (!saveChanges && hudEditSnapshot) {
     state.wasmApi?.resetHudFormLayouts?.();
     for (const def of DOM_EDITABLE_DEFS) {
@@ -3999,10 +4543,29 @@ function exitHudEditMode(saveChanges) {
 function wireHudEditorControls() {
   dom.hudEdScale?.addEventListener('input', () => {
     if (!hudEditSelected) return;
+    if (hudEditSelected.kind === 'dockItem' && hudEditSelected.docked) return;
     const sc = Math.max(0.5, Math.min(2.2, Number(dom.hudEdScale.value) / 100));
     hudEditSelected.scale = sc;
     if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${Math.round(sc * 100)}%`;
     applyHudEditItemTransform(hudEditSelected);
+  });
+
+  dom.hudEdOpacity?.addEventListener('input', () => {
+    if (!hudEditSelected) return;
+    const pct = Math.max(20, Math.min(100, Number(dom.hudEdOpacity.value)));
+    hudEditSelected.opacity = pct;
+    if (dom.hudEdOpacityVal) dom.hudEdOpacityVal.textContent = `${pct}%`;
+    dom.btnHudEdOpGlobal?.classList.remove('hidden');
+    applyHudEditItemTransform(hudEditSelected);
+  });
+
+  dom.btnHudEdOpGlobal?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!hudEditSelected) return;
+    hudEditSelected.opacity = null;
+    applyHudEditItemTransform(hudEditSelected);
+    selectHudEditItem(hudEditSelected);
   });
 
   dom.btnHudEdFlip?.addEventListener('click', (ev) => {
@@ -4016,13 +4579,73 @@ function wireHudEditorControls() {
     }
   });
 
+  dom.btnHudEdDock?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!hudEditSelected || hudEditSelected.kind !== 'dockItem') return;
+    hudEditSelected.docked = !hudEditSelected.docked;
+    if (!hudEditSelected.docked) {
+      const vw = window.innerWidth || 880;
+      const vh = window.innerHeight || 390;
+      hudEditSelected.left = Math.round(vw * 0.45);
+      hudEditSelected.top = Math.round(vh * 0.25);
+      if (hudEditSelected.resizerEl) hudEditSelected.resizerEl.style.display = '';
+    } else {
+      hudEditSelected.scale = 1;
+      if (hudEditSelected.resizerEl) hudEditSelected.resizerEl.style.display = 'none';
+    }
+    applyHudEditItemTransform(hudEditSelected);
+    selectHudEditItem(hudEditSelected);
+  });
+
+  dom.btnHudEdHide?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!hudEditSelected) return;
+    hudEditSelected.hidden = !hudEditSelected.hidden;
+    applyHudEditItemTransform(hudEditSelected);
+    selectHudEditItem(hudEditSelected);
+  });
+
+  dom.btnHudEdVisibility?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    dom.hudEdVisPanel?.classList.toggle('hidden');
+    renderHudEditorVisibilityList();
+  });
+
+  dom.btnHudEdVisClose?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    dom.hudEdVisPanel?.classList.add('hidden');
+  });
+
+  dom.hudEdGlobalOpacity?.addEventListener('input', () => {
+    const pct = Math.max(20, Math.min(100, Number(dom.hudEdGlobalOpacity.value)));
+    if (state.settings) {
+      state.settings.hudOpacity = pct;
+      savePlayerSettings(state.settings);
+    }
+    document.documentElement.style.setProperty('--mob-hud-opacity', String(pct / 100));
+    if (dom.hudEdGlobalOpacityVal) dom.hudEdGlobalOpacityVal.textContent = `${pct}%`;
+    if (dom.setHudOpacity) dom.setHudOpacity.value = String(pct);
+    if (dom.setHudOpacityVal) dom.setHudOpacityVal.textContent = `${pct}%`;
+    // Live-update native C++ forms using global opacity
+    for (const it of hudEditItems) {
+      if (it.kind === 'native' && typeof it.opacity !== 'number') {
+        applyHudEditItemTransform(it);
+      }
+    }
+    if (hudEditSelected) selectHudEditItem(hudEditSelected);
+  });
+
   dom.btnHudEdReset?.addEventListener('click', (ev) => {
     ev.preventDefault();
-    hudEditDraft = { native: {}, mobile: {} };
+    hudEditDraft = normalizeHudLayoutStore(null);
     state.wasmApi?.resetHudFormLayouts?.();
     for (const def of DOM_EDITABLE_DEFS) {
       applyMobileDomEntry(def.getEl(), null, def);
     }
+    applyDockLayout(hudEditDraft);
     buildHudEditorHandles();
   });
 
@@ -4084,6 +4707,9 @@ function wireHudEditorControls() {
 let mobRpgOpen = false;
 let mobRpgTab = 'status';
 let mobRpgSkillFilter = 'all';
+let mobRpgBagFilter = 'all';
+let mobRpgSelectedBagKey = null; // 'bag:<slot>' | 'eq:<link>'
+let mobRpgThrowArmedSlot = -1;
 let mobRpgAbandonArmedId = -1;
 let mobRpgRefreshTimer = 0;
 
@@ -4181,9 +4807,211 @@ function switchMobRpgTab(tab) {
 }
 
 function renderMobRpgActivePane() {
-  if (mobRpgTab === 'status') renderRpgStatus();
+  if (mobRpgTab === 'bag') renderRpgBag();
+  else if (mobRpgTab === 'status') renderRpgStatus();
   else if (mobRpgTab === 'skills') renderRpgSkills();
   else if (mobRpgTab === 'quests') renderRpgQuests();
+}
+
+function findFirstAvailableItemSlot(isConsumable) {
+  const labels = state.wasmApi?.getHotbarLabels?.() || [];
+  const order = isConsumable ? [4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3] : [6, 7, 8, 9, 10, 11, 4, 5, 0, 1, 2, 3];
+  for (const idx of order) {
+    if (!labels[idx] || !labels[idx].filled) return idx;
+  }
+  return isConsumable ? 4 : 6;
+}
+
+function renderRpgBag() {
+  if (!dom.rpgEquipGrid || !dom.rpgBagGrid || !dom.rpgBagDetail) return;
+  const data = state.wasmApi?.getBagState?.();
+  if (!data || !data.ok) {
+    dom.rpgEquipGrid.innerHTML = '';
+    dom.rpgBagGrid.innerHTML = '<div class="rpg-empty">Entre no mundo para abrir sua mochila.</div>';
+    dom.rpgBagDetail.innerHTML = '<div class="rpg-empty">Mochila indisponível no momento.</div>';
+    return;
+  }
+
+  if (dom.rpgBagGold) dom.rpgBagGold.textContent = `🪙 ${Number(data.gold || 0).toLocaleString('pt-BR')} G`;
+  if (dom.rpgBagImp) dom.rpgBagImp.textContent = `💎 ${Number(data.imp || 0).toLocaleString('pt-BR')} IMP`;
+  const usedCount = (data.items || []).length;
+  if (dom.rpgBagCap) dom.rpgBagCap.textContent = `🎒 ${usedCount}/${data.capacity || 48}`;
+
+  const equips = data.equips || [];
+  const allItems = data.items || [];
+  const filteredItems = allItems.filter((it) => {
+    if (mobRpgBagFilter === 'all') return true;
+    if (mobRpgBagFilter === 'equip') return it.cat === 'equip';
+    if (mobRpgBagFilter === 'consumable') return it.cat === 'consumable';
+    return it.cat !== 'equip' && it.cat !== 'consumable';
+  });
+
+  // Render Equipped Slots
+  dom.rpgEquipGrid.innerHTML = '';
+  for (const eq of equips) {
+    const key = `eq:${eq.link}`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `rpg-slot-tile equip-tile ${eq.filled ? 'filled' : 'empty'}${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
+    btn.title = eq.filled ? `${eq.label}: ${eq.name}` : `${eq.label} (vazio)`;
+    if (eq.filled) {
+      btn.innerHTML = `
+        <img alt="" data-eq-ico="${escapeHtml(eq.icon || '')}" />
+        ${eq.forge > 0 ? `<span class="rpg-slot-forge">+${eq.forge}</span>` : ''}
+        <span class="rpg-slot-lbl">${escapeHtml(eq.label)}</span>
+      `;
+      const img = btn.querySelector('img');
+      if (img && eq.icon) {
+        requestGameIconUrl(eq.icon, (url) => { if (url) img.src = url; });
+      }
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        mobRpgSelectedBagKey = key;
+        mobRpgThrowArmedSlot = -1;
+        renderRpgBag();
+      });
+    } else {
+      btn.innerHTML = `<span class="rpg-slot-lbl">${escapeHtml(eq.label)}</span>`;
+      btn.disabled = true;
+    }
+    dom.rpgEquipGrid.appendChild(btn);
+  }
+
+  // Render Bag Items
+  dom.rpgBagGrid.innerHTML = '';
+  if (filteredItems.length === 0) {
+    dom.rpgBagGrid.innerHTML = '<div class="rpg-empty" style="grid-column:1/-1;padding:16px 8px">Nenhum item nesta categoria.</div>';
+  } else {
+    for (const it of filteredItems) {
+      const key = `bag:${it.slot}`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `rpg-slot-tile filled${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
+      btn.title = `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`;
+      btn.innerHTML = `
+        <img alt="" data-bag-ico="${escapeHtml(it.icon || '')}" />
+        ${it.forge > 0 ? `<span class="rpg-slot-forge">+${it.forge}</span>` : ''}
+        ${it.locked ? '<span class="rpg-slot-lock">🔒</span>' : ''}
+        ${it.qty > 1 ? `<span class="rpg-slot-qty">×${it.qty}</span>` : ''}
+      `;
+      const img = btn.querySelector('img');
+      if (img && it.icon) {
+        requestGameIconUrl(it.icon, (url) => { if (url) img.src = url; });
+      }
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        mobRpgSelectedBagKey = key;
+        mobRpgThrowArmedSlot = -1;
+        renderRpgBag();
+      });
+      btn.addEventListener('dblclick', (ev) => {
+        ev.preventDefault();
+        if (it.canUse) {
+          state.wasmApi?.useBagItem?.(it.slot);
+          window.setTimeout(renderRpgBag, 200);
+        }
+      });
+      dom.rpgBagGrid.appendChild(btn);
+    }
+  }
+
+  // Resolve currently selected item or equip
+  let selObj = null;
+  let selKind = null;
+  if (mobRpgSelectedBagKey?.startsWith('eq:')) {
+    const link = Number(mobRpgSelectedBagKey.slice(3));
+    const found = equips.find((e) => e.link === link && e.filled);
+    if (found) { selObj = found; selKind = 'eq'; }
+  } else if (mobRpgSelectedBagKey?.startsWith('bag:')) {
+    const slot = Number(mobRpgSelectedBagKey.slice(4));
+    const found = allItems.find((i) => i.slot === slot);
+    if (found) { selObj = found; selKind = 'bag'; }
+  }
+  if (!selObj && filteredItems.length > 0) {
+    selObj = filteredItems[0];
+    selKind = 'bag';
+    mobRpgSelectedBagKey = `bag:${selObj.slot}`;
+  }
+
+  if (!selObj) {
+    dom.rpgBagDetail.innerHTML = '<div class="rpg-empty">Toque ou clique em um item para ver detalhes, usar ou equipar.</div>';
+    return;
+  }
+
+  const cleanDesc = cleanGameRichText(selObj.desc || '');
+  const subParts = [];
+  if (selKind === 'eq') subParts.push(`Equipado · ${selObj.label}`);
+  else {
+    const catNames = { equip: 'Equipamento', consumable: 'Consumível', gem: 'Gema', quest: 'Missão', other: 'Item' };
+    subParts.push(catNames[selObj.cat] || 'Item');
+    if (selObj.qty > 1) subParts.push(`Qtd: ${selObj.qty}`);
+  }
+  if (selObj.price > 0) subParts.push(`Valor: ${Number(selObj.price).toLocaleString('pt-BR')} G`);
+
+  const armedDrop = selKind === 'bag' && mobRpgThrowArmedSlot === selObj.slot;
+  dom.rpgBagDetail.innerHTML = `
+    <div class="rpg-item-det-head">
+      <div class="rpg-item-det-ico"><img alt="" id="rpg-det-img" /></div>
+      <div>
+        <div class="rpg-item-det-title">${escapeHtml(selObj.name)}${selObj.forge > 0 ? ` +${selObj.forge}` : ''}</div>
+        <div class="rpg-item-det-sub">${escapeHtml(subParts.join(' · '))}</div>
+      </div>
+    </div>
+    ${selObj.stats ? `<div class="rpg-item-det-stats">${escapeHtml(selObj.stats)}</div>` : ''}
+    ${cleanDesc ? `<div class="rpg-item-det-desc">${escapeHtml(cleanDesc)}</div>` : ''}
+    <div class="rpg-item-det-actions">
+      ${selKind === 'eq' ? `
+        <button id="btn-bag-unequip" class="rpg-act-btn equip" type="button">↩ Desequipar</button>
+      ` : `
+        <div class="rpg-item-det-row">
+          ${selObj.canUse ? `<button id="btn-bag-use" class="rpg-act-btn upgrade" type="button">${selObj.isEquip ? '🛡️ Equipar' : '▶ Usar'}</button>` : ''}
+          <button id="btn-bag-hotbar" class="rpg-act-btn equip" type="button">⚡ Atalho</button>
+        </div>
+        ${selObj.canThrow ? `
+          <button id="btn-bag-drop" class="rpg-danger-btn${armedDrop ? ' confirm' : ''}" type="button">
+            ${armedDrop ? 'Confirmar Jogar Fora?' : '🗑 Jogar Fora'}
+          </button>
+        ` : ''}
+      `}
+    </div>
+  `;
+
+  const detImg = dom.rpgBagDetail.querySelector('#rpg-det-img');
+  if (detImg && selObj.icon) {
+    requestGameIconUrl(selObj.icon, (url) => { if (url) detImg.src = url; });
+  }
+
+  dom.rpgBagDetail.querySelector('#btn-bag-unequip')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    state.wasmApi?.unequipSlot?.(selObj.link);
+    window.setTimeout(renderRpgBag, 220);
+  });
+  dom.rpgBagDetail.querySelector('#btn-bag-use')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    state.wasmApi?.useBagItem?.(selObj.slot);
+    window.setTimeout(() => {
+      renderRpgBag();
+      refreshMobileSkillWheel();
+    }, 220);
+  });
+  dom.rpgBagDetail.querySelector('#btn-bag-hotbar')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const targetSlot = findFirstAvailableItemSlot(selObj.cat === 'consumable');
+    state.wasmApi?.assignFastSlot?.(targetSlot, 1 /* defItemShortCutType */, selObj.slot);
+    window.setTimeout(refreshMobileSkillWheel, 140);
+  });
+  dom.rpgBagDetail.querySelector('#btn-bag-drop')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if (mobRpgThrowArmedSlot !== selObj.slot) {
+      mobRpgThrowArmedSlot = selObj.slot;
+      renderRpgBag();
+      return;
+    }
+    mobRpgThrowArmedSlot = -1;
+    state.wasmApi?.throwBagItem?.(selObj.slot, selObj.qty || 1);
+    mobRpgSelectedBagKey = null;
+    window.setTimeout(renderRpgBag, 260);
+  });
 }
 
 function renderRpgStatus() {
@@ -4506,6 +5334,17 @@ function wireMobileRpgModal() {
     });
   });
 
+  document.querySelectorAll('[data-bag-cat]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      mobRpgBagFilter = btn.getAttribute('data-bag-cat') || 'all';
+      document.querySelectorAll('[data-bag-cat]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderRpgBag();
+    });
+  });
+
   document.querySelectorAll('[data-sk-tab]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -4522,17 +5361,781 @@ function wireMobileRpgModal() {
     closeMobRpgModal();
   });
 
-  dom.btnRpgClassic?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    const cur = mobRpgTab;
-    closeMobRpgModal();
-    state.wasmApi?.toggleWindow?.(cur);
-    syncActiveWindowHighlights();
-  });
-
   dom.mobRpgModal?.addEventListener('click', (ev) => {
     if (ev.target === dom.mobRpgModal) closeMobRpgModal();
   });
+
+  // C++ CForm::Show() interception callback (works seamlessly for BOTH PC hotkeys/buttons and Mobile!)
+  window.__TOP_ON_MODERN_OPEN__ = (target) => {
+    if (!state.running) return;
+    if (target === 'map') {
+      if (fullMapOpen) closeFullMapModal();
+      else openFullMapModal();
+      return;
+    }
+    if (target === 'bag' || target === 'status' || target === 'skills' || target === 'quests') {
+      if (mobRpgOpen && mobRpgTab === target) {
+        closeMobRpgModal();
+      } else {
+        openMobRpgModal(target);
+      }
+    }
+  };
+}
+
+// ============================================================================
+// Modern Minimap & Modern Full Map Engines (Real CMiniPack Tiles + Live Radar)
+// ============================================================================
+const mapTileBitmapCache = new Map(); // key: `${mapFile}:${tx}:${ty}` -> ImageBitmap | 'miss' | 'pending'
+const mapOverviewCache = new Map();   // mapFile -> HTMLImageElement | 'miss'
+let minimapZoom = 1.25;
+let fullMapOpen = false;
+let fullMapCamX = 2200;
+let fullMapCamY = 2700;
+let fullMapZoom = 0.72; // pixels per game unit (tile = 40 units)
+let fullMapPin = null;  // { x, y }
+let fullMapLastState = null;
+
+function requestMapOverviewImage(mapFile) {
+  if (!mapFile) return null;
+  const key = mapFile.toLowerCase();
+  if (mapOverviewCache.has(key)) {
+    const v = mapOverviewCache.get(key);
+    return v === 'miss' || v === 'pending' ? null : v;
+  }
+  mapOverviewCache.set(key, 'pending');
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    mapOverviewCache.set(key, img);
+    if (fullMapOpen) renderFullMap();
+  };
+  img.onerror = () => {
+    mapOverviewCache.set(key, 'miss');
+  };
+  const baseRoot = SITE_ROOT.endsWith('/') ? SITE_ROOT : `${SITE_ROOT}/`;
+  img.src = `${baseRoot}assets/maps/${encodeURIComponent(key)}_minimap.webp`;
+  return null;
+}
+
+let fullMapRedrawScheduled = false;
+function scheduleFullMapRedraw() {
+  if (!fullMapOpen || fullMapRedrawScheduled) return;
+  fullMapRedrawScheduled = true;
+  requestAnimationFrame(() => {
+    fullMapRedrawScheduled = false;
+    if (fullMapOpen) renderFullMap(false);
+  });
+}
+
+function getOrLoadMapTile(mapFile, tx, ty) {
+  if (!mapFile || tx < 0 || ty < 0) return null;
+  const key = `${mapFile}:${tx}:${ty}`;
+  const existing = mapTileBitmapCache.get(key);
+  if (existing) {
+    return (existing === 'miss' || existing === 'pending') ? null : existing;
+  }
+  const bytes = state.wasmApi?.readMapTileBytes?.(tx, ty);
+  if (!bytes || bytes.length < 32) {
+    mapTileBitmapCache.set(key, 'miss');
+    return null;
+  }
+  mapTileBitmapCache.set(key, 'pending');
+  const blob = new Blob([bytes], { type: 'image/bmp' });
+  if (typeof createImageBitmap === 'function') {
+    createImageBitmap(blob)
+      .then((bmp) => {
+        mapTileBitmapCache.set(key, bmp);
+        if (mapTileBitmapCache.size > 1400) {
+          const oldest = mapTileBitmapCache.keys().next().value;
+          const oldVal = mapTileBitmapCache.get(oldest);
+          if (oldVal && typeof oldVal.close === 'function') oldVal.close();
+          mapTileBitmapCache.delete(oldest);
+        }
+        if (fullMapOpen) scheduleFullMapRedraw();
+      })
+      .catch(() => mapTileBitmapCache.set(key, 'miss'));
+  } else {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      mapTileBitmapCache.set(key, img);
+      URL.revokeObjectURL(url);
+      if (fullMapOpen) scheduleFullMapRedraw();
+    };
+    img.onerror = () => {
+      mapTileBitmapCache.set(key, 'miss');
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+  return null;
+}
+
+function drawPlayerAndCone(ctx, sx, sy, playerYawDeg, camYawDeg, scale = 1.0) {
+  // 1. Translucent Camera Field-of-View Vision Cone
+  const camRad = (camYawDeg * Math.PI) / 180;
+  const coneLen = 46 * scale;
+  const halfFov = 0.56; // ~32 deg each side
+  ctx.save();
+  ctx.translate(sx, sy);
+  const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, coneLen);
+  grad.addColorStop(0, 'rgba(72, 224, 255, 0.36)');
+  grad.addColorStop(0.65, 'rgba(72, 224, 255, 0.14)');
+  grad.addColorStop(1, 'rgba(72, 224, 255, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, coneLen, camRad - halfFov, camRad + halfFov);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle cone edge lines
+  ctx.strokeStyle = 'rgba(130, 236, 255, 0.42)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(Math.cos(camRad - halfFov) * coneLen * 0.82, Math.sin(camRad - halfFov) * coneLen * 0.82);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(Math.cos(camRad + halfFov) * coneLen * 0.82, Math.sin(camRad + halfFov) * coneLen * 0.82);
+  ctx.stroke();
+
+  // 2. Crisp Glowing Directional Player Arrow (ToP yaw=0 points North/-Y, clockwise)
+  const pRad = ((playerYawDeg - 90) * Math.PI) / 180;
+  ctx.rotate(pRad);
+  const r = 7.5 * scale;
+  ctx.shadowColor = 'rgba(56, 232, 255, 0.85)';
+  ctx.shadowBlur = 7;
+  ctx.fillStyle = '#38e8ff';
+  ctx.strokeStyle = '#071426';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(r * 1.25, 0);
+  ctx.lineTo(-r * 0.85, -r * 0.78);
+  ctx.lineTo(-r * 0.35, 0);
+  ctx.lineTo(-r * 0.85, r * 0.78);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Bright center highlight dot
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.8 * scale, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function refreshModernMinimapVisibility(inWorld) {
+  if (!dom.modernMinimap) return;
+  const enabled = Boolean(state.settings?.modernMinimap) && inWorld;
+  dom.modernMinimap.classList.toggle('hidden', !enabled);
+}
+
+function renderModernMinimap() {
+  const canvas = dom.modernMinimapCanvas;
+  if (!canvas || !state.wasmApi?.getMapState) return;
+  const st = state.wasmApi.getMapState();
+  if (!st || !st.ok) return;
+
+  if (dom.mmMapName) dom.mmMapName.textContent = st.mapName || st.mapFile || 'Mapa';
+  if (dom.mmCoords) dom.mmCoords.textContent = `${Math.round(st.px)}, ${Math.round(st.py)}`;
+  dom.btnMmStopNav?.classList.toggle('hidden', !st.autoWalk);
+
+  const wrap = dom.mmRadarWrap;
+  const cssW = Math.max(120, Math.round(wrap?.clientWidth || 164));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pxW = Math.round(cssW * dpr);
+  if (canvas.width !== pxW || canvas.height !== pxW) {
+    canvas.width = pxW;
+    canvas.height = pxW;
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  const half = cssW * 0.5;
+  const tileUnits = st.tileSize || 40;
+  const pxPerUnit = (cssW / 160) * minimapZoom; // default ~160 game units visible across radar
+  const tilePx = tileUnits * pxPerUnit;
+
+  // Deep ocean background
+  ctx.fillStyle = '#071529';
+  ctx.fillRect(0, 0, cssW, cssW);
+
+  // Draw optional overview underneath for seamless coverage
+  const ov = requestMapOverviewImage(st.mapFile);
+  if (ov) {
+    const ox = half - st.px * pxPerUnit;
+    const oy = half - st.py * pxPerUnit;
+    ctx.drawImage(ov, ox, oy, st.mapW * pxPerUnit, st.mapH * pxPerUnit);
+  }
+
+  // Draw real CMiniPack high-res tiles covering the radar window
+  const minTx = Math.max(0, Math.floor((st.px - half / pxPerUnit) / tileUnits) - 1);
+  const maxTx = Math.floor((st.px + half / pxPerUnit) / tileUnits) + 1;
+  const minTy = Math.max(0, Math.floor((st.py - half / pxPerUnit) / tileUnits) - 1);
+  const maxTy = Math.floor((st.py + half / pxPerUnit) / tileUnits) + 1;
+  for (let ty = minTy; ty <= maxTy; ty++) {
+    for (let tx = minTx; tx <= maxTx; tx++) {
+      const bmp = getOrLoadMapTile(st.mapFile, tx, ty);
+      if (!bmp) continue;
+      const dx = half + (tx * tileUnits - st.px) * pxPerUnit;
+      const dy = half + (ty * tileUnits - st.py) * pxPerUnit;
+      ctx.drawImage(bmp, dx, dy, tilePx + 0.6, tilePx + 0.6);
+    }
+  }
+
+  // Subtle modern tactical range ring
+  ctx.strokeStyle = 'rgba(230, 186, 97, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(half, half, half * 0.58, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Active auto-walk route line & pin
+  if (st.autoWalk && st.targetX >= 0 && st.targetY >= 0) {
+    const tx = half + (st.targetX - st.px) * pxPerUnit;
+    const ty = half + (st.targetY - st.py) * pxPerUnit;
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#ffe07d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(half, half);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffe07d';
+    ctx.strokeStyle = '#121004';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Entities (monsters, players, party, portals, NPCs on top)
+  for (const ent of st.entities || []) {
+    const ex = half + (ent.x - st.px) * pxPerUnit;
+    const ey = half + (ent.y - st.py) * pxPerUnit;
+    if (ex < -6 || ex > cssW + 6 || ey < -6 || ey > cssW + 6) continue;
+    ctx.save();
+    if (ent.kind === 'npc') {
+      ctx.fillStyle = '#ffd859';
+      ctx.strokeStyle = '#181002';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - 4.2);
+      ctx.lineTo(ex + 3.6, ey);
+      ctx.lineTo(ex, ey + 4.2);
+      ctx.lineTo(ex - 3.6, ey);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (ent.kind === 'portal') {
+      ctx.strokeStyle = '#d38cff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = ent.kind === 'party' ? '#45e88a'
+                    : ent.kind === 'monster' ? '#ff5b6b'
+                    : ent.kind === 'resource' ? '#ffa940'
+                    : '#5ad8ff';
+      ctx.strokeStyle = 'rgba(5,12,24,0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(ex, ey, ent.kind === 'party' ? 3.5 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Player indicator + Camera Vision Cone
+  drawPlayerAndCone(ctx, half, half, st.playerYaw || 0, st.camYaw || 0, 1.0);
+
+  // Soft edge vignette for high contrast
+  const vig = ctx.createRadialGradient(half, half, half * 0.72, half, half, half);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(3,10,20,0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, cssW, cssW);
+  ctx.restore();
+}
+
+function openFullMapModal() {
+  if (!dom.modernFullmapModal || !state.running) return;
+  const st = state.wasmApi?.getMapState?.();
+  if (st && st.ok) {
+    fullMapLastState = st;
+    fullMapCamX = st.px;
+    fullMapCamY = st.py;
+  }
+  fullMapPin = null;
+  fullMapOpen = true;
+  dom.modernFullmapModal.classList.remove('hidden');
+  if (isMobileViewport() && dom.fullmapSidebar) {
+    dom.fullmapSidebar.classList.add('hidden');
+  }
+  renderFullMap(true);
+}
+
+function closeFullMapModal() {
+  fullMapOpen = false;
+  dom.modernFullmapModal?.classList.add('hidden');
+  if (state.running) dom.canvas.focus({ preventScroll: true });
+}
+
+function fullMapScreenToWorld(clientX, clientY) {
+  const wrap = dom.fullmapCanvasWrap;
+  if (!wrap) return { x: 0, y: 0 };
+  const r = wrap.getBoundingClientRect();
+  const sx = clientX - r.left;
+  const sy = clientY - r.top;
+  const wx = fullMapCamX + (sx - r.width * 0.5) / fullMapZoom;
+  const wy = fullMapCamY + (sy - r.height * 0.5) / fullMapZoom;
+  return { x: Math.round(wx), y: Math.round(wy) };
+}
+
+function renderFullMapSidebar(st) {
+  if (!dom.fullmapPoiList) return;
+  const pois = (st.entities || [])
+    .filter((e) => e.kind === 'npc' || e.kind === 'portal' || e.kind === 'party')
+    .sort((a, b) => {
+      const da = Math.hypot(a.x - st.px, a.y - st.py);
+      const db = Math.hypot(b.x - st.px, b.y - st.py);
+      return da - db;
+    });
+  if (pois.length === 0) {
+    dom.fullmapPoiList.innerHTML = '<div class="rpg-empty" style="padding:14px 6px;font-size:.74rem">Nenhum NPC ou portal visível por perto.</div>';
+    return;
+  }
+  dom.fullmapPoiList.innerHTML = '';
+  for (const p of pois.slice(0, 40)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fullmap-poi-btn';
+    const ico = p.kind === 'portal' ? '🌀' : p.kind === 'party' ? '👥' : '⭐';
+    btn.innerHTML = `
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ico} ${escapeHtml(p.name || 'NPC')}</span>
+      <span class="fullmap-poi-coord">${Math.round(p.x)},${Math.round(p.y)}</span>
+    `;
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      fullMapCamX = p.x;
+      fullMapCamY = p.y;
+      fullMapPin = { x: Math.round(p.x), y: Math.round(p.y), label: p.name || '' };
+      updateFullMapFooter();
+      renderFullMap();
+    });
+    dom.fullmapPoiList.appendChild(btn);
+  }
+}
+
+function updateFullMapFooter() {
+  const st = fullMapLastState;
+  dom.btnFmStopWalk?.classList.toggle('hidden', !(st && st.autoWalk));
+  if (fullMapPin) {
+    if (dom.fullmapCursorInfo) {
+      dom.fullmapCursorInfo.textContent = `Destino selecionado: ${fullMapPin.label ? `${fullMapPin.label} ` : ''}(${fullMapPin.x}, ${fullMapPin.y})`;
+    }
+    dom.btnFmWalkPin?.classList.remove('hidden');
+  } else {
+    if (dom.fullmapCursorInfo) {
+      dom.fullmapCursorInfo.textContent = 'Clique/toque no mapa para marcar um destino (duplo clique para ir direto)';
+    }
+    dom.btnFmWalkPin?.classList.add('hidden');
+  }
+}
+
+function renderFullMap(rebuildSidebar = false) {
+  if (!fullMapOpen || !dom.fullmapCanvas || !dom.fullmapCanvasWrap) return;
+  const st = state.wasmApi?.getMapState?.();
+  if (!st || !st.ok) return;
+  fullMapLastState = st;
+
+  if (dom.fullmapTitle) dom.fullmapTitle.textContent = st.mapName || st.mapFile || 'Mapa';
+  if (dom.fullmapPlayerPos) dom.fullmapPlayerPos.textContent = `Você: (${Math.round(st.px)}, ${Math.round(st.py)}) · ${st.mapW}×${st.mapH}`;
+  updateFullMapFooter();
+  if (rebuildSidebar) renderFullMapSidebar(st);
+
+  const wrap = dom.fullmapCanvasWrap;
+  const cssW = Math.max(200, Math.round(wrap.clientWidth || 640));
+  const cssH = Math.max(160, Math.round(wrap.clientHeight || 420));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (dom.fullmapCanvas.width !== Math.round(cssW * dpr) || dom.fullmapCanvas.height !== Math.round(cssH * dpr)) {
+    dom.fullmapCanvas.width = Math.round(cssW * dpr);
+    dom.fullmapCanvas.height = Math.round(cssH * dpr);
+  }
+
+  const ctx = dom.fullmapCanvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  ctx.fillStyle = '#051020';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const halfW = cssW * 0.5;
+  const halfH = cssH * 0.5;
+  const tileUnits = st.tileSize || 40;
+  const tilePx = tileUnits * fullMapZoom;
+
+  // Seamless ocean fill inside the map bounds so empty ocean tiles blend naturally
+  ctx.fillStyle = '#123d75';
+  ctx.fillRect(
+    halfW + (0 - fullMapCamX) * fullMapZoom,
+    halfH + (0 - fullMapCamY) * fullMapZoom,
+    st.mapW * fullMapZoom,
+    st.mapH * fullMapZoom,
+  );
+
+  // Map overview background if available
+  const ov = requestMapOverviewImage(st.mapFile);
+  if (ov) {
+    const ox = halfW + (0 - fullMapCamX) * fullMapZoom;
+    const oy = halfH + (0 - fullMapCamY) * fullMapZoom;
+    ctx.drawImage(ov, ox, oy, st.mapW * fullMapZoom, st.mapH * fullMapZoom);
+  }
+
+  // Real high-resolution CMiniPack tiles across visible bounds
+  const minTx = Math.max(0, Math.floor((fullMapCamX - halfW / fullMapZoom) / tileUnits) - 1);
+  const maxTx = Math.min(Math.ceil(st.mapW / tileUnits), Math.floor((fullMapCamX + halfW / fullMapZoom) / tileUnits) + 1);
+  const minTy = Math.max(0, Math.floor((fullMapCamY - halfH / fullMapZoom) / tileUnits) - 1);
+  const maxTy = Math.min(Math.ceil(st.mapH / tileUnits), Math.floor((fullMapCamY + halfH / fullMapZoom) / tileUnits) + 1);
+  const totalVisTiles = (maxTx - minTx + 1) * (maxTy - minTy + 1);
+  if (totalVisTiles <= 1200) {
+    // Load at most 40 new uncached tiles per frame so dragging/opening stays silky smooth
+    let newLoads = 0;
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        const key = `${st.mapFile}:${tx}:${ty}`;
+        const cached = mapTileBitmapCache.get(key);
+        let bmp = (cached && cached !== 'miss' && cached !== 'pending') ? cached : null;
+        if (!cached && newLoads < 40) {
+          newLoads++;
+          bmp = getOrLoadMapTile(st.mapFile, tx, ty);
+        }
+        if (!bmp) continue;
+        const dx = halfW + (tx * tileUnits - fullMapCamX) * fullMapZoom;
+        const dy = halfH + (ty * tileUnits - fullMapCamY) * fullMapZoom;
+        ctx.drawImage(bmp, dx, dy, tilePx + 0.6, tilePx + 0.6);
+      }
+    }
+    if (newLoads > 0) scheduleFullMapRedraw();
+  } else if (!ov) {
+    // Extreme zoom-out without overview image: render a crisp 20x14 window centered on camera
+    const cTx = Math.floor(fullMapCamX / tileUnits);
+    const cTy = Math.floor(fullMapCamY / tileUnits);
+    let newLoads = 0;
+    for (let ty = Math.max(0, cTy - 7); ty <= Math.min(Math.ceil(st.mapH / tileUnits), cTy + 7); ty++) {
+      for (let tx = Math.max(0, cTx - 10); tx <= Math.min(Math.ceil(st.mapW / tileUnits), cTx + 10); tx++) {
+        const key = `${st.mapFile}:${tx}:${ty}`;
+        const cached = mapTileBitmapCache.get(key);
+        let bmp = (cached && cached !== 'miss' && cached !== 'pending') ? cached : null;
+        if (!cached && newLoads < 32) {
+          newLoads++;
+          bmp = getOrLoadMapTile(st.mapFile, tx, ty);
+        }
+        if (!bmp) continue;
+        const dx = halfW + (tx * tileUnits - fullMapCamX) * fullMapZoom;
+        const dy = halfH + (ty * tileUnits - fullMapCamY) * fullMapZoom;
+        ctx.drawImage(bmp, dx, dy, tilePx + 0.6, tilePx + 0.6);
+      }
+    }
+    if (newLoads > 0) scheduleFullMapRedraw();
+  }
+
+  // Subtle coordinate grid lines every 200 units
+  ctx.strokeStyle = 'rgba(145, 186, 224, 0.1)';
+  ctx.lineWidth = 1;
+  const step = fullMapZoom < 0.3 ? 400 : 200;
+  const gx0 = Math.max(0, Math.floor((fullMapCamX - halfW / fullMapZoom) / step) * step);
+  const gx1 = Math.min(st.mapW, Math.ceil((fullMapCamX + halfW / fullMapZoom) / step) * step);
+  const gy0 = Math.max(0, Math.floor((fullMapCamY - halfH / fullMapZoom) / step) * step);
+  const gy1 = Math.min(st.mapH, Math.ceil((fullMapCamY + halfH / fullMapZoom) / step) * step);
+  ctx.beginPath();
+  for (let gx = gx0; gx <= gx1; gx += step) {
+    const sx = halfW + (gx - fullMapCamX) * fullMapZoom;
+    ctx.moveTo(sx, 0);
+    ctx.lineTo(sx, cssH);
+  }
+  for (let gy = gy0; gy <= gy1; gy += step) {
+    const sy = halfH + (gy - fullMapCamY) * fullMapZoom;
+    ctx.moveTo(0, sy);
+    ctx.lineTo(cssW, sy);
+  }
+  ctx.stroke();
+
+  // Map outer border
+  ctx.strokeStyle = 'rgba(230, 186, 97, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(
+    halfW + (0 - fullMapCamX) * fullMapZoom,
+    halfH + (0 - fullMapCamY) * fullMapZoom,
+    st.mapW * fullMapZoom,
+    st.mapH * fullMapZoom,
+  );
+
+  const pxScreen = halfW + (st.px - fullMapCamX) * fullMapZoom;
+  const pyScreen = halfH + (st.py - fullMapCamY) * fullMapZoom;
+
+  // Active auto-walk line
+  if (st.autoWalk && st.targetX >= 0 && st.targetY >= 0) {
+    const tx = halfW + (st.targetX - fullMapCamX) * fullMapZoom;
+    const ty = halfH + (st.targetY - fullMapCamY) * fullMapZoom;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = '#ffe07d';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(pxScreen, pyScreen);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffe07d';
+    ctx.strokeStyle = '#120e02';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Entities + crisp non-overlapping labels for NPCs/Portals
+  ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  const placedLabelBoxes = [];
+  for (const ent of st.entities || []) {
+    const ex = halfW + (ent.x - fullMapCamX) * fullMapZoom;
+    const ey = halfH + (ent.y - fullMapCamY) * fullMapZoom;
+    if (ex < -20 || ex > cssW + 20 || ey < -20 || ey > cssH + 20) continue;
+    if (ent.kind === 'npc') {
+      ctx.fillStyle = '#ffd859';
+      ctx.strokeStyle = '#181002';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - 5.5);
+      ctx.lineTo(ex + 4.8, ey);
+      ctx.lineTo(ex, ey + 5.5);
+      ctx.lineTo(ex - 4.8, ey);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (ent.name && fullMapZoom >= 1.15) {
+        const tw = ctx.measureText(ent.name).width;
+        const bx = ex - tw * 0.5 - 4;
+        const by = ey - 21;
+        const bw = tw + 8;
+        const bh = 15;
+        const overlaps = placedLabelBoxes.some(
+          (b) => bx < b.x + b.w && bx + bw > b.x && by < b.y + b.h && by + bh > b.y,
+        );
+        if (!overlaps) {
+          placedLabelBoxes.push({ x: bx, y: by, w: bw, h: bh });
+          ctx.fillStyle = 'rgba(4, 11, 22, 0.84)';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = '#ffe89c';
+          ctx.fillText(ent.name, ex, ey - 10);
+        }
+      }
+    } else if (ent.kind === 'portal') {
+      ctx.strokeStyle = '#d38cff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = ent.kind === 'party' ? '#45e88a'
+                    : ent.kind === 'monster' ? '#ff5b6b'
+                    : ent.kind === 'resource' ? '#ffa940'
+                    : '#5ad8ff';
+      ctx.strokeStyle = '#071426';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(ex, ey, ent.kind === 'party' ? 4.5 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // Selected destination pin
+  if (fullMapPin) {
+    const sx = halfW + (fullMapPin.x - fullMapCamX) * fullMapZoom;
+    const sy = halfH + (fullMapPin.y - fullMapCamY) * fullMapZoom;
+    ctx.save();
+    ctx.fillStyle = '#ff6b6b';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(6, 15, 30, 0.88)';
+    const lbl = `${fullMapPin.x}, ${fullMapPin.y}`;
+    const tw = ctx.measureText(lbl).width;
+    ctx.fillRect(sx - tw * 0.5 - 5, sy - 24, tw + 10, 15);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(lbl, sx, sy - 13);
+    ctx.restore();
+  }
+
+  // Player indicator + Camera Vision Cone
+  drawPlayerAndCone(ctx, pxScreen, pyScreen, st.playerYaw || 0, st.camYaw || 0, 1.25);
+  ctx.restore();
+}
+
+function wireModernMapWidgets() {
+  // Modern Minimap controls
+  dom.btnMmZoomIn?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    minimapZoom = Math.min(2.6, Number((minimapZoom + 0.25).toFixed(2)));
+    renderModernMinimap();
+  });
+  dom.btnMmZoomOut?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    minimapZoom = Math.max(0.65, Number((minimapZoom - 0.25).toFixed(2)));
+    renderModernMinimap();
+  });
+  dom.btnMmOpenFull?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (state.settings?.modernBigmap) openFullMapModal();
+    else state.wasmApi?.toggleWindow?.('map');
+  });
+  dom.btnMmStopNav?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.wasmApi?.cancelMapWalk?.();
+    renderModernMinimap();
+  });
+  dom.mmRadarWrap?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const st = state.wasmApi?.getMapState?.();
+    if (!st || !st.ok) return;
+    const r = dom.mmRadarWrap.getBoundingClientRect();
+    const pxPerUnit = (r.width / 160) * minimapZoom;
+    const wx = Math.round(st.px + (ev.clientX - r.left - r.width * 0.5) / pxPerUnit);
+    const wy = Math.round(st.py + (ev.clientY - r.top - r.height * 0.5) / pxPerUnit);
+    if (wx >= 0 && wy >= 0) {
+      state.wasmApi?.mapWalkTo?.(wx, wy);
+      renderModernMinimap();
+    }
+  });
+
+  // Modern Full Map controls
+  dom.btnCloseFullmap?.addEventListener('click', closeFullMapModal);
+  dom.modernFullmapModal?.addEventListener('click', (ev) => {
+    if (ev.target === dom.modernFullmapModal) closeFullMapModal();
+  });
+  dom.btnFmZoomIn?.addEventListener('click', () => {
+    fullMapZoom = Math.min(3.5, Number((fullMapZoom * 1.28).toFixed(3)));
+    renderFullMap();
+  });
+  dom.btnFmZoomOut?.addEventListener('click', () => {
+    fullMapZoom = Math.max(0.14, Number((fullMapZoom / 1.28).toFixed(3)));
+    renderFullMap();
+  });
+  dom.btnFmCenter?.addEventListener('click', () => {
+    const st = state.wasmApi?.getMapState?.();
+    if (st && st.ok) {
+      fullMapCamX = st.px;
+      fullMapCamY = st.py;
+      renderFullMap(true);
+    }
+  });
+  dom.btnFmSidebar?.addEventListener('click', () => {
+    dom.fullmapSidebar?.classList.toggle('hidden');
+    window.setTimeout(() => renderFullMap(true), 40);
+  });
+  dom.fullmapGotoForm?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const x = Number(dom.fullmapGotoX?.value);
+    const y = Number(dom.fullmapGotoY?.value);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) return;
+    fullMapCamX = x;
+    fullMapCamY = y;
+    fullMapPin = { x: Math.round(x), y: Math.round(y), label: '' };
+    state.wasmApi?.mapWalkTo?.(Math.round(x), Math.round(y));
+    updateFullMapFooter();
+    renderFullMap();
+  });
+  dom.btnFmWalkPin?.addEventListener('click', () => {
+    if (!fullMapPin) return;
+    state.wasmApi?.mapWalkTo?.(fullMapPin.x, fullMapPin.y);
+    closeFullMapModal();
+  });
+  dom.btnFmStopWalk?.addEventListener('click', () => {
+    state.wasmApi?.cancelMapWalk?.();
+    renderFullMap();
+  });
+
+  // Full Map Pan, Wheel Zoom, Click Pin & Double-Click Walk
+  if (dom.fullmapCanvasWrap) {
+    let dragging = false;
+    let movedDist = 0;
+    let startX = 0, startY = 0, startCamX = 0, startCamY = 0;
+    let lastTapMs = 0;
+
+    dom.fullmapCanvasWrap.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.18 : 1 / 1.18;
+      fullMapZoom = Math.max(0.14, Math.min(3.5, fullMapZoom * factor));
+      renderFullMap();
+    }, { passive: false });
+
+    dom.fullmapCanvasWrap.addEventListener('pointerdown', (ev) => {
+      dragging = true;
+      movedDist = 0;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      startCamX = fullMapCamX;
+      startCamY = fullMapCamY;
+      dom.fullmapCanvasWrap.classList.add('dragging');
+      try { dom.fullmapCanvasWrap.setPointerCapture?.(ev.pointerId); } catch {}
+    });
+
+    dom.fullmapCanvasWrap.addEventListener('pointermove', (ev) => {
+      if (!dragging) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      movedDist = Math.max(movedDist, Math.hypot(dx, dy));
+      fullMapCamX = startCamX - dx / fullMapZoom;
+      fullMapCamY = startCamY - dy / fullMapZoom;
+      renderFullMap();
+    });
+
+    const endDrag = (ev) => {
+      if (!dragging) return;
+      dragging = false;
+      dom.fullmapCanvasWrap.classList.remove('dragging');
+      if (movedDist < 7) {
+        const pt = fullMapScreenToWorld(ev.clientX, ev.clientY);
+        if (pt.x >= 0 && pt.y >= 0) {
+          fullMapPin = { x: pt.x, y: pt.y, label: '' };
+          updateFullMapFooter();
+          renderFullMap();
+          const now = performance.now();
+          if (now - lastTapMs < 360) {
+            state.wasmApi?.mapWalkTo?.(pt.x, pt.y);
+            closeFullMapModal();
+          }
+          lastTapMs = now;
+        }
+      }
+    };
+    dom.fullmapCanvasWrap.addEventListener('pointerup', endDrag);
+    dom.fullmapCanvasWrap.addEventListener('pointercancel', endDrag);
+  }
 }
 
 // ============================================================================
@@ -4579,12 +6182,14 @@ async function startBootSequence(options = { mode: 'oauth' }) {
       // Localhost / Dev mode
       const devUser = (dom.devUser.value || '').trim();
       const devPass = dom.devPass.value || '';
+      const urlChar = new URLSearchParams(window.location.search).get('char') || '';
       if (devUser && devPass) {
         window.__TOP_AUTOLOGIN__ = {
           username: devUser,
           password: devPass,
           region: '1',
           server: '1',
+          ...(urlChar ? { autoChar: urlChar } : {}),
         };
       } else {
         window.__TOP_AUTOLOGIN__ = null;
@@ -4703,6 +6308,7 @@ async function main() {
   wireSettingsModal();
   wireHudEditorControls();
   wireMobileRpgModal();
+  wireModernMapWidgets();
   installInputBridge();
   applySettingsLive();
   syncSettingsModalUi();

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="../style.css?v=20261210p" />
+  <link rel="stylesheet" href="../style.css?v=20261210q" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -42,7 +42,7 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v16)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v17)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -50,7 +50,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v16</span>
+      <span style="opacity:.55;font-size:.6rem">v17</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -211,9 +211,65 @@
           <div class="setting-row">
             <div class="setting-meta">
               <div class="setting-label">Personalizar Layout do HUD</div>
-              <div class="setting-desc">Mova e redimensione os elementos do jogo e botões livremente na tela</div>
+              <div class="setting-desc">Mova, redimensione, oculte, reordene botões e ajuste opacidade individual</div>
             </div>
             <button id="btn-open-hud-editor" class="btn btn-primary btn-xs" type="button" style="width:auto">Editar HUD</button>
+          </div>
+
+          <div class="setting-section-title">✨ Interface Moderna (Opcional)</div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Menus Modernos (Bolsa, Status, Skills, Quests)</div>
+              <div class="setting-desc">Interface moderna de alto contraste. Desative para usar as janelas originais do jogo</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-modern-menus" type="checkbox" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Mapa Completo Moderno</div>
+              <div class="setting-desc">Mapa interativo em HD com zoom, arrasto, NPCs e caminhada automática por clique</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-modern-bigmap" type="checkbox" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Minimapa Moderno</div>
+              <div class="setting-desc">Radar nítido com seta do personagem, cone de visão da câmera, zoom e marcações claras</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-modern-minimap" type="checkbox" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">HUD Original em Alta Definição (HD)</div>
+              <div class="setting-desc">Fontes TrueType 2x nítidas e filtragem suave nos textos e janelas originais do jogo</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-hd-original-hud" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-section-title">🎛️ Controles, Chat &amp; Opacidade</div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Opacidade Global do HUD</div>
+              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span> — padrão para todos os elementos (personalizável individualmente no Editor)</div>
+            </div>
+            <input id="set-hud-opacity" class="setting-slider" type="range" min="20" max="100" step="5" value="90" />
           </div>
 
           <div class="setting-row mobile-only-setting">
@@ -237,14 +293,6 @@
               <input id="set-touch-hud" type="checkbox" checked />
               <span class="toggle-track"></span>
             </label>
-          </div>
-
-          <div class="setting-row mobile-only-setting">
-            <div class="setting-meta">
-              <div class="setting-label">Opacidade dos Controles Touch</div>
-              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span></div>
-            </div>
-            <input id="set-hud-opacity" class="setting-slider" type="range" min="40" max="100" step="5" value="90" />
           </div>
 
           <div class="setting-row">
@@ -326,8 +374,31 @@
     ✖ Recolher Chat
   </button>
 
+  <!-- Modern High-Definition Minimap Widget (Optional in Settings — PC & Mobile) -->
+  <div id="modern-minimap" class="modern-minimap hidden" role="region" aria-label="Minimapa Moderno">
+    <div class="mm-top-bar">
+      <span id="mm-map-name" class="mm-map-name">Ascaron</span>
+      <div class="mm-top-btns">
+        <button id="btn-mm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">−</button>
+        <button id="btn-mm-zoom-in" class="mm-mini-btn" type="button" title="Aumentar zoom">+</button>
+        <button id="btn-mm-open-full" class="mm-mini-btn mm-map-btn" type="button" title="Abrir Mapa Completo">🗺</button>
+      </div>
+    </div>
+    <div class="mm-radar-wrap" id="mm-radar-wrap" title="Clique no mapa para caminhar ou use o botão de mapa completo">
+      <canvas id="modern-minimap-canvas" width="164" height="164"></canvas>
+      <span class="mm-compass-n" aria-hidden="true">N</span>
+    </div>
+    <div class="mm-bottom-bar">
+      <span id="mm-coords" class="mm-coords">0, 0</span>
+      <button id="btn-mm-stop-nav" class="mm-stop-nav hidden" type="button" title="Parar caminhada automática">⏹ Parar</button>
+    </div>
+  </div>
+
   <!-- Native-Styled Pirate-RPG Mobile HUD (Direct 1-Tap RPG Dock + Combat/Potion/Buff System) -->
   <div id="touch-overlay" class="hidden" aria-label="HUD Mobile">
+    <!-- Floating container for undocked individual shortcut buttons -->
+    <div id="mob-floating-dock-layer" class="mob-floating-dock-layer"></div>
+
     <!-- Bottom-Left: 360° Virtual Analog Joystick -->
     <div id="mobile-joystick" class="joy-zone" aria-label="Direcional analógico">
       <div class="joy-base">
@@ -336,33 +407,33 @@
       </div>
     </div>
 
-    <!-- Top-Right Direct 1-Tap Pirate-RPG Dock (seamlessly docked beside the real Minimap — zero extra menus!) -->
+    <!-- Top-Right Direct 1-Tap Pirate-RPG Dock (seamlessly docked beside the Minimap; every button is reorderable & undockable in HUD Editor!) -->
     <div id="mob-top-cluster" class="mob-top-cluster" data-hud-id="mob-dock" data-hud-label="Barra de Menus" role="toolbar" aria-label="Atalhos do jogo">
       <button id="btn-mob-close-popup" class="mob-rpg-tile mob-rpg-close hidden" type="button" title="Fechar janela">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         <span>Fechar</span>
       </button>
-      <button class="mob-rpg-tile" data-win-toggle="bag" data-win-bit="1" type="button" title="Bolsa">
+      <button class="mob-rpg-tile" data-dock-item="bag" data-win-toggle="bag" data-win-bit="1" type="button" title="Bolsa">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg>
         <span>Bolsa</span>
       </button>
-      <button class="mob-rpg-tile" data-win-toggle="status" data-win-bit="2" type="button" title="Status">
+      <button class="mob-rpg-tile" data-dock-item="status" data-win-toggle="status" data-win-bit="2" type="button" title="Status">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>
         <span>Status</span>
       </button>
-      <button class="mob-rpg-tile" data-win-toggle="skills" data-win-bit="4" type="button" title="Skills">
+      <button class="mob-rpg-tile" data-dock-item="skills" data-win-toggle="skills" data-win-bit="4" type="button" title="Skills">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
         <span>Skills</span>
       </button>
-      <button class="mob-rpg-tile" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests">
+      <button class="mob-rpg-tile" data-dock-item="quests" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
         <span>Quests</span>
       </button>
-      <button class="mob-rpg-tile" data-win-toggle="map" data-win-bit="16" type="button" title="Mapa">
+      <button class="mob-rpg-tile" data-dock-item="map" data-win-toggle="map" data-win-bit="16" type="button" title="Mapa">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
         <span>Mapa</span>
       </button>
-      <button id="btn-mob-settings" class="mob-rpg-tile" type="button" title="Configurações">
+      <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="Configurações">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Config</span>
       </button>
@@ -435,18 +506,46 @@
     </div>
   </div>
 
-  <!-- Native-Style Mobile Pirate-RPG Panel (Status, Skills & Quests — Finger-Friendly & High Contrast) -->
+  <!-- Modern Pirate-RPG Panel (Bolsa, Status, Skills & Quests — PC & Mobile, Configurable in Settings!) -->
   <div id="mob-rpg-modal" class="rpg-backdrop hidden" role="dialog" aria-modal="true" aria-label="Painel do Personagem">
     <div class="rpg-card">
       <div class="rpg-header">
         <div class="rpg-tabs" role="tablist">
+          <button class="rpg-tab" data-rpg-tab="bag" type="button">🎒 Bolsa</button>
           <button class="rpg-tab active" data-rpg-tab="status" type="button">🛡️ Status</button>
           <button class="rpg-tab" data-rpg-tab="skills" type="button">✨ Skills</button>
           <button class="rpg-tab" data-rpg-tab="quests" type="button">📜 Quests</button>
         </div>
         <div class="rpg-header-actions">
-          <button id="btn-rpg-classic" class="rpg-classic-btn" type="button" title="Abrir janela original do jogo">Clássica</button>
           <button id="btn-close-rpg" class="settings-close-btn rpg-close-btn" type="button" aria-label="Fechar">✖</button>
+        </div>
+      </div>
+
+      <!-- Pane 0: Modern Bag & Equipment -->
+      <div id="rpg-pane-bag" class="rpg-pane hidden" data-rpg-pane="bag">
+        <div class="rpg-bag-topbar">
+          <div class="rpg-subtabs" id="rpg-bag-filters">
+            <button class="rpg-subtab active" data-bag-cat="all" type="button">Todos</button>
+            <button class="rpg-subtab" data-bag-cat="equip" type="button">🛡️ Equip.</button>
+            <button class="rpg-subtab" data-bag-cat="consumable" type="button">🧪 Poções</button>
+            <button class="rpg-subtab" data-bag-cat="other" type="button">📦 Outros</button>
+          </div>
+          <div class="rpg-bag-currencies">
+            <span id="rpg-bag-gold" class="rpg-currency-pill gold">🪙 0 G</span>
+            <span id="rpg-bag-imp" class="rpg-currency-pill imp">💎 0 IMP</span>
+            <span id="rpg-bag-cap" class="rpg-currency-pill">🎒 0/48</span>
+          </div>
+        </div>
+        <div class="rpg-bag-split">
+          <div class="rpg-bag-left">
+            <div class="rpg-bag-section-hdr">Equipados</div>
+            <div id="rpg-equip-grid" class="rpg-equip-grid"></div>
+            <div class="rpg-bag-section-hdr" style="margin-top:8px">Mochila</div>
+            <div id="rpg-bag-grid" class="rpg-bag-grid"></div>
+          </div>
+          <div id="rpg-bag-detail" class="rpg-bag-detail">
+            <div class="rpg-empty">Toque ou clique em um item para ver detalhes, usar, equipar ou colocar na barra rápida.</div>
+          </div>
         </div>
       </div>
 
@@ -477,7 +576,57 @@
     </div>
   </div>
 
-  <!-- Interactive HUD Layout Editor Overlay (Drag & Resize Native Game HUD + Mobile Buttons — PC & Mobile!) -->
+  <!-- Modern Interactive Full Map Modal (Zoom, Pan, Entities, Click-to-Walk — PC & Mobile!) -->
+  <div id="modern-fullmap-modal" class="rpg-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mapa Completo">
+    <div class="fullmap-card">
+      <div class="fullmap-header">
+        <div class="fullmap-title-group">
+          <span class="fullmap-ico" aria-hidden="true">🗺️</span>
+          <div>
+            <h2 id="fullmap-title">Mapa</h2>
+            <span id="fullmap-player-pos" class="fullmap-sub">Você: (0, 0)</span>
+          </div>
+        </div>
+        <form id="fullmap-goto-form" class="fullmap-goto-form" autocomplete="off">
+          <input id="fullmap-goto-x" type="number" min="0" max="4096" placeholder="X" aria-label="Coordenada X" />
+          <input id="fullmap-goto-y" type="number" min="0" max="4096" placeholder="Y" aria-label="Coordenada Y" />
+          <button class="btn btn-primary btn-xs" type="submit" style="width:auto">🧭 Ir</button>
+        </form>
+        <div class="fullmap-controls">
+          <button id="btn-fm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">−</button>
+          <button id="btn-fm-zoom-in" class="mm-mini-btn" type="button" title="Aumentar zoom">+</button>
+          <button id="btn-fm-center" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Centralizar no personagem">◎ Eu</button>
+          <button id="btn-fm-sidebar" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Mostrar/ocultar lista de pontos">📍 NPCs</button>
+          <button id="btn-close-fullmap" class="settings-close-btn rpg-close-btn" type="button" aria-label="Fechar">✖</button>
+        </div>
+      </div>
+      <div class="fullmap-body">
+        <div class="fullmap-canvas-wrap" id="fullmap-canvas-wrap">
+          <canvas id="fullmap-canvas"></canvas>
+          <div class="fullmap-legend">
+            <span><i class="lg-dot player"></i>Você</span>
+            <span><i class="lg-dot npc"></i>NPC</span>
+            <span><i class="lg-dot party"></i>Grupo</span>
+            <span><i class="lg-dot monster"></i>Monstro</span>
+            <span><i class="lg-dot portal"></i>Portal</span>
+          </div>
+        </div>
+        <aside id="fullmap-sidebar" class="fullmap-sidebar">
+          <div class="fullmap-sb-title">Entidades &amp; Pontos Próximos</div>
+          <div id="fullmap-poi-list" class="fullmap-poi-list"></div>
+        </aside>
+      </div>
+      <div class="fullmap-footer">
+        <span id="fullmap-cursor-info" class="fullmap-cursor-info">Clique ou toque no mapa para selecionar um destino</span>
+        <div class="fullmap-footer-actions">
+          <button id="btn-fm-stop-walk" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto">⏹ Parar</button>
+          <button id="btn-fm-walk-pin" class="btn btn-primary btn-xs hidden" type="button" style="width:auto">🧭 Caminhar até o pino</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive HUD Layout Editor Overlay (Drag, Resize, Reorder/Undock Buttons, Hide/Show, Individual + Global Opacity — PC & Mobile!) -->
   <div id="hud-editor-overlay" class="hud-editor-overlay hidden" role="dialog" aria-label="Editor de Layout do HUD">
     <div id="hud-editor-layer" class="hud-editor-layer"></div>
     <div id="hud-editor-toolbar" class="hud-editor-toolbar">
@@ -493,16 +642,38 @@
         <strong id="hud-ed-selected-name">Toque ou arraste um elemento</strong>
       </div>
       <div id="hud-ed-scale-wrap" class="hud-ed-scale-wrap hidden">
-        <label for="hud-ed-scale">Tamanho</label>
+        <label for="hud-ed-scale">Tam</label>
         <input id="hud-ed-scale" type="range" min="50" max="220" step="5" value="100" />
         <span id="hud-ed-scale-val">100%</span>
+
+        <label for="hud-ed-opacity" style="margin-left:4px">Opac</label>
+        <input id="hud-ed-opacity" type="range" min="20" max="100" step="5" value="100" />
+        <span id="hud-ed-opacity-val">Global</span>
+        <button id="btn-hud-ed-op-global" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Voltar para opacidade global">↺ Global</button>
+
         <button id="btn-hud-ed-flip" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Alternar entre Horizontal e Vertical">↻ Vertical</button>
+        <button id="btn-hud-ed-dock" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Encaixar ou soltar botão da barra">↗ Soltar</button>
+        <button id="btn-hud-ed-hide" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Ocultar ou exibir este elemento">👁 Ocultar</button>
       </div>
       <div class="hud-ed-actions">
+        <button id="btn-hud-ed-visibility" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Gerenciar visibilidade de todos os elementos">👁 Visibilidade</button>
         <button id="btn-hud-ed-reset" class="btn btn-ghost btn-xs" type="button" style="width:auto">Restaurar</button>
         <button id="btn-hud-ed-cancel" class="btn btn-ghost btn-xs" type="button" style="width:auto">Cancelar</button>
         <button id="btn-hud-ed-save" class="btn btn-primary btn-xs" type="button" style="width:auto">Salvar</button>
       </div>
+    </div>
+    <!-- Visibility & Global Opacity Drawer inside HUD Editor -->
+    <div id="hud-ed-vis-panel" class="hud-ed-vis-panel hidden">
+      <div class="hud-ed-vis-head">
+        <strong>Visibilidade &amp; Opacidade Global</strong>
+        <button id="btn-hud-ed-vis-close" class="mm-mini-btn" type="button" aria-label="Fechar">✖</button>
+      </div>
+      <div class="hud-ed-vis-global">
+        <span>Opacidade Global</span>
+        <input id="hud-ed-global-opacity" type="range" min="20" max="100" step="5" value="90" />
+        <strong id="hud-ed-global-opacity-val">90%</strong>
+      </div>
+      <div id="hud-ed-vis-list" class="hud-ed-vis-list"></div>
     </div>
   </div>
 
@@ -605,6 +776,6 @@
     </main>
   </div>
 
-  <script type="module" src="../runner.js?v=20261210p"></script>
+  <script type="module" src="../runner.js?v=20261210q"></script>
 </body>
 </html>
