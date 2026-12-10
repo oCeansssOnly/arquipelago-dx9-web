@@ -71,12 +71,16 @@ const dom = {
   hudPing: document.getElementById('hud-ping'),
   hudFetchDot: document.getElementById('hud-fetch-dot'),
   hudFetchCount: document.getElementById('hud-fetch-count'),
+  btnOpenSettings: document.getElementById('btn-open-settings'),
   btnToggleStats: document.getElementById('btn-toggle-stats'),
   btnToggleAudio: document.getElementById('btn-toggle-audio'),
   btnToggleTouch: document.getElementById('btn-toggle-touch'),
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
   btnMobileKbd: document.getElementById('btn-mobile-kbd'),
+  btnMobileChatToggle: document.getElementById('btn-mobile-chat-toggle'),
+  btnSkillPage: document.getElementById('btn-skill-page'),
+  btnFastbarEdit: document.getElementById('btn-fastbar-edit'),
   portraitLockOverlay: document.getElementById('portrait-lock-overlay'),
   btnForceLandscape: document.getElementById('btn-force-landscape'),
   mobileJoystick: document.getElementById('mobile-joystick'),
@@ -84,7 +88,77 @@ const dom = {
   btnMobileAttack: document.getElementById('btn-mobile-attack'),
   btnCamZoomIn: document.getElementById('btn-cam-zoom-in'),
   btnCamZoomOut: document.getElementById('btn-cam-zoom-out'),
+  settingsModal: document.getElementById('settings-modal'),
+  btnCloseSettings: document.getElementById('btn-close-settings'),
+  btnSettingsDone: document.getElementById('btn-settings-done'),
+  btnSettingsReset: document.getElementById('btn-settings-reset'),
+  settingsReloadBanner: document.getElementById('settings-reload-banner'),
+  btnSettingsReload: document.getElementById('btn-settings-reload'),
+  setAntialias: document.getElementById('set-antialias'),
+  setGroundMark: document.getElementById('set-ground-mark'),
+  setEffects: document.getElementById('set-effects'),
+  setApparel: document.getElementById('set-apparel'),
+  setMounts: document.getElementById('set-mounts'),
+  setBars: document.getElementById('set-bars'),
+  setHudOpacity: document.getElementById('set-hud-opacity'),
+  setHudOpacityVal: document.getElementById('set-hud-opacity-val'),
+  setMobileChat: document.getElementById('set-mobile-chat'),
+  setMusicVol: document.getElementById('set-music-vol'),
+  setMusicVal: document.getElementById('set-music-val'),
+  setSfxVol: document.getElementById('set-sfx-vol'),
+  setSfxVal: document.getElementById('set-sfx-val'),
 };
+
+// ============================================================================
+// Persistent Player Settings (PC & Mobile: FPS Cap, Resolution Scale, Graphics, HUD, Audio)
+// ============================================================================
+const SETTINGS_KEY = 'arquipelago_player_settings_v1';
+const MOBILE_UI_PRESETS = {
+  large:   { id: 1, w: 864,  h: 486 },
+  comfort: { id: 1, w: 960,  h: 540 },
+  compact: { id: 1, w: 1152, h: 648 },
+};
+
+function getDefaultSettings() {
+  const mobile = isMobileViewport();
+  return {
+    fpsCap: 60, // 30, 60, or 0 (unlimited)
+    renderScale: 1.0,
+    textureLod: 0, // 0=Alta, 1=Média, 2=Baixa
+    antialias: !mobile, // MSAA on by default on PC, off on mobile for max 60 FPS headroom
+    groundMark: true,
+    effects: true,
+    apparel: true,
+    showMounts: true,
+    showBars: true,
+    mobileUiSize: 'comfort', // 'large' | 'comfort' | 'compact'
+    hudOpacity: 90,
+    mobileChatVisible: true,
+    musicVol: 6,
+    sfxVol: 6,
+  };
+}
+
+function loadPlayerSettings() {
+  const def = getDefaultSettings();
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return def;
+    const parsed = JSON.parse(raw);
+    return { ...def, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+  } catch {
+    return def;
+  }
+}
+
+function savePlayerSettings(s) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {}
+}
+
+let bootAntialiasSnapshot = null;
+let bootMobileUiSnapshot = null;
 
 // ============================================================================
 // App State
@@ -113,6 +187,9 @@ const state = {
   vfsActiveFetches: 0,
   pingMs: null,
   lastBootOptions: null,
+  settings: null,
+  skillPage: 0, // 0 => F1-F6, 1 => F7-F12
+  fastbarEditMode: false,
 };
 
 // ============================================================================
@@ -172,9 +249,10 @@ function chooseBestResolution() {
   const vh = Math.max(240, window.innerHeight || 720);
   const mobile = isMobileViewport();
 
-  // Mobile ALWAYS uses widescreen 16:9 (1152x648) filling the full landscape screen (no 4:3 square bars!)
+  // Mobile ALWAYS uses widescreen 16:9 scaled cleanly for thumb-friendly native-sized UI
   if (mobile) {
-    return TOP_RESOLUTIONS[1]; // 1152x648
+    const s = state.settings || loadPlayerSettings();
+    return MOBILE_UI_PRESETS[s.mobileUiSize] || MOBILE_UI_PRESETS.comfort;
   }
 
   const targetW = vw;
@@ -1202,33 +1280,34 @@ function startBackgroundPrefetcher(FS, assetBase) {
 }
 
 function buildSystemIni(resInfo) {
-  const mobile = isMobileViewport();
+  const s = state.settings || loadPlayerSettings();
+  const fps60 = (s.fpsCap === 0 || s.fpsCap >= 60) ? 1 : 0;
   return [
     '[gameOption]',
     'cameraMode=1',
     'runMode=1',
     'helpMode=1',
-    'apparel=1',
-    'effect=1',
+    `apparel=${s.apparel ? 1 : 0}`,
+    `effect=${s.effects ? 1 : 0}`,
     'state=1',
-    'enemynames=1',
-    'showbars=1',
-    'showpercentages=1',
+    `enemynames=${s.showBars ? 1 : 0}`,
+    `showbars=${s.showBars ? 1 : 0}`,
+    `showpercentages=${s.showBars ? 1 : 0}`,
     'showinfo=1',
-    `framerate=${mobile ? 0 : 1}`,
-    'showmounts=1',
+    `framerate=${fps60}`,
+    `showmounts=${s.showMounts ? 1 : 0}`,
     '[video]',
-    'texture=0',
+    `texture=${s.textureLod}`,
     'animation=1',
     'cameraRotate=1',
-    'groundMark=1',
+    `groundMark=${s.groundMark ? 1 : 0}`,
     'depth32=1',
-    'quality=0',
+    `quality=${s.textureLod}`,
     'fullScreen=0',
     `resolution=${resInfo.id}`,
     '[audio]',
-    'musicSound=6',
-    'musicEffect=6',
+    `musicSound=${s.musicVol}`,
+    `musicEffect=${s.sfxVol}`,
     '[startOption]',
     'first=1',
     '',
@@ -1541,6 +1620,21 @@ function bindWasmExports(mod) {
     onCameraDrag: fn('_topcompat_on_camera_drag'),
     onCameraZoom: fn('_topcompat_on_camera_zoom'),
     attackNearest: fn('_topcompat_attack_nearest'),
+    setFpsCap: fn('_topcompat_set_fps_cap'),
+    setRenderScale: fn('_topcompat_set_render_scale'),
+    applySettings: fn('_topcompat_apply_settings'),
+    isPointOnUi: fn('_topcompat_is_point_on_ui'),
+    setMobileChatVisible: fn('_topcompat_set_mobile_chat_visible'),
+    setMobileFastbarEdit: fn('_topcompat_set_mobile_fastbar_edit'),
+    execFastSlot: fn('_topcompat_exec_fast_slot'),
+    getHotbarLabels: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_hotbar_labels', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
     getWorldState: () => {
       try {
         if (mod && typeof mod.ccall === 'function') {
@@ -1860,13 +1954,17 @@ function installInputBridge() {
     }
   });
 
-  // --- Natural Mobile Touch Bridge (Tap = Left Click, Drag = Camera Orbit, Pinch = Zoom) ---
+  // --- Native-Grade Mobile Touch Bridge ---
+  // Touching ANY open in-game C++ window (Inventory, Skills, Chat, NPC, Minimap) acts as direct
+  // native UI touch+drag (scroll lists, drag items/skills, tap close X with zero camera spin!).
+  // Touching the 3D world acts as Tap = Click/Move/Interact, 1-Finger Drag = Camera Orbit, Pinch = Zoom.
   let singleTouchId = null;
   let touchStartClientX = 0;
   let touchStartClientY = 0;
   let touchLastClientX = 0;
   let touchLastClientY = 0;
   let touchDraggingCam = false;
+  let touchStartedOnUi = false;
   let touchPressSent = false;
   let lastTouchCanvasX = 0;
   let lastTouchCanvasY = 0;
@@ -1895,8 +1993,14 @@ function installInputBridge() {
         const { x, y } = clientToCanvasCoords(t.clientX, t.clientY);
         lastTouchCanvasX = x;
         lastTouchCanvasY = y;
-        // Move hover cursor immediately; commit click on touchend (or short tap) so camera drag never triggers stray walks!
         state.wasmApi.onMouseMove?.(x, y, 0, 0);
+
+        touchStartedOnUi = Boolean(state.wasmApi.isPointOnUi?.(x, y) === 1);
+        if (touchStartedOnUi) {
+          // Direct native press on UI form so item dragging, scrollbars & buttons respond instantly!
+          state.wasmApi.onMouseButton?.(0, 1, x, y);
+          touchPressSent = true;
+        }
       } else if (ev.touches.length >= 2) {
         if (touchPressSent) {
           state.wasmApi.onMouseButton?.(0, 0, lastTouchCanvasX, lastTouchCanvasY);
@@ -1904,6 +2008,7 @@ function installInputBridge() {
         }
         singleTouchId = null;
         touchDraggingCam = false;
+        touchStartedOnUi = false;
         pinching = true;
         pinchDist = touchDist(ev.touches[0], ev.touches[1]);
       }
@@ -1935,6 +2040,16 @@ function installInputBridge() {
         touchLastClientX = t.clientX;
         touchLastClientY = t.clientY;
 
+        if (touchStartedOnUi) {
+          const { x, y } = clientToCanvasCoords(t.clientX, t.clientY);
+          const cdx = x - lastTouchCanvasX;
+          const cdy = y - lastTouchCanvasY;
+          lastTouchCanvasX = x;
+          lastTouchCanvasY = y;
+          state.wasmApi.onMouseMove?.(x, y, cdx, cdy);
+          return;
+        }
+
         if (!touchDraggingCam && totalMove >= 14) {
           const ws = state.wasmApi.getWorldState?.();
           if (ws && ws.inWorld) {
@@ -1959,8 +2074,11 @@ function installInputBridge() {
     if (!state.running || !state.wasmApi) return;
     ev.preventDefault();
     if (ev.touches.length === 0) {
-      if (singleTouchId !== null && !touchDraggingCam && !pinching) {
-        // Clean tap -> send crisp left-click at exact tapped canvas position
+      if (touchPressSent) {
+        state.wasmApi.onMouseButton?.(0, 0, lastTouchCanvasX, lastTouchCanvasY);
+        touchPressSent = false;
+      } else if (singleTouchId !== null && !touchDraggingCam && !pinching) {
+        // Clean tap on 3D world -> send crisp left-click at exact tapped canvas position
         const x = lastTouchCanvasX;
         const y = lastTouchCanvasY;
         state.wasmApi.onMouseMove?.(x, y, 0, 0);
@@ -1971,7 +2089,7 @@ function installInputBridge() {
       }
       singleTouchId = null;
       touchDraggingCam = false;
-      touchPressSent = false;
+      touchStartedOnUi = false;
       pinching = false;
     }
   };
@@ -2099,10 +2217,56 @@ function installInputBridge() {
     enterMobileLandscapeFullscreen();
   });
 
-  // --- Mobile Native Keyboard Bridge (hidden <input>) ---
-  dom.btnMobileKbd?.addEventListener('click', () => {
+  // --- Mobile Native Keyboard Bridge & Chat Toggle ---
+  dom.btnMobileChatToggle?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const s = state.settings;
+    s.mobileChatVisible = !s.mobileChatVisible;
+    savePlayerSettings(s);
+    applySettingsLive();
+    syncSettingsModalUi();
+  });
+
+  dom.btnMobileKbd?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.settings.mobileChatVisible) {
+      state.settings.mobileChatVisible = true;
+      savePlayerSettings(state.settings);
+      applySettingsLive();
+      syncSettingsModalUi();
+    }
     dom.mobileKbdInput.value = '';
     dom.mobileKbdInput.focus();
+  });
+
+  // --- Skill Wheel Page Switcher (F1-F6 / F7-F12) & Raw Hotbar Edit Toggle ---
+  dom.btnSkillPage?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.skillPage = state.skillPage === 0 ? 1 : 0;
+    dom.btnSkillPage.textContent = state.skillPage === 0 ? '1–6' : '7–12';
+    refreshMobileSkillWheel();
+  });
+
+  dom.btnFastbarEdit?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.fastbarEditMode = !state.fastbarEditMode;
+    dom.btnFastbarEdit.classList.toggle('active', state.fastbarEditMode);
+    state.wasmApi?.setMobileFastbarEdit?.(state.fastbarEditMode ? 1 : 0);
+  });
+
+  document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!state.running) return;
+      const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
+      const slot = state.skillPage * 6 + pos;
+      state.wasmApi?.execFastSlot?.(slot);
+    });
   });
 
   dom.mobileKbdInput.addEventListener('input', () => {
@@ -2203,10 +2367,19 @@ function loadScriptTag(src) {
 
 async function launchWasmClient(downloadedFiles) {
   const mobile = isMobileViewport();
+  const s = state.settings || loadPlayerSettings();
+  state.settings = s;
+  bootAntialiasSnapshot = s.antialias;
+  bootMobileUiSnapshot = s.mobileUiSize;
+
   window.__TOP_MOBILE__ = mobile;
+  window.__TOP_FPS_CAP__ = s.fpsCap;
+  window.__TOP_RENDER_SCALE__ = s.renderScale;
+  window.__TOP_ANTIALIAS__ = Boolean(s.antialias);
   dom.canvas.classList.toggle('mobile-fill', mobile);
 
   const resInfo = state.chosenRes;
+  window.__TOP_MOBILE_RES__ = mobile ? { w: resInfo.w, h: resInfo.h } : null;
   dom.canvas.width = resInfo.w;
   dom.canvas.height = resInfo.h;
 
@@ -2285,6 +2458,8 @@ async function launchWasmClient(downloadedFiles) {
   if (mobile) {
     state.wasmApi.setMobileMode?.(1);
   }
+  applySettingsLive();
+  syncSettingsModalUi();
 
   setProgress('Entrando no mundo...', 100);
   appendLog('Cliente nativo WebAssembly iniciado!');
@@ -2341,6 +2516,174 @@ function startMetricsLoop() {
       checkGatewayHealth();
     }
   }, 15000);
+
+  window.setInterval(() => {
+    if (state.running && state.touchEnabled && !document.hidden) {
+      refreshMobileSkillWheel();
+    }
+  }, 1200);
+}
+
+function refreshMobileSkillWheel() {
+  const labels = state.wasmApi?.getHotbarLabels?.();
+  const base = state.skillPage * 6;
+  document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
+    const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
+    const slotIdx = base + pos;
+    const keyEl = btn.querySelector('.sk-key');
+    const lblEl = btn.querySelector('.sk-lbl');
+    if (keyEl) keyEl.textContent = `F${slotIdx + 1}`;
+    const info = Array.isArray(labels) ? labels[slotIdx] : null;
+    if (info && info.filled) {
+      btn.classList.add('filled');
+      const shortName = (info.name || '').trim().slice(0, 7);
+      const qtyTxt = info.qty > 1 ? `${info.qty}` : '';
+      if (lblEl) lblEl.textContent = qtyTxt ? `${shortName.slice(0, 4)} ${qtyTxt}` : shortName;
+      btn.title = `F${slotIdx + 1}: ${info.name || 'Skill'}${info.qty > 1 ? ` (x${info.qty})` : ''}`;
+    } else {
+      btn.classList.remove('filled');
+      if (lblEl) lblEl.textContent = '';
+      btn.title = `F${slotIdx + 1} (vazio)`;
+    }
+  });
+}
+
+function applySettingsLive() {
+  const s = state.settings;
+  if (!s) return;
+  document.documentElement.style.setProperty('--mob-hud-opacity', String((s.hudOpacity || 90) / 100));
+  if (dom.btnMobileChatToggle) {
+    dom.btnMobileChatToggle.classList.toggle('active', Boolean(s.mobileChatVisible));
+  }
+  if (!state.running || !state.wasmApi) return;
+
+  state.wasmApi.setFpsCap?.(s.fpsCap);
+  state.wasmApi.setRenderScale?.(s.renderScale);
+  state.wasmApi.setMobileChatVisible?.(s.mobileChatVisible ? 1 : 0);
+  state.wasmApi.applySettings?.(
+    s.textureLod,
+    s.groundMark ? 1 : 0,
+    s.effects ? 1 : 0,
+    s.apparel ? 1 : 0,
+    s.showMounts ? 1 : 0,
+    s.showBars ? 1 : 0,
+    s.showBars ? 1 : 0,
+    s.showBars ? 1 : 0,
+    s.musicVol,
+    s.sfxVol,
+  );
+}
+
+function syncSettingsModalUi() {
+  const s = state.settings;
+  if (!s) return;
+
+  document.querySelectorAll('#set-fps-group [data-fps]').forEach((b) => {
+    b.classList.toggle('active', Number(b.getAttribute('data-fps')) === Number(s.fpsCap));
+  });
+  document.querySelectorAll('#set-scale-group [data-scale]').forEach((b) => {
+    b.classList.toggle('active', Math.abs(Number(b.getAttribute('data-scale')) - Number(s.renderScale)) < 0.02);
+  });
+  document.querySelectorAll('#set-tex-group [data-tex]').forEach((b) => {
+    b.classList.toggle('active', Number(b.getAttribute('data-tex')) === Number(s.textureLod));
+  });
+  document.querySelectorAll('#set-mob-ui-group [data-mobui]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-mobui') === s.mobileUiSize);
+  });
+
+  if (dom.setAntialias) dom.setAntialias.checked = Boolean(s.antialias);
+  if (dom.setGroundMark) dom.setGroundMark.checked = Boolean(s.groundMark);
+  if (dom.setEffects) dom.setEffects.checked = Boolean(s.effects);
+  if (dom.setApparel) dom.setApparel.checked = Boolean(s.apparel);
+  if (dom.setMounts) dom.setMounts.checked = Boolean(s.showMounts);
+  if (dom.setBars) dom.setBars.checked = Boolean(s.showBars);
+  if (dom.setHudOpacity) dom.setHudOpacity.value = String(s.hudOpacity);
+  if (dom.setHudOpacityVal) dom.setHudOpacityVal.textContent = `${s.hudOpacity}%`;
+  if (dom.setMobileChat) dom.setMobileChat.checked = Boolean(s.mobileChatVisible);
+  if (dom.setMusicVol) dom.setMusicVol.value = String(s.musicVol);
+  if (dom.setMusicVal) dom.setMusicVal.textContent = String(s.musicVol);
+  if (dom.setSfxVol) dom.setSfxVol.value = String(s.sfxVol);
+  if (dom.setSfxVal) dom.setSfxVal.textContent = String(s.sfxVol);
+
+  const needsReload = state.running && (
+    (bootAntialiasSnapshot !== null && Boolean(s.antialias) !== Boolean(bootAntialiasSnapshot)) ||
+    (bootMobileUiSnapshot !== null && isMobileViewport() && s.mobileUiSize !== bootMobileUiSnapshot)
+  );
+  dom.settingsReloadBanner?.classList.toggle('hidden', !needsReload);
+}
+
+function wireSettingsModal() {
+  const openModal = () => {
+    syncSettingsModalUi();
+    dom.settingsModal?.classList.remove('hidden');
+  };
+  const closeModal = () => {
+    dom.settingsModal?.classList.add('hidden');
+    if (state.running) dom.canvas.focus({ preventScroll: true });
+  };
+
+  dom.btnOpenSettings?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    openModal();
+  });
+  dom.btnCloseSettings?.addEventListener('click', closeModal);
+  dom.btnSettingsDone?.addEventListener('click', closeModal);
+  dom.settingsModal?.addEventListener('click', (ev) => {
+    if (ev.target === dom.settingsModal) closeModal();
+  });
+
+  // Settings Tabs
+  document.querySelectorAll('[data-settings-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.getAttribute('data-settings-tab');
+      document.querySelectorAll('[data-settings-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('[data-settings-pane]').forEach((p) => {
+        p.classList.toggle('hidden', p.getAttribute('data-settings-pane') !== target);
+      });
+    });
+  });
+
+  const update = (patch) => {
+    Object.assign(state.settings, patch);
+    savePlayerSettings(state.settings);
+    applySettingsLive();
+    syncSettingsModalUi();
+  };
+
+  document.querySelectorAll('#set-fps-group [data-fps]').forEach((btn) => {
+    btn.addEventListener('click', () => update({ fpsCap: Number(btn.getAttribute('data-fps')) }));
+  });
+  document.querySelectorAll('#set-scale-group [data-scale]').forEach((btn) => {
+    btn.addEventListener('click', () => update({ renderScale: Number(btn.getAttribute('data-scale')) }));
+  });
+  document.querySelectorAll('#set-tex-group [data-tex]').forEach((btn) => {
+    btn.addEventListener('click', () => update({ textureLod: Number(btn.getAttribute('data-tex')) }));
+  });
+  document.querySelectorAll('#set-mob-ui-group [data-mobui]').forEach((btn) => {
+    btn.addEventListener('click', () => update({ mobileUiSize: btn.getAttribute('data-mobui') }));
+  });
+
+  dom.setAntialias?.addEventListener('change', () => update({ antialias: dom.setAntialias.checked }));
+  dom.setGroundMark?.addEventListener('change', () => update({ groundMark: dom.setGroundMark.checked }));
+  dom.setEffects?.addEventListener('change', () => update({ effects: dom.setEffects.checked }));
+  dom.setApparel?.addEventListener('change', () => update({ apparel: dom.setApparel.checked }));
+  dom.setMounts?.addEventListener('change', () => update({ showMounts: dom.setMounts.checked }));
+  dom.setBars?.addEventListener('change', () => update({ showBars: dom.setBars.checked }));
+  dom.setMobileChat?.addEventListener('change', () => update({ mobileChatVisible: dom.setMobileChat.checked }));
+  dom.setHudOpacity?.addEventListener('input', () => update({ hudOpacity: Number(dom.setHudOpacity.value) }));
+  dom.setMusicVol?.addEventListener('input', () => update({ musicVol: Number(dom.setMusicVol.value) }));
+  dom.setSfxVol?.addEventListener('input', () => update({ sfxVol: Number(dom.setSfxVol.value) }));
+
+  dom.btnSettingsReset?.addEventListener('click', () => {
+    state.settings = getDefaultSettings();
+    savePlayerSettings(state.settings);
+    applySettingsLive();
+    syncSettingsModalUi();
+  });
+
+  dom.btnSettingsReload?.addEventListener('click', () => {
+    window.location.reload();
+  });
 }
 
 // ============================================================================
@@ -2460,6 +2803,7 @@ function wireUiControls() {
 
   dom.btnToggleTouch.addEventListener('click', () => {
     setTouchOverlayVisible(!state.touchEnabled);
+    state.wasmApi?.setMobileMode?.(state.touchEnabled ? 1 : 0);
   });
 
   dom.btnToggleFullscreen.addEventListener('click', () => {
@@ -2496,9 +2840,12 @@ async function main() {
     } catch {}
     console.error('[GLOBAL-REJ]', String(err), decoded, err?.stack || '');
   });
+  state.settings = loadPlayerSettings();
   installVfsActivityMonitor();
   wireUiControls();
+  wireSettingsModal();
   installInputBridge();
+  syncSettingsModalUi();
 
   await loadConfig();
   await Promise.all([checkGatewayHealth(), restoreAuthSession()]);

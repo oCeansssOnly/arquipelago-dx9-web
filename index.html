@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="./style.css?v=20261210h" />
+  <link rel="stylesheet" href="./style.css?v=20261210i" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -32,9 +32,9 @@
     aria-label="Teclado do jogo"
   />
 
-  <!-- Top-center subtle HUD controls (never overlaps minimap!) -->
+  <!-- Top-center subtle HUD controls (never overlaps minimap or character frame!) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v8)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v9)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -42,8 +42,11 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.62rem">v8</span>
+      <span style="opacity:.55;font-size:.62rem">v9</span>
     </div>
+    <button id="btn-open-settings" class="hud-icon-btn" type="button" title="Configurações (Gráficos, FPS, Controles)" aria-label="Configurações">
+      ⚙️
+    </button>
     <button id="btn-toggle-stats" class="hud-icon-btn active" type="button" title="Mostrar/ocultar FPS e Ping" aria-label="FPS e Ping">
       📊
     </button>
@@ -58,6 +61,196 @@
         <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
       </svg>
     </button>
+  </div>
+
+  <!-- Unified In-Game Settings Modal (PC & Mobile: FPS Cap, Graphics, Audio, HUD) -->
+  <div id="settings-modal" class="settings-backdrop hidden" role="dialog" aria-modal="true" aria-label="Configurações do Jogo">
+    <div class="settings-card">
+      <div class="settings-header">
+        <div class="settings-title-wrap">
+          <span class="settings-ico" aria-hidden="true">⚙️</span>
+          <h2>Configurações</h2>
+        </div>
+        <button id="btn-close-settings" class="settings-close-btn" type="button" aria-label="Fechar">✖</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist">
+        <button class="settings-tab active" data-settings-tab="perf" type="button">Desempenho &amp; Vídeo</button>
+        <button class="settings-tab" data-settings-tab="graphics" type="button">Gráficos</button>
+        <button class="settings-tab" data-settings-tab="hud" type="button">Interface &amp; Áudio</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- Tab 1: Performance & Video -->
+        <div class="settings-pane" data-settings-pane="perf">
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Limite de FPS</div>
+              <div class="setting-desc">60 FPS recomendado no PC e celular</div>
+            </div>
+            <div class="seg-group" id="set-fps-group">
+              <button class="seg-btn" data-fps="30" type="button">30</button>
+              <button class="seg-btn active" data-fps="60" type="button">60</button>
+              <button class="seg-btn" data-fps="0" type="button">Ilimitado</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Escala de Resolução</div>
+              <div class="setting-desc">Aplica ao vivo — reduza para mais FPS</div>
+            </div>
+            <div class="seg-group" id="set-scale-group">
+              <button class="seg-btn" data-scale="0.75" type="button">75%</button>
+              <button class="seg-btn" data-scale="0.85" type="button">85%</button>
+              <button class="seg-btn active" data-scale="1" type="button">100%</button>
+              <button class="seg-btn" data-scale="1.25" type="button">125%</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Qualidade de Texturas</div>
+              <div class="setting-desc">Detalhe de terreno, prédios e personagens</div>
+            </div>
+            <div class="seg-group" id="set-tex-group">
+              <button class="seg-btn active" data-tex="0" type="button">Alta</button>
+              <button class="seg-btn" data-tex="1" type="button">Média</button>
+              <button class="seg-btn" data-tex="2" type="button">Baixa</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Antialiasing (MSAA)</div>
+              <div class="setting-desc">Suaviza bordas 3D (aplica ao recarregar)</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-antialias" type="checkbox" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tab 2: In-Game Graphics Options -->
+        <div class="settings-pane hidden" data-settings-pane="graphics">
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Sombras no Chão</div>
+              <div class="setting-desc">Desligue para ganhar FPS extra no celular</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-ground-mark" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Efeitos Visuais</div>
+              <div class="setting-desc">Brilhos de habilidades, auras e partículas</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-effects" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Aparências (Apparels)</div>
+              <div class="setting-desc">Mostrar visuais especiais de equipamentos</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-apparel" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Montarias</div>
+              <div class="setting-desc">Exibir montarias de outros jogadores</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-mounts" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Nomes de Inimigos e Barras de HP</div>
+              <div class="setting-desc">Exibir nomes, barras de vida e porcentagens</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-bars" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tab 3: Interface, Mobile HUD & Audio -->
+        <div class="settings-pane hidden" data-settings-pane="hud">
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Tamanho da UI Mobile</div>
+              <div class="setting-desc">Ajusta o tamanho das janelas do jogo (aplica ao recarregar)</div>
+            </div>
+            <div class="seg-group" id="set-mob-ui-group">
+              <button class="seg-btn" data-mobui="large" type="button">Grande</button>
+              <button class="seg-btn active" data-mobui="comfort" type="button">Confortável</button>
+              <button class="seg-btn" data-mobui="compact" type="button">Compacto</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Opacidade dos Controles Touch</div>
+              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span></div>
+            </div>
+            <input id="set-hud-opacity" class="setting-slider" type="range" min="40" max="100" step="5" value="90" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Mostrar Chat no Mobile</div>
+              <div class="setting-desc">Exibe o chat centralizado fora do analógico</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-mobile-chat" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Volume da Música</div>
+              <div class="setting-desc"><span id="set-music-val">6</span> / 10</div>
+            </div>
+            <input id="set-music-vol" class="setting-slider" type="range" min="0" max="10" step="1" value="6" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Volume dos Efeitos</div>
+              <div class="setting-desc"><span id="set-sfx-val">6</span> / 10</div>
+            </div>
+            <input id="set-sfx-vol" class="setting-slider" type="range" min="0" max="10" step="1" value="6" />
+          </div>
+        </div>
+      </div>
+
+      <div id="settings-reload-banner" class="settings-reload-banner hidden">
+        <span>Algumas alterações (MSAA / Tamanho da UI) aplicam ao recarregar.</span>
+        <button id="btn-settings-reload" class="btn btn-primary btn-xs" type="button">Recarregar agora</button>
+      </div>
+
+      <div class="settings-footer">
+        <button id="btn-settings-reset" class="btn btn-ghost btn-sm" type="button">Restaurar Padrões</button>
+        <button id="btn-settings-done" class="btn btn-primary btn-sm" type="button">Concluir</button>
+      </div>
+    </div>
   </div>
 
   <!-- Portrait Orientation Lock Overlay (Mobile Landscape-Only Enforcement) -->
@@ -75,9 +268,9 @@
     </div>
   </div>
 
-  <!-- APK-Style Mobile Touch HUD (Landscape Fullscreen) -->
+  <!-- Native-Adapted Mobile Touch HUD (Zero Overlap with C++ HUD!) -->
   <div id="touch-overlay" class="hidden" aria-label="HUD Mobile">
-    <!-- Bottom-Left: 360° Virtual Analog Joystick -->
+    <!-- Bottom-Left: 360° Virtual Analog Joystick (Real chat moved cleanly to bottom-center!) -->
     <div id="mobile-joystick" class="joy-zone" aria-label="Direcional analógico">
       <div class="joy-base">
         <div class="joy-ring"></div>
@@ -85,14 +278,15 @@
       </div>
     </div>
 
-    <!-- Bottom-Left Mini Camera & Utility Pill -->
+    <!-- Left-Edge Compact Utility Stack (Zoom +/-, Chat Toggle, Native Keyboard) -->
     <div class="mob-left-utils">
       <button id="btn-cam-zoom-in" class="mob-mini-btn" type="button" title="Aproximar câmera">＋</button>
       <button id="btn-cam-zoom-out" class="mob-mini-btn" type="button" title="Afastar câmera">－</button>
-      <button id="btn-mobile-kbd" class="mob-mini-btn mob-mini-wide" type="button" title="Chat / Teclado">💬</button>
+      <button id="btn-mobile-chat-toggle" class="mob-mini-btn active" type="button" title="Mostrar/ocultar Chat">💬</button>
+      <button id="btn-mobile-kbd" class="mob-mini-btn" type="button" title="Abrir Teclado">⌨️</button>
     </div>
 
-    <!-- Top-Left/Center-Right Compact Menu Bar (APK MobileHud style: Bag/Stats/Skills/Quest/Map/Esc) -->
+    <!-- Top-Center Sleek Single-Row Native Menu Bar (Bag/Stats/Skills/Quest/Map/Esc) -->
     <div class="mob-menu-strip" role="toolbar" aria-label="Menus do personagem">
       <button class="mob-menu-btn" data-hotkey="Alt+E" type="button" title="Bolsa (Alt+E)">
         <span class="mob-menu-ico">🎒</span><span>Bolsa</span>
@@ -109,19 +303,23 @@
       <button class="mob-menu-btn" data-hotkey="Tab" type="button" title="Mapa (Tab)">
         <span class="mob-menu-ico">🗺</span><span>Mapa</span>
       </button>
-      <button class="mob-menu-btn mob-menu-esc" data-hotkey="Escape" type="button" title="Fechar (ESC)">
+      <button class="mob-menu-btn mob-menu-esc" data-hotkey="Escape" type="button" title="Fechar janela (ESC)">
         <span class="mob-menu-ico">✖</span><span>Esc</span>
       </button>
     </div>
 
-    <!-- Bottom-Right: Primary Attack/Interact Button + Curved Skill Arc (F1..F6) -->
+    <!-- Bottom-Right: Primary Attack/Interact Button + Live Curved Skill Wheel (F1-F6 / F7-F12) -->
     <div id="mobile-action-pad" class="mob-action-pad" aria-label="Ações e Habilidades">
-      <button class="mob-skill-btn mob-s1" data-hotkey="F1" type="button">F1</button>
-      <button class="mob-skill-btn mob-s2" data-hotkey="F2" type="button">F2</button>
-      <button class="mob-skill-btn mob-s3" data-hotkey="F3" type="button">F3</button>
-      <button class="mob-skill-btn mob-s4" data-hotkey="F4" type="button">F4</button>
-      <button class="mob-skill-btn mob-s5" data-hotkey="F5" type="button">F5</button>
-      <button class="mob-skill-btn mob-s6" data-hotkey="F6" type="button">F6</button>
+      <div class="mob-skill-controls">
+        <button id="btn-skill-page" class="mob-pill-mini" type="button" title="Alternar barra F1–F6 / F7–F12">1–6</button>
+        <button id="btn-fastbar-edit" class="mob-pill-mini" type="button" title="Editar atalhos F1–F12">✏️</button>
+      </div>
+      <button class="mob-skill-btn mob-s1" data-slot-pos="0" type="button"><span class="sk-key">F1</span><span class="sk-lbl"></span></button>
+      <button class="mob-skill-btn mob-s2" data-slot-pos="1" type="button"><span class="sk-key">F2</span><span class="sk-lbl"></span></button>
+      <button class="mob-skill-btn mob-s3" data-slot-pos="2" type="button"><span class="sk-key">F3</span><span class="sk-lbl"></span></button>
+      <button class="mob-skill-btn mob-s4" data-slot-pos="3" type="button"><span class="sk-key">F4</span><span class="sk-lbl"></span></button>
+      <button class="mob-skill-btn mob-s5" data-slot-pos="4" type="button"><span class="sk-key">F5</span><span class="sk-lbl"></span></button>
+      <button class="mob-skill-btn mob-s6" data-slot-pos="5" type="button"><span class="sk-key">F6</span><span class="sk-lbl"></span></button>
       <button id="btn-mobile-attack" class="mob-attack-btn" type="button" title="Atacar / Interagir">
         <span class="mob-attack-ico">⚔</span>
         <span class="mob-attack-lbl">Ação</span>
@@ -222,6 +420,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261210h"></script>
+  <script type="module" src="./runner.js?v=20261210i"></script>
 </body>
 </html>
