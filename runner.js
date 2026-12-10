@@ -587,13 +587,29 @@ async function prefetchBootAssets(assetBase) {
   setProgress('Carregando manifesto de assets...', 4, '0 / 0 arquivos', '0.00 MB');
   appendLog(`Consultando ${state.config.gatewayUrl}/api/assets/boot-manifest`);
 
-  const manifestRes = await fetch(`${state.config.gatewayUrl}/api/assets/boot-manifest`, {
-    cache: 'no-store',
-  });
+  const [manifestRes, indexRes] = await Promise.all([
+    fetch(`${state.config.gatewayUrl}/api/assets/boot-manifest`, { cache: 'no-store' }),
+    fetch(`${state.config.gatewayUrl}/api/assets/index`, { cache: 'default' }).catch(() => null),
+  ]);
   if (!manifestRes.ok) {
     throw new Error(`Falha ao buscar boot-manifest (HTTP ${manifestRes.status})`);
   }
   const manifest = await manifestRes.json();
+  if (indexRes && indexRes.ok) {
+    try {
+      const idxData = await indexRes.json();
+      if (Array.isArray(idxData.files) && idxData.files.length > 0) {
+        const idxMap = Object.create(null);
+        for (const p of idxData.files) {
+          if (typeof p === 'string') idxMap[p.toLowerCase()] = p;
+        }
+        window.__TOP_ASSET_INDEX__ = idxMap;
+        appendLog(`Índice de assets carregado: ${idxData.files.length} arquivos.`);
+      }
+    } catch {
+      // Optional asset index
+    }
+  }
   const files = Array.isArray(manifest.files) ? manifest.files : [];
   const totalFiles = files.length;
   const totalBytes = Number(manifest.totalBytes || 0);
@@ -660,7 +676,7 @@ async function prefetchBootAssets(assetBase) {
         const buf = await res.arrayBuffer();
         const bytes = new Uint8Array(buf);
         downloaded.set(relPath, bytes);
-        if (cacheReady && bytes.byteLength <= 1024 * 1024) {
+        if (cacheReady && bytes.byteLength <= 40 * 1024 * 1024) {
           cache.put(cacheKey, bytes, size || bytes.byteLength);
         }
         completedFiles++;
@@ -1600,6 +1616,7 @@ async function launchWasmClient(downloadedFiles) {
         if (FS) {
           setProgress('Montando sistema de arquivos...', 92);
           hydrateMemfs(FS, downloadedFiles, resInfo);
+          setProgress('Iniciando motor 3D...', 96);
         }
       },
     ],
