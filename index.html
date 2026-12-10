@@ -1,29 +1,199 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
-    <meta name="theme-color" content="#07101D" />
-    <meta
-      name="description"
-      content="Arquipélago DX9 — Portal Web e Cliente 3D Cross-Play no navegador para Android, iOS e PC."
-    />
-    <title>Arquipélago DX9 — Portal Web</title>
-    <link rel="icon" type="image/svg+xml" href="icon.svg" />
-    <link rel="apple-touch-icon" href="icon.svg" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <script type="module" crossorigin src="/arquipelago-dx9-web/assets/index-BS_t07o_.js"></script>
-    <link rel="modulepreload" crossorigin href="/arquipelago-dx9-web/assets/three-Bj7Qhudm.js">
-    <link rel="stylesheet" crossorigin href="/arquipelago-dx9-web/assets/index-B_nLut2H.css">
-  </head>
-  <body>
-    <div id="app"></div>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#060e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Main WebGL2 Game Canvas -->
+  <div id="viewport">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+  </div>
+
+  <!-- Hidden native input for mobile soft-keyboard typing -->
+  <input
+    id="mobile-kbd-input"
+    type="text"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    enterkeyhint="send"
+    aria-label="Teclado do jogo"
+  />
+
+  <!-- Top-right subtle HUD controls -->
+  <div id="hud-corner" class="hidden">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente">
+      <span><strong id="hud-fps">--</strong> FPS</span>
+      <span><strong id="hud-ping">--</strong> ms</span>
+      <span id="hud-vfs" title="Assets carregados sob demanda">
+        <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
+        <strong id="hud-fetch-count">0</strong>
+      </span>
+    </div>
+    <button id="btn-toggle-stats" class="hud-icon-btn active" type="button" title="Mostrar/ocultar FPS e Ping" aria-label="FPS e Ping">
+      📊
+    </button>
+    <button id="btn-toggle-audio" class="hud-icon-btn active" type="button" title="Ativar/silenciar áudio" aria-label="Áudio">
+      🔊
+    </button>
+    <button id="btn-toggle-touch" class="hud-icon-btn" type="button" title="Controles Touch (Mobile)" aria-label="Controles Touch">
+      🎮
+    </button>
+    <button id="btn-toggle-fullscreen" class="hud-icon-btn" type="button" title="Tela cheia" aria-label="Tela cheia">
+      ⛶
+    </button>
+  </div>
+
+  <!-- Optional Mobile Touch Overlay -->
+  <div id="touch-overlay" class="hidden" aria-label="Controles touch">
+    <!-- Pointer Mode Switcher -->
+    <div class="touch-cluster touch-mode-cluster" role="group" aria-label="Modo de toque">
+      <button class="touch-mode-btn active" data-touch-mode="left" type="button" title="Toque = Clique Esquerdo">
+        Esq
+      </button>
+      <button class="touch-mode-btn" data-touch-mode="right" type="button" title="Toque = Clique Direito">
+        Dir
+      </button>
+      <button class="touch-mode-btn" data-touch-mode="camera" type="button" title="Arrastar = Girar Câmera">
+        Câm
+      </button>
+    </div>
+
+    <!-- Quick Hotkeys Bar -->
+    <div class="touch-cluster touch-hotkey-bar" role="toolbar" aria-label="Atalhos rápidos">
+      <button class="touch-key" data-hotkey="F1" type="button">F1</button>
+      <button class="touch-key" data-hotkey="F2" type="button">F2</button>
+      <button class="touch-key" data-hotkey="F3" type="button">F3</button>
+      <button class="touch-key" data-hotkey="F4" type="button">F4</button>
+      <button class="touch-key" data-hotkey="F5" type="button">F5</button>
+      <button class="touch-key" data-hotkey="F6" type="button">F6</button>
+      <button class="touch-key touch-key-accent" data-hotkey="Alt+E" type="button" title="Bolsa (Alt+E)">
+        Bolsa
+      </button>
+      <button class="touch-key touch-key-accent" data-hotkey="Alt+A" type="button" title="Atributos (Alt+A)">
+        Status
+      </button>
+      <button class="touch-key touch-key-accent" data-hotkey="Tab" type="button" title="Minimapa (Tab)">
+        Mapa
+      </button>
+      <button class="touch-key" data-hotkey="Escape" type="button" title="ESC">
+        Esc
+      </button>
+    </div>
+
+    <!-- Floating Keyboard Button -->
+    <div class="touch-cluster touch-action-cluster">
+      <button id="btn-mobile-kbd" class="touch-fab" type="button" title="Abrir teclado do celular">
+        ⌨ Teclado
+      </button>
+    </div>
+  </div>
+
+  <!-- Boot / Auth / Asset Download Overlay -->
+  <div id="boot-overlay">
+    <main class="boot-card">
+      <header class="boot-header">
+        <div class="boot-crest" aria-hidden="true">⚓</div>
+        <h1 id="server-title" class="boot-title">Arquipélago DX9</h1>
+        <p class="boot-subtitle">Tales of Pirates — Cliente Nativo WebAssembly &amp; WebGL 2</p>
+      </header>
+
+      <!-- Live Gateway Health -->
+      <div class="status-row">
+        <div class="status-left">
+          <span id="server-status-dot" class="status-dot"></span>
+          <span id="server-status-text">Verificando gateway...</span>
+        </div>
+        <span id="server-ping-badge">-- ms</span>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="boot-error" class="boot-error hidden" role="alert"></div>
+
+      <!-- Step 1: Authentication -->
+      <section id="auth-section" class="auth-section">
+        <!-- Restored Session Card -->
+        <div id="session-card" class="session-card hidden">
+          <div class="session-info">
+            <div id="session-name" class="session-name">Navegador</div>
+            <div id="session-meta" class="session-meta">Sessão ativa</div>
+          </div>
+          <button id="btn-logout" class="btn btn-ghost btn-small" type="button">Sair</button>
+        </div>
+
+        <button id="btn-play-session" class="btn btn-primary hidden" type="button">
+          ▶ Entrar no Arquipélago
+        </button>
+
+        <!-- OAuth Buttons -->
+        <div id="oauth-buttons">
+          <div id="google-btn-host" class="google-btn-host"></div>
+          <button id="btn-google-fallback" class="btn btn-ghost hidden" type="button">
+            Entrar com Google
+          </button>
+          <button id="btn-discord" class="btn btn-discord" type="button" style="margin-top: 10px;">
+            Entrar com Discord
+          </button>
+        </div>
+
+        <!-- Localhost / Dev Mode Skip -->
+        <div id="dev-box" class="dev-box hidden">
+          <div class="dev-box-label">Modo Local / Dev</div>
+          <div class="dev-inputs">
+            <input id="dev-user" class="text-input" type="text" placeholder="Usuário (opcional)" />
+            <input id="dev-pass" class="text-input" type="password" placeholder="Senha (opcional)" />
+          </div>
+          <button id="btn-dev-skip" class="btn btn-ghost" type="button">
+            ⚡ Pular Login e Iniciar Cliente
+          </button>
+        </div>
+      </section>
+
+      <!-- Step 2: Asset Prefetch & Engine Boot Progress -->
+      <section id="loading-section" class="loading-section hidden">
+        <div class="progress-header">
+          <span id="load-stage">Preparando...</span>
+          <span id="load-percent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="load-bar" class="progress-fill"></div>
+        </div>
+        <div class="progress-detail">
+          <span id="load-files">0 / 0 arquivos</span>
+          <span id="load-bytes">0.0 MB</span>
+        </div>
+        <button id="btn-retry" class="btn btn-primary hidden" type="button">
+          ↻ Tentar Novamente
+        </button>
+      </section>
+
+      <!-- Collapsible Diagnostic Console -->
+      <div class="boot-log-wrap">
+        <button id="btn-toggle-log" class="boot-log-toggle" type="button">
+          Mostrar logs ▾
+        </button>
+        <pre id="boot-log" class="hidden"></pre>
+      </div>
+
+      <footer class="boot-footer">
+        <span id="gateway-label">Gateway: --</span>
+        <span id="resolution-label">WebGL 2</span>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="./runner.js"></script>
+</body>
 </html>
