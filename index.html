@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="./style.css?v=20261210n" />
+  <link rel="stylesheet" href="./style.css?v=20261210o" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -42,7 +42,7 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v14)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v15)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -50,7 +50,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v14</span>
+      <span style="opacity:.55;font-size:.6rem">v15</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-open-settings" class="hud-icon-btn" type="button" title="Configurações (Gráficos, FPS, HUD, Controles)" aria-label="Configurações">
@@ -443,8 +443,9 @@
       </div>
       <div id="hud-ed-scale-wrap" class="hud-ed-scale-wrap hidden">
         <label for="hud-ed-scale">Tamanho</label>
-        <input id="hud-ed-scale" type="range" min="70" max="145" step="5" value="100" />
+        <input id="hud-ed-scale" type="range" min="50" max="220" step="5" value="100" />
         <span id="hud-ed-scale-val">100%</span>
+        <button id="btn-hud-ed-flip" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Alternar entre Horizontal e Vertical">↻ Vertical</button>
       </div>
       <div class="hud-ed-actions">
         <button id="btn-hud-ed-reset" class="btn btn-ghost btn-xs" type="button" style="width:auto">Restaurar</button>
@@ -553,6 +554,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261210n"></script>
+  <script type="module" src="./runner.js?v=20261210o"></script>
 </body>
 </html>

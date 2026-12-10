@@ -1728,6 +1728,29 @@ body.is-mobile .hud-stats {
   background: rgba(8, 18, 34, 0.85);
 }
 
+/* Horizontal <-> Vertical Flip Support for Orientable HUD Bars (PC & Mobile) */
+.mob-top-cluster.hud-vertical {
+  flex-direction: column;
+}
+
+.hud-stats.hud-vertical {
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: 10px;
+  padding: 5px 8px;
+  gap: 3px;
+}
+
+.hud-pc-actions.hud-vertical {
+  flex-direction: column;
+}
+
+.mob-extra-tray.hud-vertical {
+  flex-direction: column;
+  border-radius: 22px;
+  padding: 8px 5px;
+}
+
 /* Platform-Scoped Settings Rows */
 body:not(.is-mobile) .mobile-only-setting {
   display: none;

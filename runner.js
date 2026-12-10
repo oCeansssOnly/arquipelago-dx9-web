@@ -66,6 +66,7 @@ const dom = {
   resolutionLabel: document.getElementById('resolution-label'),
   hudCorner: document.getElementById('hud-corner'),
   hudStats: document.getElementById('hud-stats'),
+  hudPcActions: document.getElementById('hud-pc-actions'),
   hudFps: document.getElementById('hud-fps'),
   hudFrameMs: document.getElementById('hud-frame-ms'),
   hudPing: document.getElementById('hud-ping'),
@@ -101,6 +102,7 @@ const dom = {
   hudEdScaleWrap: document.getElementById('hud-ed-scale-wrap'),
   hudEdScale: document.getElementById('hud-ed-scale'),
   hudEdScaleVal: document.getElementById('hud-ed-scale-val'),
+  btnHudEdFlip: document.getElementById('btn-hud-ed-flip'),
   btnHudEdReset: document.getElementById('btn-hud-ed-reset'),
   btnHudEdCancel: document.getElementById('btn-hud-ed-cancel'),
   btnHudEdSave: document.getElementById('btn-hud-ed-save'),
@@ -1677,10 +1679,15 @@ function bindWasmExports(mod) {
       } catch {}
       return { canvasW: 1280, canvasH: 720, items: [] };
     },
-    setHudFormLayout: (formName, x, y, scale) => {
+    setHudFormLayout: (formName, x, y, scale, vertical = 0) => {
       try {
         if (mod && typeof mod.ccall === 'function') {
-          return mod.ccall('topcompat_set_hud_form_layout', 'number', ['string', 'number', 'number', 'number'], [String(formName || ''), Math.round(x), Math.round(y), Number(scale) || 1]);
+          return mod.ccall(
+            'topcompat_set_hud_form_layout',
+            'number',
+            ['string', 'number', 'number', 'number', 'number'],
+            [String(formName || ''), Math.round(x), Math.round(y), Number(scale) || 1, vertical ? 1 : 0],
+          );
         }
       } catch {}
       return 0;
@@ -3520,18 +3527,23 @@ function wireSettingsModal() {
 // ============================================================================
 const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v1';
 
-const MOBILE_EDITABLE_DEFS = [
-  { id: 'joystick', label: 'Analógico',      shortLabel: 'Analógico', getEl: () => dom.mobileJoystick },
-  { id: 'attack',   label: 'Botão Ação',     shortLabel: 'Ação',      getEl: () => dom.btnMobileAttack },
-  { id: 'slot0',    label: 'Habilidade 1',   shortLabel: 'H1',        getEl: () => document.querySelector('[data-fast-slot="0"]') },
-  { id: 'slot1',    label: 'Habilidade 2',   shortLabel: 'H2',        getEl: () => document.querySelector('[data-fast-slot="1"]') },
-  { id: 'slot2',    label: 'Habilidade 3',   shortLabel: 'H3',        getEl: () => document.querySelector('[data-fast-slot="2"]') },
-  { id: 'slot3',    label: 'Habilidade 4',   shortLabel: 'H4',        getEl: () => document.querySelector('[data-fast-slot="3"]') },
-  { id: 'slot4',    label: 'Poção HP',       shortLabel: 'HP',        getEl: () => document.querySelector('[data-fast-slot="4"]') },
-  { id: 'slot5',    label: 'Poção SP',       shortLabel: 'SP',        getEl: () => document.querySelector('[data-fast-slot="5"]') },
-  { id: 'buffs',    label: 'Botão Buffs',    shortLabel: 'Buffs',     getEl: () => dom.btnMobExtraFan },
-  { id: 'dock',     label: 'Barra de Menus', shortLabel: 'Menus',     getEl: () => dom.mobTopCluster },
-  { id: 'minchat',  label: 'Chat Rápido',    shortLabel: 'Chat',      getEl: () => dom.minimalChatFeed },
+const DOM_EDITABLE_DEFS = [
+  // Shared (PC & Mobile)
+  { id: 'stats',    label: 'Estatísticas (FPS/Ping)', shortLabel: 'FPS/Ping',  scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
+  // PC-only DOM bar
+  { id: 'pcbar',    label: 'Botões do Topo',          shortLabel: 'Ações PC',  scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
+  // Mobile-only DOM controls
+  { id: 'joystick', label: 'Analógico',               shortLabel: 'Analógico', scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
+  { id: 'attack',   label: 'Botão Ação',              shortLabel: 'Ação',      scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
+  { id: 'slot0',    label: 'Habilidade 1',            shortLabel: 'H1',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="0"]') },
+  { id: 'slot1',    label: 'Habilidade 2',            shortLabel: 'H2',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="1"]') },
+  { id: 'slot2',    label: 'Habilidade 3',            shortLabel: 'H3',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="2"]') },
+  { id: 'slot3',    label: 'Habilidade 4',            shortLabel: 'H4',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="3"]') },
+  { id: 'slot4',    label: 'Poção HP',                shortLabel: 'HP',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="4"]') },
+  { id: 'slot5',    label: 'Poção SP',                shortLabel: 'SP',        scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="5"]') },
+  { id: 'buffs',    label: 'Botão Buffs',             shortLabel: 'Buffs',     scope: 'mobile', orientable: true,  getEl: () => dom.btnMobExtraFan, getFlipEl: () => dom.mobExtraTray },
+  { id: 'dock',     label: 'Barra de Menus',          shortLabel: 'Menus',     scope: 'mobile', orientable: true,  getEl: () => dom.mobTopCluster },
+  { id: 'minchat',  label: 'Chat Rápido',             shortLabel: 'Chat',      scope: 'mobile', orientable: false, getEl: () => dom.minimalChatFeed },
 ];
 
 function getCanvasInnerRect() {
@@ -3581,28 +3593,40 @@ function saveHudLayoutStore(layout) {
   } catch {}
 }
 
-function applyMobileDomEntry(el, entry) {
+function applyMobileDomEntry(el, entry, def = null) {
   if (!el) return;
+  const flipTarget = def?.getFlipEl ? def.getFlipEl() : el;
   if (!entry) {
+    el.style.position = '';
     el.style.left = '';
     el.style.top = '';
     el.style.right = '';
     el.style.bottom = '';
     el.style.transform = '';
     el.style.transformOrigin = '';
+    el.style.zIndex = '';
+    flipTarget?.classList.remove('hud-vertical');
     return;
   }
   const vw = Math.max(320, window.innerWidth || 880);
   const vh = Math.max(200, window.innerHeight || 390);
   const leftPx = Math.max(0, Math.min(vw - 24, (entry.leftPct / 100) * vw));
   const topPx = Math.max(0, Math.min(vh - 24, (entry.topPct / 100) * vh));
-  const sc = Math.max(0.7, Math.min(1.45, Number(entry.scale) || 1));
+  const sc = Math.max(0.5, Math.min(2.2, Number(entry.scale) || 1));
+  // Detach from centered flex parent (#hud-corner) when customized!
+  if (el.parentElement === dom.hudCorner) {
+    el.style.position = 'fixed';
+    el.style.zIndex = '31';
+  }
   el.style.left = `${leftPx.toFixed(1)}px`;
   el.style.top = `${topPx.toFixed(1)}px`;
   el.style.right = 'auto';
   el.style.bottom = 'auto';
   el.style.transformOrigin = 'top left';
   el.style.transform = sc === 1 ? 'none' : `scale(${sc.toFixed(2)})`;
+  if (def?.orientable && flipTarget) {
+    flipTarget.classList.toggle('hud-vertical', Boolean(entry.vertical));
+  }
 }
 
 function applySavedHudLayout(customStore = null) {
@@ -3615,16 +3639,17 @@ function applySavedHudLayout(customStore = null) {
       if (!entry || typeof entry !== 'object') continue;
       const x = Math.round(((entry.xPct || 0) / 100) * cw);
       const y = Math.round(((entry.yPct || 0) / 100) * ch);
-      const sc = Math.max(0.65, Math.min(1.5, Number(entry.scale) || 1));
-      state.wasmApi.setHudFormLayout(formId, x, y, sc);
+      const sc = Math.max(0.5, Math.min(2.2, Number(entry.scale) || 1));
+      state.wasmApi.setHudFormLayout(formId, x, y, sc, entry.vertical ? 1 : 0);
     }
   }
-  if (isMobileViewport() || state.touchEnabled) {
-    for (const def of MOBILE_EDITABLE_DEFS) {
-      const el = def.getEl();
-      if (!el) continue;
-      applyMobileDomEntry(el, layout.mobile?.[def.id] || null);
-    }
+  const isMob = isMobileViewport() || state.touchEnabled;
+  for (const def of DOM_EDITABLE_DEFS) {
+    if (def.scope === 'mobile' && !isMob) continue;
+    if (def.scope === 'pc' && isMob) continue;
+    const el = def.getEl();
+    if (!el) continue;
+    applyMobileDomEntry(el, layout.mobile?.[def.id] || null, def);
   }
 }
 
@@ -3641,6 +3666,7 @@ function selectHudEditItem(item) {
   if (!item) {
     if (dom.hudEdSelectedName) dom.hudEdSelectedName.textContent = 'Toque ou arraste um elemento';
     dom.hudEdScaleWrap?.classList.add('hidden');
+    dom.btnHudEdFlip?.classList.add('hidden');
     return;
   }
   if (dom.hudEdSelectedName) dom.hudEdSelectedName.textContent = item.label;
@@ -3648,6 +3674,10 @@ function selectHudEditItem(item) {
   const pct = Math.round((item.scale || 1) * 100);
   if (dom.hudEdScale) dom.hudEdScale.value = String(pct);
   if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${pct}%`;
+  if (dom.btnHudEdFlip) {
+    dom.btnHudEdFlip.classList.toggle('hidden', !item.orientable);
+    dom.btnHudEdFlip.textContent = item.vertical ? '↻ Horizontal' : '↻ Vertical';
+  }
 }
 
 function syncHudEditBoxStyle(item) {
@@ -3679,11 +3709,21 @@ function applyHudEditItemTransform(item) {
     const maxY = Math.max(0, ch - Math.round(item.origH * item.scale));
     item.x = Math.max(0, Math.min(maxX, Math.round(item.x)));
     item.y = Math.max(0, Math.min(maxY, Math.round(item.y)));
-    state.wasmApi?.setHudFormLayout?.(item.id, item.x, item.y, item.scale);
+    state.wasmApi?.setHudFormLayout?.(item.id, item.x, item.y, item.scale, item.vertical ? 1 : 0);
+    // Re-read origW/origH from C++ in case orientation flipped!
+    const info = state.wasmApi?.getHudRects?.();
+    const updated = info?.items?.find((f) => f.id === item.id);
+    if (updated) {
+      item.origW = updated.origW || item.origW;
+      item.origH = updated.origH || item.origH;
+      item.x = updated.x;
+      item.y = updated.y;
+    }
     hudEditDraft.native[item.id] = {
       xPct: Number(((item.x / cw) * 100).toFixed(3)),
       yPct: Number(((item.y / ch) * 100).toFixed(3)),
       scale: Number(item.scale.toFixed(2)),
+      vertical: Boolean(item.vertical),
     };
   } else {
     const vw = Math.max(320, window.innerWidth || 880);
@@ -3696,9 +3736,16 @@ function applyHudEditItemTransform(item) {
       leftPct: Number(((item.left / vw) * 100).toFixed(3)),
       topPct: Number(((item.top / vh) * 100).toFixed(3)),
       scale: Number(item.scale.toFixed(2)),
+      vertical: Boolean(item.vertical),
     };
     hudEditDraft.mobile[item.id] = entry;
-    applyMobileDomEntry(item.domEl, entry);
+    applyMobileDomEntry(item.domEl, entry, item.def);
+    // Refresh measured base dimensions after orientation flip
+    const r = item.domEl.getBoundingClientRect();
+    if (r.width > 4 && r.height > 4) {
+      item.origW = r.width / item.scale;
+      item.origH = r.height / item.scale;
+    }
   }
   syncHudEditBoxStyle(item);
 }
@@ -3722,33 +3769,41 @@ function buildHudEditorHandles() {
         origW: f.origW || f.w,
         origH: f.origH || f.h,
         scale: f.scale || 1,
+        orientable: Boolean(f.orientable),
+        vertical: Boolean(f.vertical),
         canvasW: info.canvasW || 1280,
         canvasH: info.canvasH || 720,
       });
     }
   }
 
-  if (state.touchEnabled) {
-    for (const def of MOBILE_EDITABLE_DEFS) {
-      const el = def.getEl();
-      if (!el || el.classList.contains('hidden')) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 8 || r.height < 8) continue;
-      const saved = hudEditDraft.mobile?.[def.id];
-      const sc = saved ? (Number(saved.scale) || 1) : 1;
-      hudEditItems.push({
-        kind: 'mobile',
-        id: def.id,
-        label: def.label,
-        shortLabel: def.shortLabel || def.label,
-        domEl: el,
-        left: r.left,
-        top: r.top,
-        origW: r.width / sc,
-        origH: r.height / sc,
-        scale: sc,
-      });
-    }
+  const isMob = isMobileViewport() || state.touchEnabled;
+  for (const def of DOM_EDITABLE_DEFS) {
+    if (def.scope === 'mobile' && !state.touchEnabled) continue;
+    if (def.scope === 'pc' && isMob) continue;
+    const el = def.getEl();
+    if (!el || el.classList.contains('hidden')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) continue;
+    const saved = hudEditDraft.mobile?.[def.id];
+    const sc = saved ? (Number(saved.scale) || 1) : 1;
+    const flipTarget = def.getFlipEl ? def.getFlipEl() : el;
+    const isVert = Boolean(saved?.vertical ?? flipTarget?.classList.contains('hud-vertical'));
+    hudEditItems.push({
+      kind: 'mobile',
+      id: def.id,
+      def,
+      label: def.label,
+      shortLabel: def.shortLabel || def.label,
+      domEl: el,
+      left: r.left,
+      top: r.top,
+      origW: r.width / sc,
+      origH: r.height / sc,
+      scale: sc,
+      orientable: Boolean(def.orientable),
+      vertical: isVert,
+    });
   }
 
   for (const item of hudEditItems) {
@@ -3775,7 +3830,7 @@ function buildHudEditorHandles() {
       ev.preventDefault();
       ev.stopPropagation();
       selectHudEditItem(item);
-      box.setPointerCapture?.(ev.pointerId);
+      try { box.setPointerCapture?.(ev.pointerId); } catch {}
       const startClientX = ev.clientX;
       const startClientY = ev.clientY;
       const cr = getCanvasInnerRect();
@@ -3810,13 +3865,13 @@ function buildHudEditorHandles() {
       ev.preventDefault();
       ev.stopPropagation();
       selectHudEditItem(item);
-      resizer.setPointerCapture?.(ev.pointerId);
+      try { resizer.setPointerCapture?.(ev.pointerId); } catch {}
       const startClientX = ev.clientX;
       const startScale = item.scale || 1;
       const onMove = (mev) => {
         mev.preventDefault();
         const dx = mev.clientX - startClientX;
-        const nextScale = Math.max(0.7, Math.min(1.45, Math.round((startScale + dx / 140) * 20) / 20));
+        const nextScale = Math.max(0.5, Math.min(2.2, Math.round((startScale + dx / 110) * 20) / 20));
         item.scale = nextScale;
         applyHudEditItemTransform(item);
         const pct = Math.round(nextScale * 100);
@@ -3854,6 +3909,9 @@ function exitHudEditMode(saveChanges) {
     saveHudLayoutStore(hudEditDraft);
   } else if (!saveChanges && hudEditSnapshot) {
     state.wasmApi?.resetHudFormLayouts?.();
+    for (const def of DOM_EDITABLE_DEFS) {
+      applyMobileDomEntry(def.getEl(), null, def);
+    }
     applySavedHudLayout(hudEditSnapshot);
   }
   hudEditItems = [];
@@ -3864,18 +3922,29 @@ function exitHudEditMode(saveChanges) {
 function wireHudEditorControls() {
   dom.hudEdScale?.addEventListener('input', () => {
     if (!hudEditSelected) return;
-    const sc = Math.max(0.7, Math.min(1.45, Number(dom.hudEdScale.value) / 100));
+    const sc = Math.max(0.5, Math.min(2.2, Number(dom.hudEdScale.value) / 100));
     hudEditSelected.scale = sc;
     if (dom.hudEdScaleVal) dom.hudEdScaleVal.textContent = `${Math.round(sc * 100)}%`;
     applyHudEditItemTransform(hudEditSelected);
+  });
+
+  dom.btnHudEdFlip?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!hudEditSelected || !hudEditSelected.orientable) return;
+    hudEditSelected.vertical = !hudEditSelected.vertical;
+    applyHudEditItemTransform(hudEditSelected);
+    if (dom.btnHudEdFlip) {
+      dom.btnHudEdFlip.textContent = hudEditSelected.vertical ? '↻ Horizontal' : '↻ Vertical';
+    }
   });
 
   dom.btnHudEdReset?.addEventListener('click', (ev) => {
     ev.preventDefault();
     hudEditDraft = { native: {}, mobile: {} };
     state.wasmApi?.resetHudFormLayouts?.();
-    for (const def of MOBILE_EDITABLE_DEFS) {
-      applyMobileDomEntry(def.getEl(), null);
+    for (const def of DOM_EDITABLE_DEFS) {
+      applyMobileDomEntry(def.getEl(), null, def);
     }
     buildHudEditorHandles();
   });
