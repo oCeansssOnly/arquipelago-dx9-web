@@ -1281,7 +1281,6 @@ function startBackgroundPrefetcher(FS, assetBase) {
 
 function buildSystemIni(resInfo) {
   const s = state.settings || loadPlayerSettings();
-  const fps60 = (s.fpsCap === 0 || s.fpsCap >= 60) ? 1 : 0;
   return [
     '[gameOption]',
     'cameraMode=1',
@@ -1294,7 +1293,7 @@ function buildSystemIni(resInfo) {
     `showbars=${s.showBars ? 1 : 0}`,
     `showpercentages=${s.showBars ? 1 : 0}`,
     'showinfo=1',
-    `framerate=${fps60}`,
+    'framerate=1',
     `showmounts=${s.showMounts ? 1 : 0}`,
     '[video]',
     `texture=${s.textureLod}`,
