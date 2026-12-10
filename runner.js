@@ -357,11 +357,14 @@ function httpToWsBase(httpBase) {
 // ============================================================================
 // Configuration Loader
 // ============================================================================
+const IS_PLAY_SUBROUTE = /\/play\/?$/i.test(window.location.pathname);
+const SITE_ROOT = IS_PLAY_SUBROUTE ? '../' : './';
+
 async function loadConfig() {
   const params = new URLSearchParams(window.location.search);
   let fileCfg = {};
   try {
-    const res = await fetch('./config.json', { cache: 'no-store' });
+    const res = await fetch(`${SITE_ROOT}config.json`, { cache: 'no-store' });
     if (res.ok) {
       fileCfg = await res.json();
     }
@@ -374,12 +377,17 @@ async function loadConfig() {
     queryGateway || fileCfg.gatewayUrl || fileCfg.apiBaseUrl || window.location.origin,
   );
 
+  let rawGameJsUrl = params.get('gameJs') || fileCfg.gameJsUrl || './Game.js';
+  if (IS_PLAY_SUBROUTE && rawGameJsUrl.startsWith('./')) {
+    rawGameJsUrl = `../${rawGameJsUrl.slice(2)}`;
+  }
+
   state.config = {
     gatewayUrl,
     googleClientId: params.get('googleClientId') || fileCfg.googleClientId || '',
     discordClientId: params.get('discordClientId') || fileCfg.discordClientId || '',
     serverName: fileCfg.serverName || 'Arquipélago DX9',
-    gameJsUrl: params.get('gameJs') || fileCfg.gameJsUrl || './Game.js',
+    gameJsUrl: rawGameJsUrl,
   };
 
   const host = window.location.hostname;
@@ -4650,7 +4658,7 @@ function wireUiControls() {
         return;
       } catch {}
     }
-    window.location.assign('./');
+    window.location.assign(SITE_ROOT);
   };
   document.getElementById('btn-hud-portal')?.addEventListener('click', returnToPortal);
   document.getElementById('btn-return-portal')?.addEventListener('click', returnToPortal);
@@ -4703,18 +4711,21 @@ async function main() {
   await Promise.all([checkGatewayHealth(), restoreAuthSession()]);
 
   const params = new URLSearchParams(window.location.search);
-  const fromPortal = params.get('portal') === '1';
+  const fromPortal = params.get('portal') === '1' || IS_PLAY_SUBROUTE;
   const devMode = params.get('dev') === '1';
 
-  // Portal-first architecture: login happens on the Portal (./), NEVER inside the game tab!
+  // Portal-first architecture: login happens on the Portal (/), NEVER inside /play!
   if (state.sessionToken && (fromPortal || params.get('autostart') === '1')) {
     dom.authSection?.classList.add('hidden');
     startBootSequence({ mode: 'oauth' });
     return;
   }
 
-  if (!devMode && !state.sessionToken && window.location.pathname.endsWith('play.html')) {
-    window.location.replace('./');
+  if (!devMode && !state.sessionToken && (IS_PLAY_SUBROUTE || window.location.pathname.endsWith('play.html'))) {
+    try {
+      sessionStorage.setItem('arquipelago_post_login_path', window.location.pathname + window.location.search);
+    } catch {}
+    window.location.replace(SITE_ROOT);
     return;
   }
 
