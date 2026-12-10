@@ -78,6 +78,8 @@ const dom = {
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
   mobileKbdBar: document.getElementById('mobile-kbd-bar'),
+  mobileKbdForm: document.getElementById('mobile-kbd-form'),
+  mobileChatHistory: document.getElementById('mobile-chat-history'),
   btnKbdSend: document.getElementById('btn-kbd-send'),
   btnKbdCancel: document.getElementById('btn-kbd-cancel'),
   minimalChatFeed: document.getElementById('minimal-chat-feed'),
@@ -85,13 +87,15 @@ const dom = {
   chatUnreadBadge: document.getElementById('chat-unread-badge'),
   btnCollapseChat: document.getElementById('btn-collapse-chat'),
   btnMobClosePopup: document.getElementById('btn-mob-close-popup'),
-  btnMobMenuDrawer: document.getElementById('btn-mob-menu-drawer'),
-  mobRpgDrawer: document.getElementById('mob-rpg-drawer'),
   btnMobSettings: document.getElementById('btn-mob-settings'),
-  btnDrawerFastbar: document.getElementById('btn-drawer-fastbar'),
-  btnDrawerAudio: document.getElementById('btn-drawer-audio'),
-  drawerAudioLbl: document.getElementById('drawer-audio-lbl'),
-  btnDrawerTouch: document.getElementById('btn-drawer-touch'),
+  btnMobExtraFan: document.getElementById('btn-mob-extra-fan'),
+  mobExtraTray: document.getElementById('mob-extra-tray'),
+  mobExtraCount: document.getElementById('mob-extra-count'),
+  mobileSlotPicker: document.getElementById('mobile-slot-picker'),
+  pickerTitle: document.getElementById('picker-title'),
+  pickerGrid: document.getElementById('picker-grid'),
+  btnClosePicker: document.getElementById('btn-close-picker'),
+  btnPickerClear: document.getElementById('btn-picker-clear'),
   btnRestoreTouchHud: document.getElementById('btn-restore-touch-hud'),
   portraitLockOverlay: document.getElementById('portrait-lock-overlay'),
   btnForceLandscape: document.getElementById('btn-force-landscape'),
@@ -110,6 +114,7 @@ const dom = {
   setApparel: document.getElementById('set-apparel'),
   setMounts: document.getElementById('set-mounts'),
   setBars: document.getElementById('set-bars'),
+  setTouchHud: document.getElementById('set-touch-hud'),
   setHudOpacity: document.getElementById('set-hud-opacity'),
   setHudOpacityVal: document.getElementById('set-hud-opacity-val'),
   setMusicVol: document.getElementById('set-music-vol'),
@@ -1638,10 +1643,12 @@ function bindWasmExports(mod) {
     setChatExpanded: fn('_topcompat_set_chat_expanded'),
     setPcWasdMode: fn('_topcompat_set_pc_wasd_mode'),
     isTextInputActive: fn('_topcompat_is_text_input_active'),
+    isChatInputActive: fn('_topcompat_is_chat_input_active'),
     blurTextInput: fn('_topcompat_blur_text_input'),
     focusChatInput: fn('_topcompat_focus_chat_input'),
     isEntityAt: fn('_topcompat_is_entity_at'),
     hasOpenPopup: fn('_topcompat_has_open_popup'),
+    getOpenWindowsMask: fn('_topcompat_get_open_windows_mask'),
     submitMobileText: (text, sendEnter = 1) => {
       try {
         if (mod && typeof mod.ccall === 'function') {
@@ -1652,6 +1659,15 @@ function bindWasmExports(mod) {
     },
     setMobileFastbarEdit: fn('_topcompat_set_mobile_fastbar_edit'),
     execFastSlot: fn('_topcompat_exec_fast_slot'),
+    assignFastSlot: fn('_topcompat_assign_fast_slot'),
+    getAssignableList: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_assignable_list', 'string', [], []));
+        }
+      } catch {}
+      return { skills: [], items: [] };
+    },
     getHotbarLabels: () => {
       try {
         if (mod && typeof mod.ccall === 'function') {
@@ -2082,11 +2098,43 @@ function installInputBridge() {
     return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
   }
 
-  function openMobileKeyboardBar(placeholder = 'Digite sua mensagem...') {
+  let kbdSubmitting = false;
+  let kbdIsChatMode = false;
+
+  function renderMobileChatHistory() {
+    if (!dom.mobileChatHistory) return;
+    if (!kbdIsChatMode) {
+      dom.mobileChatHistory.classList.add('hidden');
+      return;
+    }
+    dom.mobileChatHistory.classList.remove('hidden');
+    const recent = state.wasmApi?.getRecentChat?.() || [];
+    dom.mobileChatHistory.innerHTML = '';
+    if (recent.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'mobile-chat-empty';
+      empty.textContent = 'Nenhuma mensagem recente ainda.';
+      dom.mobileChatHistory.appendChild(empty);
+      return;
+    }
+    for (const m of recent.slice(-12)) {
+      const row = document.createElement('div');
+      row.className = `mobile-chat-row${m.kind === 'sys' ? ' sys' : ''}`;
+      row.textContent = m.text;
+      dom.mobileChatHistory.appendChild(row);
+    }
+    dom.mobileChatHistory.scrollTop = dom.mobileChatHistory.scrollHeight;
+  }
+
+  function openMobileKeyboardBar(placeholder = 'Digite sua mensagem...', isChat = true) {
     if (!dom.mobileKbdBar || !dom.mobileKbdInput) return;
+    kbdSubmitting = false;
+    kbdIsChatMode = Boolean(isChat);
     dom.mobileKbdInput.placeholder = placeholder;
     dom.mobileKbdInput.value = '';
+    renderMobileChatHistory();
     dom.mobileKbdBar.classList.remove('hidden');
+    refreshChatOverlay();
     dom.mobileKbdInput.focus({ preventScroll: true });
   }
 
@@ -2098,6 +2146,7 @@ function installInputBridge() {
         dom.mobileKbdInput.blur();
       }
     }
+    kbdIsChatMode = false;
     if (blurCpp) {
       state.wasmApi?.blurTextInput?.();
     }
@@ -2109,9 +2158,10 @@ function installInputBridge() {
       if (!state.running || !state.wasmApi) return;
       ev.preventDefault();
 
-      // Close RPG menu drawer if open when tapping game canvas
-      dom.mobRpgDrawer?.classList.add('hidden');
-      dom.btnMobMenuDrawer?.classList.remove('active');
+      // Fold Buffs tray if open when tapping game canvas
+      dom.mobExtraTray?.classList.add('hidden');
+      dom.btnMobExtraFan?.classList.remove('active');
+      dom.btnMobExtraFan?.setAttribute('aria-expanded', 'false');
 
       // IMPORTANT: Use ev.targetTouches (ONLY fingers touching #canvas, ignoring joystick thumb!)
       const ct = ev.targetTouches;
@@ -2208,9 +2258,11 @@ function installInputBridge() {
   function maybeOpenMobileKeyboardForUiTap() {
     if (!isTouchDevice() && !state.touchEnabled) return;
     window.setTimeout(() => {
-      const editing = Boolean(state.wasmApi?.isTextInputActive?.() === 1);
-      if (editing) {
-        openMobileKeyboardBar('Digite aqui...');
+      const editKind = state.wasmApi?.isChatInputActive?.() ?? (state.wasmApi?.isTextInputActive?.() === 1 ? 2 : 0);
+      if (editKind === 1) {
+        openMobileKeyboardBar('Digite no chat...', true);
+      } else if (editKind === 2) {
+        openMobileKeyboardBar('Digite aqui...', false);
       }
     }, 65);
   }
@@ -2374,10 +2426,14 @@ function installInputBridge() {
   const openFullChat = (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    setChatExpandedState(true);
-    state.wasmApi?.focusChatInput?.();
-    if (isTouchDevice() || state.touchEnabled) {
-      openMobileKeyboardBar('Digite no chat...');
+    const isMob = isTouchDevice() || state.touchEnabled;
+    if (isMob) {
+      // On Mobile: open the Top-Half Native Chat Composer (live history + input 100% ABOVE keyboard!)
+      state.wasmApi?.focusChatInput?.();
+      openMobileKeyboardBar('Digite no chat...', true);
+    } else {
+      setChatExpandedState(true);
+      state.wasmApi?.focusChatInput?.();
     }
   };
   dom.minimalChatFeed?.addEventListener('click', openFullChat);
@@ -2389,48 +2445,13 @@ function installInputBridge() {
     setChatExpandedState(false);
   });
 
-  // --- Top-Right Native RPG Menu Drawer & Mobile Shortcuts ---
-  dom.btnMobMenuDrawer?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    const isHidden = dom.mobRpgDrawer?.classList.toggle('hidden');
-    dom.btnMobMenuDrawer.classList.toggle('active', !isHidden);
-    dom.btnMobMenuDrawer.setAttribute('aria-expanded', String(!isHidden));
-  });
-
+  // --- Top-Right Direct 1-Tap Pirate-RPG Dock & Settings ---
   dom.btnMobSettings?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    dom.mobRpgDrawer?.classList.add('hidden');
-    dom.btnMobMenuDrawer?.classList.remove('active');
+    dom.mobExtraTray?.classList.add('hidden');
+    dom.btnMobExtraFan?.classList.remove('active');
     dom.btnOpenSettings?.click();
-  });
-
-  dom.btnDrawerFastbar?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    state.fastbarEditMode = !state.fastbarEditMode;
-    state.wasmApi?.setMobileFastbarEdit?.(state.fastbarEditMode ? 1 : 0);
-    dom.mobRpgDrawer?.classList.add('hidden');
-    dom.btnMobMenuDrawer?.classList.remove('active');
-  });
-
-  dom.btnDrawerAudio?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    dom.btnToggleAudio?.click();
-    if (dom.drawerAudioLbl) {
-      dom.drawerAudioLbl.textContent = state.audioMuted ? 'Som: Off' : 'Som: On';
-    }
-  });
-
-  dom.btnDrawerTouch?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    dom.mobRpgDrawer?.classList.add('hidden');
-    dom.btnMobMenuDrawer?.classList.remove('active');
-    setTouchOverlayVisible(false);
-    dom.btnRestoreTouchHud?.classList.remove('hidden');
   });
 
   dom.btnRestoreTouchHud?.addEventListener('click', (ev) => {
@@ -2438,107 +2459,250 @@ function installInputBridge() {
     ev.stopPropagation();
     dom.btnRestoreTouchHud.classList.add('hidden');
     setTouchOverlayVisible(true);
+    if (dom.setTouchHud) dom.setTouchHud.checked = true;
   });
 
-  // --- Swipeable 3-Set Combat Skill Cluster (Set 0: F1-F4, Set 1: F5-F8, Set 2: F9-F12) ---
-  const setSkillSet = (idx) => {
-    state.skillPage = ((idx % 3) + 3) % 3;
-    document.querySelectorAll('[data-skill-set]').forEach((b) => {
-      b.classList.toggle('active', Number(b.getAttribute('data-skill-set')) === state.skillPage);
-    });
-    refreshMobileSkillWheel();
-  };
+  // --- Buffs & Extras Fan Toggle (slots 6-11) ---
+  dom.btnMobExtraFan?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const isHidden = dom.mobExtraTray?.classList.toggle('hidden');
+    dom.btnMobExtraFan.classList.toggle('active', !isHidden);
+    dom.btnMobExtraFan.setAttribute('aria-expanded', String(!isHidden));
+  });
 
-  document.querySelectorAll('[data-skill-set]').forEach((btn) => {
-    btn.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      setSkillSet(Number(btn.getAttribute('data-skill-set')) || 0);
+  // --- Native 1-Tap Quick-Assign Slot Picker (Skills & Bag Items with Real PNG Icons!) ---
+  let pickerTargetSlot = -1;
+  let pickerActiveTab = 'skills';
+  let pickerDataCache = { skills: [], items: [] };
+
+  function renderPickerGrid() {
+    if (!dom.pickerGrid) return;
+    dom.pickerGrid.innerHTML = '';
+    const isSkills = pickerActiveTab === 'skills';
+    const rawList = isSkills ? (pickerDataCache.skills || []) : (pickerDataCache.items || []);
+    const list = isSkills
+      ? rawList
+      : [...rawList].sort((a, b) => Number(Boolean(b.consumable)) - Number(Boolean(a.consumable)));
+
+    if (list.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'picker-empty';
+      empty.textContent = isSkills
+        ? 'Nenhuma habilidade ativa aprendida ainda.'
+        : 'Sua bolsa está vazia no momento.';
+      dom.pickerGrid.appendChild(empty);
+      return;
+    }
+
+    for (const entry of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `picker-item${entry.consumable ? ' consumable' : ''}`;
+
+      const icoWrap = document.createElement('div');
+      icoWrap.className = 'picker-ico-wrap';
+      const iconUrl = requestGameIconUrl(entry.icon);
+      if (iconUrl) {
+        const img = document.createElement('img');
+        img.src = iconUrl;
+        img.alt = entry.name || '';
+        icoWrap.appendChild(img);
+      } else {
+        icoWrap.textContent = isSkills ? '⚔️' : '🧪';
+      }
+
+      if (isSkills && entry.lv > 0) {
+        const b = document.createElement('span');
+        b.className = 'picker-badge';
+        b.textContent = `Nv${entry.lv}`;
+        icoWrap.appendChild(b);
+      } else if (!isSkills && entry.qty > 1) {
+        const b = document.createElement('span');
+        b.className = 'picker-badge';
+        b.textContent = `×${entry.qty}`;
+        icoWrap.appendChild(b);
+      }
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'picker-name';
+      nameEl.textContent = entry.name || (isSkills ? 'Skill' : 'Item');
+
+      btn.appendChild(icoWrap);
+      btn.appendChild(nameEl);
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (pickerTargetSlot >= 0) {
+          state.wasmApi?.assignFastSlot?.(pickerTargetSlot, entry.scType, entry.id);
+          refreshMobileSkillWheel();
+        }
+        closeSlotPicker();
+      });
+      dom.pickerGrid.appendChild(btn);
+    }
+  }
+
+  function openSlotPicker(slotIdx, role) {
+    if (!dom.mobileSlotPicker) return;
+    pickerTargetSlot = slotIdx;
+    pickerDataCache = state.wasmApi?.getAssignableList?.() || { skills: [], items: [] };
+    pickerActiveTab = role === 'potion' ? 'items' : 'skills';
+
+    const roleTitle =
+      role === 'potion'
+        ? (slotIdx === 4 ? 'Equipar Poção Rápida (HP)' : 'Equipar Poção Rápida (SP)')
+        : role === 'buff'
+          ? `Equipar Buff / Extra #${slotIdx - 5}`
+          : `Equipar Habilidade #${slotIdx + 1}`;
+    if (dom.pickerTitle) dom.pickerTitle.textContent = roleTitle;
+
+    const labels = state.wasmApi?.getHotbarLabels?.();
+    const currentlyFilled = Boolean(Array.isArray(labels) && labels[slotIdx]?.filled);
+    dom.btnPickerClear?.classList.toggle('hidden', !currentlyFilled);
+
+    document.querySelectorAll('[data-picker-tab]').forEach((t) => {
+      t.classList.toggle('active', t.getAttribute('data-picker-tab') === pickerActiveTab);
+    });
+    renderPickerGrid();
+    dom.mobileSlotPicker.classList.remove('hidden');
+  }
+
+  function closeSlotPicker() {
+    dom.mobileSlotPicker?.classList.add('hidden');
+    pickerTargetSlot = -1;
+  }
+
+  dom.btnClosePicker?.addEventListener('click', closeSlotPicker);
+  dom.mobileSlotPicker?.addEventListener('click', (ev) => {
+    if (ev.target === dom.mobileSlotPicker) closeSlotPicker();
+  });
+  dom.btnPickerClear?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (pickerTargetSlot >= 0) {
+      state.wasmApi?.assignFastSlot?.(pickerTargetSlot, 0, 0);
+      refreshMobileSkillWheel();
+    }
+    closeSlotPicker();
+  });
+  document.querySelectorAll('[data-picker-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      pickerActiveTab = tab.getAttribute('data-picker-tab') || 'skills';
+      document.querySelectorAll('[data-picker-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+      renderPickerGrid();
     });
   });
 
-  // Swipe left/right across any skill button to cycle Sets 1-4 / 5-8 / 9-12 + Long-press to toggle drag bar!
-  document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
-    let swipeStartX = 0;
-    let swiped = false;
+  // --- Wire All 12 Native Mobile Sockets (0-3 Combat Arc, 4-5 Quick Potions, 6-11 Buffs Fan) ---
+  // Tap filled = cast/drink immediately; Tap empty OR Long-press filled = 1-tap Quick-Assign Picker!
+  document.querySelectorAll('[data-fast-slot]').forEach((btn) => {
     let longPressTimer = null;
     let longPressed = false;
+    const slotIdx = Number(btn.getAttribute('data-fast-slot')) || 0;
+    const role = btn.getAttribute('data-slot-role') || 'skill';
 
     btn.addEventListener(
       'touchstart',
       (ev) => {
         ev.stopPropagation();
-        swiped = false;
         longPressed = false;
-        swipeStartX = ev.changedTouches[0]?.clientX || 0;
         longPressTimer = window.setTimeout(() => {
           longPressed = true;
-          state.fastbarEditMode = !state.fastbarEditMode;
-          state.wasmApi?.setMobileFastbarEdit?.(state.fastbarEditMode ? 1 : 0);
-        }, 460);
+          openSlotPicker(slotIdx, role);
+        }, 420);
       },
       { passive: true },
     );
 
-    btn.addEventListener(
-      'touchmove',
-      (ev) => {
-        ev.stopPropagation();
-        const curX = ev.changedTouches[0]?.clientX || 0;
-        const dx = curX - swipeStartX;
-        if (Math.abs(dx) >= 34 && !swiped) {
-          swiped = true;
-          if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
-          setSkillSet(state.skillPage + (dx < 0 ? 1 : -1));
-        }
-      },
-      { passive: true },
-    );
-
-    btn.addEventListener(
-      'touchend',
-      (ev) => {
-        ev.stopPropagation();
-        if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
-      },
-      { passive: true },
-    );
+    const cancelLongPress = (ev) => {
+      ev.stopPropagation();
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+    btn.addEventListener('touchend', cancelLongPress, { passive: true });
+    btn.addEventListener('touchcancel', cancelLongPress, { passive: true });
+    btn.addEventListener('touchmove', cancelLongPress, { passive: true });
 
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      if (!state.running || swiped || longPressed) return;
-      const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
-      const slot = state.skillPage * 4 + pos;
-      state.wasmApi?.execFastSlot?.(slot);
+      if (!state.running || longPressed) return;
+      const isFilled = btn.classList.contains('filled');
+      if (!isFilled) {
+        openSlotPicker(slotIdx, role);
+        return;
+      }
+      state.wasmApi?.execFastSlot?.(slotIdx);
+      if (role === 'buff') {
+        dom.mobExtraTray?.classList.add('hidden');
+        dom.btnMobExtraFan?.classList.remove('active');
+        dom.btnMobExtraFan?.setAttribute('aria-expanded', 'false');
+      }
     });
   });
 
-  // --- Top-Docked Visible Mobile Input Bar Submit / Cancel / Blur ---
+  // --- Top-Half Native Mobile Chat Composer Submit / Cancel / Blur ---
+  // Uses <form submit> (catches Android Gboard/Samsung IME Send key!) + touchstart/mousedown preventDefault
+  // + synchronous C++ pEdit->evtEnter() dispatch so messages ALWAYS send reliably!
   const submitMobileKbd = () => {
-    const val = dom.mobileKbdInput?.value || '';
+    if (kbdSubmitting) return;
+    kbdSubmitting = true;
+    const val = (dom.mobileKbdInput?.value || '').trim();
+    const wasChat = kbdIsChatMode;
     if (val.length > 0) {
       state.wasmApi?.submitMobileText?.(val, 1);
     }
-    closeMobileKeyboardBar(true);
+    if (wasChat) {
+      if (dom.mobileKbdInput) dom.mobileKbdInput.value = '';
+      renderMobileChatHistory();
+      window.setTimeout(() => {
+        refreshChatOverlay();
+        closeMobileKeyboardBar(true);
+        if (state.settings?.chatMode !== 'default') {
+          setChatExpandedState(false);
+        }
+        kbdSubmitting = false;
+      }, 110);
+    } else {
+      closeMobileKeyboardBar(true);
+      kbdSubmitting = false;
+    }
   };
 
+  dom.mobileKbdForm?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    submitMobileKbd();
+  });
+
+  const handleSendTap = (ev) => {
+    ev.preventDefault(); // CRITICAL: stops input blur from hiding bar before click!
+    ev.stopPropagation();
+    submitMobileKbd();
+  };
+  dom.btnKbdSend?.addEventListener('touchstart', handleSendTap, { passive: false });
   dom.btnKbdSend?.addEventListener('mousedown', (ev) => {
-    ev.preventDefault(); // keep input alive until click fires
+    ev.preventDefault();
   });
   dom.btnKbdSend?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     submitMobileKbd();
   });
-  dom.btnKbdCancel?.addEventListener('mousedown', (ev) => {
-    ev.preventDefault();
-  });
-  dom.btnKbdCancel?.addEventListener('click', (ev) => {
+
+  const handleCancelTap = (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     closeMobileKeyboardBar(true);
+  };
+  dom.btnKbdCancel?.addEventListener('touchstart', handleCancelTap, { passive: false });
+  dom.btnKbdCancel?.addEventListener('mousedown', (ev) => {
+    ev.preventDefault();
   });
+  dom.btnKbdCancel?.addEventListener('click', handleCancelTap);
 
   dom.mobileKbdInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') {
@@ -2554,23 +2718,33 @@ function installInputBridge() {
   // so subsequent taps on the game screen NEVER re-open the keyboard!
   dom.mobileKbdInput.addEventListener('blur', () => {
     window.setTimeout(() => {
+      if (kbdSubmitting) return;
       if (document.activeElement !== dom.mobileKbdInput) {
         if (dom.mobileKbdBar) dom.mobileKbdBar.classList.add('hidden');
+        kbdIsChatMode = false;
         state.wasmApi?.blurTextInput?.();
       }
-    }, 120);
+    }, 180);
   });
 
-  // --- Quick Hotkeys & Menu Buttons (Alt+E/A/S/Q, Tab, Escape) ---
+  // Refresh top chat history live while keyboard composer is open
+  window.setInterval(() => {
+    if (state.running && kbdIsChatMode && dom.mobileKbdBar && !dom.mobileKbdBar.classList.contains('hidden')) {
+      renderMobileChatHistory();
+    }
+  }, 450);
+
+  // --- Quick Hotkeys & Direct 1-Tap RPG Dock Buttons (Alt+E/A/S/Q, Tab, Escape) ---
   document.querySelectorAll('[data-hotkey]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       const spec = btn.getAttribute('data-hotkey');
       if (!spec || !state.running) return;
-      dom.mobRpgDrawer?.classList.add('hidden');
-      dom.btnMobMenuDrawer?.classList.remove('active');
+      dom.mobExtraTray?.classList.add('hidden');
+      dom.btnMobExtraFan?.classList.remove('active');
       triggerHotkey(spec);
+      window.setTimeout(syncActiveWindowHighlights, 90);
     });
   });
 
@@ -2783,12 +2957,20 @@ function startMetricsLoop() {
     if (state.running && !document.hidden) {
       if (state.touchEnabled) {
         refreshMobileSkillWheel();
-        const hasPopup = Boolean(state.wasmApi?.hasOpenPopup?.() === 1);
-        dom.btnMobClosePopup?.classList.toggle('hidden', !hasPopup);
+        syncActiveWindowHighlights();
       }
       refreshChatOverlay();
     }
-  }, 750);
+  }, 650);
+}
+
+function syncActiveWindowHighlights() {
+  const mask = state.wasmApi?.getOpenWindowsMask?.() || 0;
+  document.querySelectorAll('[data-win-bit]').forEach((btn) => {
+    const bit = Number(btn.getAttribute('data-win-bit')) || 0;
+    btn.classList.toggle('active', (mask & bit) !== 0);
+  });
+  dom.btnMobClosePopup?.classList.toggle('hidden', (mask & 32) === 0);
 }
 
 // ============================================================================
@@ -2936,16 +3118,15 @@ function requestGameIconUrl(iconFile) {
 
 function refreshMobileSkillWheel() {
   const labels = state.wasmApi?.getHotbarLabels?.();
-  const base = (state.skillPage % 3) * 4;
-  document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
-    const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
-    const slotIdx = base + pos;
-    const keyEl = btn.querySelector('.sk-key');
+  let extraCount = 0;
+  document.querySelectorAll('[data-fast-slot]').forEach((btn) => {
+    const slotIdx = Number(btn.getAttribute('data-fast-slot')) || 0;
+    const role = btn.getAttribute('data-slot-role') || 'skill';
     const qtyEl = btn.querySelector('.sk-qty');
     const icoEl = btn.querySelector('.sk-ico');
-    if (keyEl) keyEl.textContent = `F${slotIdx + 1}`;
     const info = Array.isArray(labels) ? labels[slotIdx] : null;
     if (info && info.filled) {
+      if (slotIdx >= 6) extraCount++;
       btn.classList.add('filled');
       const iconUrl = requestGameIconUrl(info.icon);
       if (icoEl && iconUrl) {
@@ -2957,14 +3138,18 @@ function refreshMobileSkillWheel() {
         btn.classList.remove('has-ico');
       }
       if (qtyEl) qtyEl.textContent = info.qty > 1 ? String(info.qty) : '';
-      btn.title = `F${slotIdx + 1}: ${info.name || 'Skill'}${info.qty > 1 ? ` (x${info.qty})` : ''}`;
+      btn.title = `${info.name || 'Atalho'}${info.qty > 1 ? ` (×${info.qty})` : ''} — segure para trocar`;
     } else {
       btn.classList.remove('filled', 'has-ico');
       if (icoEl) icoEl.classList.add('hidden');
       if (qtyEl) qtyEl.textContent = '';
-      btn.title = `F${slotIdx + 1} (vazio)`;
+      btn.title = role === 'potion' ? 'Toque para equipar poção/item' : 'Toque para equipar habilidade';
     }
   });
+  if (dom.mobExtraCount) {
+    dom.mobExtraCount.textContent = String(extraCount);
+    dom.mobExtraCount.classList.toggle('hidden', extraCount === 0);
+  }
 }
 
 // ============================================================================
@@ -2993,7 +3178,8 @@ function refreshChatOverlay() {
   dom.immersiveChatPill?.classList.toggle('pc-anchor', pcAnchor);
   dom.btnCollapseChat?.classList.toggle('pc-anchor', pcAnchor);
 
-  if (!inWorld || mode === 'default') {
+  const kbdBarOpen = Boolean(dom.mobileKbdBar && !dom.mobileKbdBar.classList.contains('hidden'));
+  if (!inWorld || mode === 'default' || kbdBarOpen) {
     dom.minimalChatFeed?.classList.add('hidden');
     dom.immersiveChatPill?.classList.add('hidden');
     dom.btnCollapseChat?.classList.add('hidden');
@@ -3112,6 +3298,7 @@ function syncSettingsModalUi() {
   if (dom.setApparel) dom.setApparel.checked = Boolean(s.apparel);
   if (dom.setMounts) dom.setMounts.checked = Boolean(s.showMounts);
   if (dom.setBars) dom.setBars.checked = Boolean(s.showBars);
+  if (dom.setTouchHud) dom.setTouchHud.checked = Boolean(state.touchEnabled);
   if (dom.setHudOpacity) dom.setHudOpacity.value = String(s.hudOpacity);
   if (dom.setHudOpacityVal) dom.setHudOpacityVal.textContent = `${s.hudOpacity}%`;
   if (dom.setMusicVol) dom.setMusicVol.value = String(s.musicVol);
@@ -3189,6 +3376,13 @@ function wireSettingsModal() {
   dom.setApparel?.addEventListener('change', () => update({ apparel: dom.setApparel.checked }));
   dom.setMounts?.addEventListener('change', () => update({ showMounts: dom.setMounts.checked }));
   dom.setBars?.addEventListener('change', () => update({ showBars: dom.setBars.checked }));
+  dom.setTouchHud?.addEventListener('change', () => {
+    const show = Boolean(dom.setTouchHud.checked);
+    setTouchOverlayVisible(show);
+    if (isMobileViewport()) {
+      dom.btnRestoreTouchHud?.classList.toggle('hidden', show);
+    }
+  });
   dom.setHudOpacity?.addEventListener('input', () => update({ hudOpacity: Number(dom.setHudOpacity.value) }));
   dom.setMusicVol?.addEventListener('input', () => update({ musicVol: Number(dom.setMusicVol.value) }));
   dom.setSfxVol?.addEventListener('input', () => update({ sfxVol: Number(dom.setSfxVol.value) }));
