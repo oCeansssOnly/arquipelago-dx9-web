@@ -77,6 +77,10 @@ body {
   image-rendering: auto;
 }
 
+#canvas.mobile-fill {
+  object-fit: fill;
+}
+
 /* Hidden mobile keyboard input */
 #mobile-kbd-input {
   position: fixed;
@@ -496,16 +500,17 @@ body {
 }
 
 /* ==========================================================================
-   Corner Utility HUD (FPS / Ping / Asset-Fetch / Audio / Fullscreen / Touch)
+   Top-Center Subtle HUD Pill (never covers top-right Minimap!)
    ========================================================================== */
 #hud-corner {
   position: fixed;
-  top: calc(8px + var(--safe-top));
-  right: calc(8px + var(--safe-right));
+  top: calc(6px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   pointer-events: none;
 }
 
@@ -517,7 +522,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: rgba(6, 15, 28, 0.72);
   border: 1px solid var(--border-subtle);
@@ -550,13 +555,13 @@ body {
 
 .hud-icon-btn {
   appearance: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background: rgba(6, 15, 28, 0.74);
   color: var(--text-main);
-  font-size: 14px;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -578,7 +583,65 @@ body {
 }
 
 /* ==========================================================================
-   Mobile Touch Overlay
+   Portrait Orientation Lock Overlay (Landscape-Only on Mobile)
+   ========================================================================== */
+#portrait-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 25%, rgba(28, 78, 126, 0.45), transparent 65%),
+    rgba(4, 10, 20, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.portrait-lock-card {
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  padding: 28px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.portrait-phone-icon {
+  font-size: 46px;
+  line-height: 1;
+  animation: rotatePhoneHint 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 15% { transform: rotate(0deg); }
+  50%, 75% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.portrait-lock-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--gold-bright);
+}
+
+.portrait-lock-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   APK-Style Mobile Touch HUD (Landscape Fullscreen)
    ========================================================================== */
 #touch-overlay {
   position: fixed;
@@ -587,127 +650,232 @@ body {
   pointer-events: none;
 }
 
-.touch-cluster {
+/* Bottom-Left: 360° Virtual Analog Joystick */
+.joy-zone {
   position: fixed;
+  left: calc(14px + var(--safe-left));
+  bottom: calc(14px + var(--safe-bottom));
+  width: 132px;
+  height: 132px;
   pointer-events: auto;
+  touch-action: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
 }
 
-/* Bottom-left: pointer mode switcher (L-Click / R-Click / Camera Drag) */
-.touch-mode-cluster {
-  left: calc(10px + var(--safe-left));
-  bottom: calc(10px + var(--safe-bottom));
-  padding: 5px;
-  border-radius: 14px;
-  background: rgba(6, 15, 28, 0.76);
-  border: 1px solid var(--border-gold);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+.joy-base {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(12, 28, 50, 0.34) 0%, rgba(5, 14, 28, 0.62) 100%);
+  border: 2px solid rgba(230, 186, 97, 0.48);
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.45),
+    0 4px 16px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.touch-mode-btn {
-  appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  min-width: 58px;
-  text-align: center;
-  touch-action: manipulation;
+.joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(230, 186, 97, 0.25);
+  pointer-events: none;
 }
 
-.touch-mode-btn.active {
-  background: rgba(230, 186, 97, 0.24);
-  border-color: var(--gold);
-  color: var(--gold-bright);
+.joy-knob {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(247, 217, 142, 0.88), rgba(180, 132, 42, 0.78));
+  border: 2px solid rgba(255, 240, 198, 0.8);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  transform: translate(0px, 0px);
+  transition: transform 0.04s linear;
+  pointer-events: none;
 }
 
-/* Bottom-right: floating keyboard & utility actions */
-.touch-action-cluster {
-  right: calc(10px + var(--safe-right));
-  bottom: calc(10px + var(--safe-bottom));
+.joy-zone.active .joy-base {
+  border-color: rgba(247, 217, 142, 0.85);
+}
+
+/* Bottom-Left Mini Camera & Chat Controls (vertical stack cleanly above joystick) */
+.mob-left-utils {
+  position: fixed;
+  left: calc(16px + var(--safe-left));
+  bottom: calc(152px + var(--safe-bottom));
+  display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
 }
 
-.touch-fab {
+.mob-mini-btn {
   appearance: none;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border-gold);
-  background: rgba(9, 22, 40, 0.84);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 169, 75, 0.45);
+  background: rgba(7, 18, 34, 0.72);
   color: var(--gold-bright);
-  font-size: 0.8rem;
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.mob-mini-wide {
+  font-size: 15px;
+}
+
+.mob-mini-btn:active {
+  transform: scale(0.92);
+  background: rgba(230, 186, 97, 0.3);
+}
+
+/* Top-Center Compact APK Menu Strip (Bag, Stats, Skills, Quests, Map, Esc) */
+.mob-menu-strip {
+  position: fixed;
+  top: calc(42px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(6, 15, 28, 0.66);
+  border: 1px solid rgba(216, 169, 75, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.mob-menu-btn {
+  appearance: none;
+  border: 1px solid rgba(145, 186, 224, 0.22);
+  background: rgba(14, 32, 56, 0.76);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 4px 9px;
+  height: 30px;
+  font-size: 0.68rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  touch-action: manipulation;
-}
-
-.touch-fab:active {
-  transform: scale(0.95);
-  background: rgba(230, 186, 97, 0.28);
-}
-
-/* Bottom-center: Quick hotkeys bar */
-.touch-hotkey-bar {
-  left: 50%;
-  bottom: calc(10px + var(--safe-bottom));
-  transform: translateX(-50%);
-  padding: 4px 6px;
-  border-radius: 12px;
-  background: rgba(6, 15, 28, 0.74);
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  max-width: calc(100vw - 320px);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.touch-hotkey-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.touch-key {
-  appearance: none;
-  flex-shrink: 0;
-  min-width: 38px;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(145, 186, 224, 0.25);
-  background: rgba(15, 34, 58, 0.85);
-  color: var(--text-main);
-  font-size: 0.72rem;
-  font-weight: 600;
+  gap: 4px;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.touch-key:active {
+.mob-menu-ico {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.mob-menu-btn:active {
   background: rgba(230, 186, 97, 0.32);
   border-color: var(--gold);
   color: var(--gold-bright);
+  transform: scale(0.94);
 }
 
-.touch-key-accent {
-  border-color: rgba(56, 214, 196, 0.42);
-  color: #a9f5eb;
+.mob-menu-esc {
+  border-color: rgba(240, 103, 103, 0.42);
+  color: #ffc2c2;
 }
+
+/* Bottom-Right: Primary Attack/Interact Button + Ergonomic Curved Skill Arc */
+.mob-action-pad {
+  position: fixed;
+  right: calc(12px + var(--safe-right));
+  bottom: calc(12px + var(--safe-bottom));
+  width: 204px;
+  height: 176px;
+  pointer-events: none;
+}
+
+.mob-attack-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 145, 0.85);
+  background: radial-gradient(circle at 35% 30%, rgba(226, 96, 62, 0.88), rgba(132, 30, 22, 0.9));
+  color: #fff6dc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.55),
+    inset 0 2px 6px rgba(255, 220, 160, 0.35);
+}
+
+.mob-attack-ico {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.mob-attack-lbl {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mob-attack-btn:active {
+  transform: scale(0.91);
+  filter: brightness(1.18);
+}
+
+.mob-skill-btn {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(230, 186, 97, 0.62);
+  background: radial-gradient(circle at 35% 30%, rgba(28, 60, 102, 0.82), rgba(8, 20, 38, 0.86));
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.mob-skill-btn:active {
+  transform: scale(0.9);
+  background: rgba(230, 186, 97, 0.38);
+  border-color: #fff2cc;
+}
+
+/* Ergonomic radial arc around bottom-right Attack button */
+.mob-s1 { right: 86px;  bottom: 10px; }
+.mob-s2 { right: 78px;  bottom: 62px; }
+.mob-s3 { right: 44px;  bottom: 98px; }
+.mob-s4 { right: 4px;   bottom: 108px; }
+.mob-s5 { right: 136px; bottom: 16px; width: 40px; height: 40px; font-size: 0.66rem; }
+.mob-s6 { right: 128px; bottom: 64px; width: 40px; height: 40px; font-size: 0.66rem; }
 
 /* Responsive compact phone layout */
 @media (max-width: 780px) {
@@ -715,25 +883,40 @@ body {
     padding: 18px 16px 16px;
   }
 
-  .touch-hotkey-bar {
-    bottom: calc(64px + var(--safe-bottom));
-    max-width: calc(100vw - 24px);
-  }
-
   .hud-stats {
-    font-size: 0.68rem;
-    padding: 4px 8px;
-    gap: 6px;
+    font-size: 0.66rem;
+    padding: 3px 8px;
+    gap: 5px;
   }
 }
 
-@media (max-height: 460px) {
-  /* Landscape phone: keep hotkeys compact along top-left so bottom stays clean */
-  .touch-hotkey-bar {
-    top: calc(8px + var(--safe-top));
-    bottom: auto;
+@media (max-height: 440px) {
+  .joy-zone {
+    width: 118px;
+    height: 118px;
     left: calc(10px + var(--safe-left));
-    transform: none;
-    max-width: calc(100vw - 230px);
+    bottom: calc(10px + var(--safe-bottom));
+  }
+  .joy-base {
+    width: 106px;
+    height: 106px;
+  }
+  .joy-knob {
+    width: 44px;
+    height: 44px;
+  }
+  .mob-left-utils {
+    left: calc(12px + var(--safe-left));
+    bottom: calc(134px + var(--safe-bottom));
+  }
+  .mob-menu-strip {
+    top: calc(38px + var(--safe-top));
+    gap: 4px;
+    padding: 3px 5px;
+  }
+  .mob-menu-btn {
+    padding: 3px 7px;
+    height: 27px;
+    font-size: 0.64rem;
   }
 }

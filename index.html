@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=20261210d" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -32,7 +32,7 @@
     aria-label="Teclado do jogo"
   />
 
-  <!-- Top-right subtle HUD controls -->
+  <!-- Top-center subtle HUD controls (never overlaps minimap!) -->
   <div id="hud-corner" class="hidden">
     <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente">
       <span><strong id="hud-fps">--</strong> FPS</span>
@@ -48,55 +48,81 @@
     <button id="btn-toggle-audio" class="hud-icon-btn active" type="button" title="Ativar/silenciar áudio" aria-label="Áudio">
       🔊
     </button>
-    <button id="btn-toggle-touch" class="hud-icon-btn" type="button" title="Controles Touch (Mobile)" aria-label="Controles Touch">
+    <button id="btn-toggle-touch" class="hud-icon-btn" type="button" title="Controles Mobile" aria-label="Controles Mobile">
       🎮
     </button>
     <button id="btn-toggle-fullscreen" class="hud-icon-btn" type="button" title="Tela cheia" aria-label="Tela cheia">
-      ⛶
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
+      </svg>
     </button>
   </div>
 
-  <!-- Optional Mobile Touch Overlay -->
-  <div id="touch-overlay" class="hidden" aria-label="Controles touch">
-    <!-- Pointer Mode Switcher -->
-    <div class="touch-cluster touch-mode-cluster" role="group" aria-label="Modo de toque">
-      <button class="touch-mode-btn active" data-touch-mode="left" type="button" title="Toque = Clique Esquerdo">
-        Esq
+  <!-- Portrait Orientation Lock Overlay (Mobile Landscape-Only Enforcement) -->
+  <div id="portrait-lock-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Modo Paisagem Obrigatório">
+    <div class="portrait-lock-card">
+      <div class="portrait-phone-icon" aria-hidden="true">📱</div>
+      <h2>Gire o celular para a horizontal</h2>
+      <p>Arquipélago DX9 foi feito para jogar em tela cheia no modo paisagem.</p>
+      <button id="btn-force-landscape" class="btn btn-primary" type="button">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
+        </svg>
+        Ativar Tela Cheia Paisagem
       </button>
-      <button class="touch-mode-btn" data-touch-mode="right" type="button" title="Toque = Clique Direito">
-        Dir
+    </div>
+  </div>
+
+  <!-- APK-Style Mobile Touch HUD (Landscape Fullscreen) -->
+  <div id="touch-overlay" class="hidden" aria-label="HUD Mobile">
+    <!-- Bottom-Left: 360° Virtual Analog Joystick -->
+    <div id="mobile-joystick" class="joy-zone" aria-label="Direcional analógico">
+      <div class="joy-base">
+        <div class="joy-ring"></div>
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Mini Camera & Utility Pill -->
+    <div class="mob-left-utils">
+      <button id="btn-cam-zoom-in" class="mob-mini-btn" type="button" title="Aproximar câmera">＋</button>
+      <button id="btn-cam-zoom-out" class="mob-mini-btn" type="button" title="Afastar câmera">－</button>
+      <button id="btn-mobile-kbd" class="mob-mini-btn mob-mini-wide" type="button" title="Chat / Teclado">💬</button>
+    </div>
+
+    <!-- Top-Left/Center-Right Compact Menu Bar (APK MobileHud style: Bag/Stats/Skills/Quest/Map/Esc) -->
+    <div class="mob-menu-strip" role="toolbar" aria-label="Menus do personagem">
+      <button class="mob-menu-btn" data-hotkey="Alt+E" type="button" title="Bolsa (Alt+E)">
+        <span class="mob-menu-ico">🎒</span><span>Bolsa</span>
       </button>
-      <button class="touch-mode-btn" data-touch-mode="camera" type="button" title="Arrastar = Girar Câmera">
-        Câm
+      <button class="mob-menu-btn" data-hotkey="Alt+A" type="button" title="Status (Alt+A)">
+        <span class="mob-menu-ico">🛡</span><span>Status</span>
+      </button>
+      <button class="mob-menu-btn" data-hotkey="Alt+S" type="button" title="Skills (Alt+S)">
+        <span class="mob-menu-ico">✨</span><span>Skills</span>
+      </button>
+      <button class="mob-menu-btn" data-hotkey="Alt+Q" type="button" title="Missões (Alt+Q)">
+        <span class="mob-menu-ico">📜</span><span>Quests</span>
+      </button>
+      <button class="mob-menu-btn" data-hotkey="Tab" type="button" title="Mapa (Tab)">
+        <span class="mob-menu-ico">🗺</span><span>Mapa</span>
+      </button>
+      <button class="mob-menu-btn mob-menu-esc" data-hotkey="Escape" type="button" title="Fechar (ESC)">
+        <span class="mob-menu-ico">✖</span><span>Esc</span>
       </button>
     </div>
 
-    <!-- Quick Hotkeys Bar -->
-    <div class="touch-cluster touch-hotkey-bar" role="toolbar" aria-label="Atalhos rápidos">
-      <button class="touch-key" data-hotkey="F1" type="button">F1</button>
-      <button class="touch-key" data-hotkey="F2" type="button">F2</button>
-      <button class="touch-key" data-hotkey="F3" type="button">F3</button>
-      <button class="touch-key" data-hotkey="F4" type="button">F4</button>
-      <button class="touch-key" data-hotkey="F5" type="button">F5</button>
-      <button class="touch-key" data-hotkey="F6" type="button">F6</button>
-      <button class="touch-key touch-key-accent" data-hotkey="Alt+E" type="button" title="Bolsa (Alt+E)">
-        Bolsa
-      </button>
-      <button class="touch-key touch-key-accent" data-hotkey="Alt+A" type="button" title="Atributos (Alt+A)">
-        Status
-      </button>
-      <button class="touch-key touch-key-accent" data-hotkey="Tab" type="button" title="Minimapa (Tab)">
-        Mapa
-      </button>
-      <button class="touch-key" data-hotkey="Escape" type="button" title="ESC">
-        Esc
-      </button>
-    </div>
-
-    <!-- Floating Keyboard Button -->
-    <div class="touch-cluster touch-action-cluster">
-      <button id="btn-mobile-kbd" class="touch-fab" type="button" title="Abrir teclado do celular">
-        ⌨ Teclado
+    <!-- Bottom-Right: Primary Attack/Interact Button + Curved Skill Arc (F1..F6) -->
+    <div id="mobile-action-pad" class="mob-action-pad" aria-label="Ações e Habilidades">
+      <button class="mob-skill-btn mob-s1" data-hotkey="F1" type="button">F1</button>
+      <button class="mob-skill-btn mob-s2" data-hotkey="F2" type="button">F2</button>
+      <button class="mob-skill-btn mob-s3" data-hotkey="F3" type="button">F3</button>
+      <button class="mob-skill-btn mob-s4" data-hotkey="F4" type="button">F4</button>
+      <button class="mob-skill-btn mob-s5" data-hotkey="F5" type="button">F5</button>
+      <button class="mob-skill-btn mob-s6" data-hotkey="F6" type="button">F6</button>
+      <button id="btn-mobile-attack" class="mob-attack-btn" type="button" title="Atacar / Interagir">
+        <span class="mob-attack-ico">⚔</span>
+        <span class="mob-attack-lbl">Ação</span>
       </button>
     </div>
   </div>
@@ -194,6 +220,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261210c"></script>
+  <script type="module" src="./runner.js?v=20261210d"></script>
 </body>
 </html>

@@ -76,6 +76,13 @@ const dom = {
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
   btnMobileKbd: document.getElementById('btn-mobile-kbd'),
+  portraitLockOverlay: document.getElementById('portrait-lock-overlay'),
+  btnForceLandscape: document.getElementById('btn-force-landscape'),
+  mobileJoystick: document.getElementById('mobile-joystick'),
+  joyKnob: document.getElementById('joy-knob'),
+  btnMobileAttack: document.getElementById('btn-mobile-attack'),
+  btnCamZoomIn: document.getElementById('btn-cam-zoom-in'),
+  btnCamZoomOut: document.getElementById('btn-cam-zoom-out'),
 };
 
 // ============================================================================
@@ -152,27 +159,65 @@ function isTouchDevice() {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
 }
 
+function isMobileViewport() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mobile') === '1') return true;
+  if (params.get('mobile') === '0') return false;
+  return isTouchDevice();
+}
+
 function chooseBestResolution() {
   const vw = Math.max(320, window.innerWidth || 1280);
   const vh = Math.max(240, window.innerHeight || 720);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const touch = isTouchDevice();
+  const mobile = isMobileViewport();
 
-  // On phones/tablets, 800x600 or 1152x648 keeps classic ToP UI widgets comfortably tappable
-  if (touch) {
-    if (Math.max(vw, vh) < 920) return TOP_RESOLUTIONS[0]; // 800x600
+  // Mobile ALWAYS uses widescreen 16:9 (1152x648) filling the full landscape screen (no 4:3 square bars!)
+  if (mobile) {
     return TOP_RESOLUTIONS[1]; // 1152x648
   }
 
-  const targetW = vw * (dpr > 1.25 ? 1 : 1);
+  const targetW = vw;
   const targetH = vh;
-  let best = (targetW >= 960) ? TOP_RESOLUTIONS[2] : TOP_RESOLUTIONS[0]; // 1280x720 widescreen default on desktop
+  let best = (targetW >= 960) ? TOP_RESOLUTIONS[2] : TOP_RESOLUTIONS[1]; // 1280x720 widescreen default on desktop
   for (const r of TOP_RESOLUTIONS) {
     if (r.w >= best.w && r.w <= targetW + 64 && r.h <= targetH + 140) {
       best = r;
     }
   }
   return best;
+}
+
+async function enterMobileLandscapeFullscreen() {
+  if (!isMobileViewport()) return;
+  try {
+    if (!document.fullscreenElement) {
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.requestFullscreen().catch(() => {}));
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    }
+  } catch {
+    // Ignore if browser rejects fullscreen outside gesture
+  }
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      await screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch {
+    // Ignore on iOS Safari / browsers that restrict orientation.lock
+  }
+  updatePortraitLockOverlay();
+}
+
+function updatePortraitLockOverlay() {
+  if (!dom.portraitLockOverlay) return;
+  const mobile = isMobileViewport();
+  const inPortrait = window.innerHeight > window.innerWidth;
+  // Enforce landscape-only once boot/play starts on mobile devices
+  const shouldLock = mobile && (state.booting || state.running) && inPortrait;
+  dom.portraitLockOverlay.classList.toggle('hidden', !shouldLock);
 }
 
 function stripTrailingSlash(url) {
@@ -727,7 +772,7 @@ function buildSystemIni(resInfo) {
     'showbars=1',
     'showpercentages=1',
     'showinfo=1',
-    'framerate=1',
+    `framerate=${isMobileViewport() ? 0 : 1}`,
     'showmounts=1',
     '[video]',
     'texture=0',
@@ -1047,6 +1092,19 @@ function bindWasmExports(mod) {
     onFocus: fn('_topcompat_on_focus'),
     injectKey: fn('_topcompat_inject_key'),
     getFps: fn('_topcompat_get_fps'),
+    setMobileMode: fn('_topcompat_set_mobile_mode'),
+    onJoystick: fn('_topcompat_on_joystick'),
+    onCameraDrag: fn('_topcompat_on_camera_drag'),
+    onCameraZoom: fn('_topcompat_on_camera_zoom'),
+    attackNearest: fn('_topcompat_attack_nearest'),
+    getWorldState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_world_state', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
   };
 }
 
@@ -1198,9 +1256,20 @@ function clientToCanvasCoords(clientX, clientY) {
     return { x: 0, y: 0 };
   }
 
-  // Account for `object-fit: contain` letterboxing so pointer hits match rendered pixels 1:1
   const cw = canvas.width || state.chosenRes.w;
   const ch = canvas.height || state.chosenRes.h;
+
+  // Full-bleed mobile fill mode maps the entire canvas rect 1:1 with zero letterboxing
+  if (canvas.classList.contains('mobile-fill')) {
+    const relX = (clientX - rect.left) / rect.width;
+    const relY = (clientY - rect.top) / rect.height;
+    return {
+      x: Math.round(Math.max(0, Math.min(cw - 1, relX * cw))),
+      y: Math.round(Math.max(0, Math.min(ch - 1, relY * ch))),
+    };
+  }
+
+  // Desktop `object-fit: contain` letterboxing compensation
   const canvasAspect = cw / ch;
   const rectAspect = rect.width / rect.height;
 
@@ -1346,24 +1415,21 @@ function installInputBridge() {
     }
   });
 
-  // --- Mobile Touch Bridge (1-finger L/R/Camera + 2-finger pinch zoom & rotate) ---
-  let activeTouchBtn = -1;
-  let lastTouchX = 0;
-  let lastTouchY = 0;
+  // --- Natural Mobile Touch Bridge (Tap = Left Click, Drag = Camera Orbit, Pinch = Zoom) ---
+  let singleTouchId = null;
+  let touchStartClientX = 0;
+  let touchStartClientY = 0;
+  let touchLastClientX = 0;
+  let touchLastClientY = 0;
+  let touchDraggingCam = false;
+  let touchPressSent = false;
+  let lastTouchCanvasX = 0;
+  let lastTouchCanvasY = 0;
   let pinchDist = 0;
-  let twoFingerCamActive = false;
-  let twoFingerLastX = 0;
-  let twoFingerLastY = 0;
+  let pinching = false;
 
   function touchDist(t1, t2) {
     return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-  }
-
-  function touchMid(t1, t2) {
-    return {
-      clientX: (t1.clientX + t2.clientX) * 0.5,
-      clientY: (t1.clientY + t2.clientY) * 0.5,
-    };
   }
 
   canvas.addEventListener(
@@ -1374,28 +1440,27 @@ function installInputBridge() {
 
       if (ev.touches.length === 1) {
         const t = ev.touches[0];
+        singleTouchId = t.identifier;
+        touchStartClientX = t.clientX;
+        touchStartClientY = t.clientY;
+        touchLastClientX = t.clientX;
+        touchLastClientY = t.clientY;
+        touchDraggingCam = false;
+        touchPressSent = false;
         const { x, y } = clientToCanvasCoords(t.clientX, t.clientY);
-        lastTouchX = x;
-        lastTouchY = y;
-        activeTouchBtn = state.touchMode === 'left' ? 0 : 1; // 'right' and 'camera' both use right mouse button
+        lastTouchCanvasX = x;
+        lastTouchCanvasY = y;
+        // Move hover cursor immediately; commit click on touchend (or short tap) so camera drag never triggers stray walks!
         state.wasmApi.onMouseMove?.(x, y, 0, 0);
-        state.wasmApi.onMouseButton?.(activeTouchBtn, 1, x, y);
       } else if (ev.touches.length >= 2) {
-        // Release single-finger button before switching to 2-finger pinch/orbit
-        if (activeTouchBtn >= 0) {
-          state.wasmApi.onMouseButton?.(activeTouchBtn, 0, lastTouchX, lastTouchY);
-          activeTouchBtn = -1;
+        if (touchPressSent) {
+          state.wasmApi.onMouseButton?.(0, 0, lastTouchCanvasX, lastTouchCanvasY);
+          touchPressSent = false;
         }
-        const t0 = ev.touches[0];
-        const t1 = ev.touches[1];
-        pinchDist = touchDist(t0, t1);
-        const mid = touchMid(t0, t1);
-        const { x, y } = clientToCanvasCoords(mid.clientX, mid.clientY);
-        twoFingerLastX = x;
-        twoFingerLastY = y;
-        twoFingerCamActive = true;
-        state.wasmApi.onMouseMove?.(x, y, 0, 0);
-        state.wasmApi.onMouseButton?.(1, 1, x, y);
+        singleTouchId = null;
+        touchDraggingCam = false;
+        pinching = true;
+        pinchDist = touchDist(ev.touches[0], ev.touches[1]);
       }
     },
     { passive: false },
@@ -1407,36 +1472,38 @@ function installInputBridge() {
       if (!state.running || !state.wasmApi) return;
       ev.preventDefault();
 
-      if (ev.touches.length === 1 && !twoFingerCamActive) {
-        const t = ev.touches[0];
-        const { x, y } = clientToCanvasCoords(t.clientX, t.clientY);
-        const dx = x - lastTouchX;
-        const dy = y - lastTouchY;
-        lastTouchX = x;
-        lastTouchY = y;
-        state.wasmApi.onMouseMove?.(x, y, dx, dy);
-      } else if (ev.touches.length >= 2) {
-        const t0 = ev.touches[0];
-        const t1 = ev.touches[1];
-        const newDist = touchDist(t0, t1);
-        const mid = touchMid(t0, t1);
-        const { x, y } = clientToCanvasCoords(mid.clientX, mid.clientY);
-
-        // Pinch-to-zoom -> WM_MOUSEWHEEL / DirectInput Z
-        const deltaDist = newDist - pinchDist;
-        if (Math.abs(deltaDist) >= 14) {
-          const wheel = deltaDist > 0 ? 120 : -120;
-          state.wasmApi.onMouseWheel?.(wheel, x, y);
+      if (ev.touches.length >= 2 && pinching) {
+        const newDist = touchDist(ev.touches[0], ev.touches[1]);
+        const delta = newDist - pinchDist;
+        if (Math.abs(delta) >= 6) {
+          state.wasmApi.onCameraZoom?.(-delta * 0.015);
           pinchDist = newDist;
         }
+        return;
+      }
 
-        // Two-finger pan -> right-drag camera rotation
-        const dx = x - twoFingerLastX;
-        const dy = y - twoFingerLastY;
-        twoFingerLastX = x;
-        twoFingerLastY = y;
-        if (dx !== 0 || dy !== 0) {
-          state.wasmApi.onMouseMove?.(x, y, dx, dy);
+      if (ev.touches.length === 1 && singleTouchId !== null) {
+        const t = ev.touches[0];
+        const totalMove = Math.hypot(t.clientX - touchStartClientX, t.clientY - touchStartClientY);
+        const dx = t.clientX - touchLastClientX;
+        const dy = t.clientY - touchLastClientY;
+        touchLastClientX = t.clientX;
+        touchLastClientY = t.clientY;
+
+        if (!touchDraggingCam && totalMove >= 14) {
+          const ws = state.wasmApi.getWorldState?.();
+          if (ws && ws.inWorld) {
+            touchDraggingCam = true;
+          }
+        }
+
+        if (touchDraggingCam) {
+          state.wasmApi.onCameraDrag?.(dx * 0.0085, dy * 0.006);
+        } else {
+          const { x, y } = clientToCanvasCoords(t.clientX, t.clientY);
+          lastTouchCanvasX = x;
+          lastTouchCanvasY = y;
+          state.wasmApi.onMouseMove?.(x, y, 0, 0);
         }
       }
     },
@@ -1447,22 +1514,148 @@ function installInputBridge() {
     if (!state.running || !state.wasmApi) return;
     ev.preventDefault();
     if (ev.touches.length === 0) {
-      if (activeTouchBtn >= 0) {
-        state.wasmApi.onMouseButton?.(activeTouchBtn, 0, lastTouchX, lastTouchY);
-        activeTouchBtn = -1;
+      if (singleTouchId !== null && !touchDraggingCam && !pinching) {
+        // Clean tap -> send crisp left-click at exact tapped canvas position
+        const x = lastTouchCanvasX;
+        const y = lastTouchCanvasY;
+        state.wasmApi.onMouseMove?.(x, y, 0, 0);
+        state.wasmApi.onMouseButton?.(0, 1, x, y);
+        window.setTimeout(() => {
+          state.wasmApi?.onMouseButton?.(0, 0, x, y);
+        }, 45);
       }
-      if (twoFingerCamActive) {
-        state.wasmApi.onMouseButton?.(1, 0, twoFingerLastX, twoFingerLastY);
-        twoFingerCamActive = false;
-      }
+      singleTouchId = null;
+      touchDraggingCam = false;
+      touchPressSent = false;
+      pinching = false;
     }
   };
 
   canvas.addEventListener('touchend', endTouch, { passive: false });
   canvas.addEventListener('touchcancel', endTouch, { passive: false });
 
+  // --- APK-Style 360° Virtual Analog Joystick (Multi-Touch Isolated) ---
+  if (dom.mobileJoystick && dom.joyKnob) {
+    let joyTouchId = null;
+    const JOY_MAX_R = 40;
+
+    const updateJoy = (clientX, clientY) => {
+      const rect = dom.mobileJoystick.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX_R) {
+        dx = (dx / dist) * JOY_MAX_R;
+        dy = (dy / dist) * JOY_MAX_R;
+      }
+      dom.joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      const nx = dx / JOY_MAX_R;
+      const ny = dy / JOY_MAX_R;
+      state.wasmApi?.onJoystick?.(nx, ny);
+    };
+
+    const resetJoy = () => {
+      joyTouchId = null;
+      dom.mobileJoystick.classList.remove('active');
+      dom.joyKnob.style.transform = 'translate(0px, 0px)';
+      state.wasmApi?.onJoystick?.(0, 0);
+    };
+
+    dom.mobileJoystick.addEventListener(
+      'touchstart',
+      (ev) => {
+        if (!state.running) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (joyTouchId !== null) return;
+        const t = ev.changedTouches[0];
+        joyTouchId = t.identifier;
+        dom.mobileJoystick.classList.add('active');
+        updateJoy(t.clientX, t.clientY);
+      },
+      { passive: false },
+    );
+
+    dom.mobileJoystick.addEventListener(
+      'touchmove',
+      (ev) => {
+        if (joyTouchId === null) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        for (const t of ev.changedTouches) {
+          if (t.identifier === joyTouchId) {
+            updateJoy(t.clientX, t.clientY);
+            break;
+          }
+        }
+      },
+      { passive: false },
+    );
+
+    const endJoy = (ev) => {
+      if (joyTouchId === null) return;
+      for (const t of ev.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          resetJoy();
+          break;
+        }
+      }
+    };
+    dom.mobileJoystick.addEventListener('touchend', endJoy, { passive: false });
+    dom.mobileJoystick.addEventListener('touchcancel', endJoy, { passive: false });
+
+    // Also support pointer/mouse drag on joystick for desktop/emulator playtesting!
+    let joyMouseDown = false;
+    dom.mobileJoystick.addEventListener('mousedown', (ev) => {
+      if (!state.running) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      joyMouseDown = true;
+      dom.mobileJoystick.classList.add('active');
+      updateJoy(ev.clientX, ev.clientY);
+    });
+    window.addEventListener('mousemove', (ev) => {
+      if (!joyMouseDown) return;
+      updateJoy(ev.clientX, ev.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (!joyMouseDown) return;
+      joyMouseDown = false;
+      resetJoy();
+    });
+  }
+
+  // --- Primary Attack / Interact Button ---
+  dom.btnMobileAttack?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.attackNearest?.();
+  });
+
+  // --- Camera Zoom +/- Buttons ---
+  dom.btnCamZoomIn?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.wasmApi?.onCameraZoom?.(-0.6);
+  });
+  dom.btnCamZoomOut?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.wasmApi?.onCameraZoom?.(0.6);
+  });
+
+  // --- Force Landscape Fullscreen Button (inside Portrait Lock Overlay) ---
+  dom.btnForceLandscape?.addEventListener('click', () => {
+    enterMobileLandscapeFullscreen();
+  });
+
   // --- Mobile Native Keyboard Bridge (hidden <input>) ---
-  dom.btnMobileKbd.addEventListener('click', () => {
+  dom.btnMobileKbd?.addEventListener('click', () => {
     dom.mobileKbdInput.value = '';
     dom.mobileKbdInput.focus();
   });
@@ -1500,26 +1693,19 @@ function installInputBridge() {
     }
   });
 
-  // --- Touch Mode Switcher ---
-  document.querySelectorAll('[data-touch-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.getAttribute('data-touch-mode');
-      if (!mode) return;
-      state.touchMode = mode;
-      document.querySelectorAll('[data-touch-mode]').forEach((b) => {
-        b.classList.toggle('active', b === btn);
-      });
-    });
-  });
-
-  // --- Quick Hotkeys Bar (F1-F6, Alt+E, Alt+A, Tab, Escape) ---
+  // --- Quick Hotkeys & Menu Buttons (F1-F6, Alt+E/A/S/Q, Tab, Escape) ---
   document.querySelectorAll('[data-hotkey]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
       const spec = btn.getAttribute('data-hotkey');
       if (!spec || !state.running) return;
       triggerHotkey(spec);
     });
   });
+
+  window.addEventListener('resize', updatePortraitLockOverlay);
+  window.addEventListener('orientationchange', updatePortraitLockOverlay);
 }
 
 function triggerHotkey(spec) {
@@ -1571,6 +1757,10 @@ function loadScriptTag(src) {
 }
 
 async function launchWasmClient(downloadedFiles) {
+  const mobile = isMobileViewport();
+  window.__TOP_MOBILE__ = mobile;
+  dom.canvas.classList.toggle('mobile-fill', mobile);
+
   const resInfo = state.chosenRes;
   dom.canvas.width = resInfo.w;
   dom.canvas.height = resInfo.h;
@@ -1647,13 +1837,18 @@ async function launchWasmClient(downloadedFiles) {
   state.wasmApi = bindWasmExports(state.module);
   state.running = true;
 
+  if (mobile) {
+    state.wasmApi.setMobileMode?.(1);
+  }
+
   setProgress('Entrando no mundo...', 100);
   appendLog('Cliente nativo WebAssembly iniciado!');
 
   // Reveal game canvas & HUD
   dom.bootOverlay.classList.add('hidden');
   dom.hudCorner.classList.remove('hidden');
-  setTouchOverlayVisible(isTouchDevice());
+  setTouchOverlayVisible(mobile);
+  updatePortraitLockOverlay();
   dom.canvas.focus({ preventScroll: true });
 
   startMetricsLoop();
@@ -1674,8 +1869,9 @@ function startMetricsLoop() {
   function tick(now) {
     frames++;
     const elapsed = now - lastTs;
-    if (elapsed >= 1000) {
-      const fps = Math.round((frames * 1000) / elapsed);
+    if (elapsed >= 600) {
+      const wasmFps = state.wasmApi?.getFps ? state.wasmApi.getFps() : 0;
+      const fps = wasmFps > 0 ? wasmFps : Math.round((frames * 1000) / elapsed);
       dom.hudFps.textContent = String(fps);
       frames = 0;
       lastTs = now;
@@ -1701,6 +1897,11 @@ async function startBootSequence(options = { mode: 'oauth' }) {
   state.booting = true;
   state.lastBootOptions = options;
   showError('');
+
+  // Immediately lock landscape + fullscreen on mobile on the Play gesture!
+  if (isMobileViewport()) {
+    enterMobileLandscapeFullscreen();
+  }
 
   dom.authSection.classList.add('hidden');
   dom.loadingSection.classList.remove('hidden');
