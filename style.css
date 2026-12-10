@@ -848,50 +848,69 @@ body {
 
 .mob-skill-btn {
   position: absolute;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  border: 1.5px solid rgba(145, 186, 224, 0.45);
-  background: radial-gradient(circle at 35% 30%, rgba(20, 42, 74, 0.78), rgba(7, 17, 32, 0.84));
+  border: 1.5px solid rgba(145, 186, 224, 0.42);
+  background: radial-gradient(circle at 35% 30%, rgba(20, 42, 74, 0.78), rgba(7, 17, 32, 0.86));
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  padding: 2px;
+  padding: 0;
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
 
 .mob-skill-btn.filled {
-  border-color: rgba(230, 186, 97, 0.82);
-  background: radial-gradient(circle at 35% 30%, rgba(36, 76, 126, 0.88), rgba(10, 26, 50, 0.9));
+  border-color: rgba(230, 186, 97, 0.88);
+  background: radial-gradient(circle at 35% 30%, rgba(36, 76, 126, 0.9), rgba(10, 26, 50, 0.92));
   color: var(--gold-bright);
 }
 
+.mob-skill-btn .sk-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 .mob-skill-btn .sk-key {
-  font-size: 0.62rem;
+  font-size: 0.66rem;
   font-weight: 800;
   line-height: 1;
   opacity: 0.92;
+  pointer-events: none;
 }
 
-.mob-skill-btn .sk-lbl {
-  font-size: 0.52rem;
-  font-weight: 600;
-  line-height: 1.05;
-  max-width: 40px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.mob-skill-btn.has-ico .sk-key {
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  font-size: 0.5rem;
+  background: rgba(5, 12, 24, 0.82);
+  color: var(--gold-bright);
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+
+.mob-skill-btn .sk-qty {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.54rem;
+  font-weight: 800;
   color: #fff6dc;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
 }
 
-.mob-skill-btn .sk-lbl:empty {
+.mob-skill-btn .sk-qty:empty {
   display: none;
 }
 
@@ -903,24 +922,54 @@ body {
 
 .mob-skill-controls {
   position: absolute;
-  right: 140px;
+  right: 142px;
   bottom: 112px;
   display: flex;
+  align-items: center;
   gap: 5px;
   pointer-events: auto;
+}
+
+.mob-bar-seg {
+  display: inline-flex;
+  background: rgba(5, 13, 25, 0.86);
+  border: 1px solid rgba(216, 169, 75, 0.5);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.mob-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  height: 22px;
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mob-seg-btn.active {
+  background: linear-gradient(135deg, #e6ba61, #c48d2d);
+  color: #130e04;
 }
 
 .mob-pill-mini {
   appearance: none;
   height: 26px;
-  min-width: 34px;
-  padding: 0 9px;
+  min-width: 28px;
+  padding: 0 7px;
   white-space: nowrap;
   border-radius: 999px;
   border: 1px solid rgba(216, 169, 75, 0.5);
-  background: rgba(7, 18, 34, 0.82);
+  background: rgba(7, 18, 34, 0.84);
   color: var(--gold-bright);
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -932,6 +981,141 @@ body {
 .mob-pill-mini.active {
   background: rgba(230, 186, 97, 0.28);
   border-color: var(--gold-bright);
+}
+
+/* ==========================================================================
+   Clean Floating Chat Overlays (Minimalist Auto-Fade & Immersive Pill)
+   ========================================================================== */
+.minimal-chat-feed {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + var(--safe-bottom));
+  transform: translateX(-50%);
+  width: min(320px, 44vw);
+  max-height: 112px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 4px 8px;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.minimal-chat-feed.pc-anchor {
+  left: 14px;
+  bottom: 14px;
+  transform: none;
+  width: min(380px, 34vw);
+}
+
+.minimal-chat-feed.empty {
+  pointer-events: auto;
+  min-height: 26px;
+}
+
+.min-chat-hint {
+  align-self: flex-start;
+  font-size: 0.68rem;
+  color: rgba(237, 244, 255, 0.62);
+  background: rgba(6, 15, 28, 0.42);
+  border: 1px solid rgba(216, 169, 75, 0.24);
+  border-radius: 999px;
+  padding: 3px 10px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.min-chat-line {
+  font-size: 0.74rem;
+  line-height: 1.28;
+  font-weight: 600;
+  color: #f4f7ff;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.96),
+    0 0 6px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.45s ease;
+}
+
+.min-chat-line.sys {
+  color: #ffd97d;
+}
+
+.min-chat-line.faded {
+  opacity: 0;
+  display: none;
+}
+
+.immersive-chat-pill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 26;
+  appearance: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 169, 75, 0.48);
+  background: rgba(7, 18, 34, 0.76);
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.immersive-chat-pill.pc-anchor {
+  left: 14px;
+  bottom: 14px;
+  transform: none;
+}
+
+.chat-unread-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e5534b;
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-collapse-chat {
+  position: fixed;
+  left: 50%;
+  bottom: calc(174px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 28;
+  appearance: none;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 169, 75, 0.55);
+  background: rgba(8, 20, 38, 0.88);
+  color: var(--gold-bright);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.btn-collapse-chat.pc-anchor {
+  left: 14px;
+  bottom: 205px;
+  transform: none;
 }
 
 /* Ergonomic radial arc around bottom-right Attack button */

@@ -77,17 +77,18 @@ const dom = {
   btnToggleTouch: document.getElementById('btn-toggle-touch'),
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
-  btnMobileKbd: document.getElementById('btn-mobile-kbd'),
-  btnMobileChatToggle: document.getElementById('btn-mobile-chat-toggle'),
-  btnSkillPage: document.getElementById('btn-skill-page'),
+  minimalChatFeed: document.getElementById('minimal-chat-feed'),
+  immersiveChatPill: document.getElementById('immersive-chat-pill'),
+  chatUnreadBadge: document.getElementById('chat-unread-badge'),
+  btnCollapseChat: document.getElementById('btn-collapse-chat'),
+  btnSkillPage1: document.getElementById('btn-skill-page-1'),
+  btnSkillPage2: document.getElementById('btn-skill-page-2'),
   btnFastbarEdit: document.getElementById('btn-fastbar-edit'),
   portraitLockOverlay: document.getElementById('portrait-lock-overlay'),
   btnForceLandscape: document.getElementById('btn-force-landscape'),
   mobileJoystick: document.getElementById('mobile-joystick'),
   joyKnob: document.getElementById('joy-knob'),
   btnMobileAttack: document.getElementById('btn-mobile-attack'),
-  btnCamZoomIn: document.getElementById('btn-cam-zoom-in'),
-  btnCamZoomOut: document.getElementById('btn-cam-zoom-out'),
   settingsModal: document.getElementById('settings-modal'),
   btnCloseSettings: document.getElementById('btn-close-settings'),
   btnSettingsDone: document.getElementById('btn-settings-done'),
@@ -102,7 +103,6 @@ const dom = {
   setBars: document.getElementById('set-bars'),
   setHudOpacity: document.getElementById('set-hud-opacity'),
   setHudOpacityVal: document.getElementById('set-hud-opacity-val'),
-  setMobileChat: document.getElementById('set-mobile-chat'),
   setMusicVol: document.getElementById('set-music-vol'),
   setMusicVal: document.getElementById('set-music-val'),
   setSfxVol: document.getElementById('set-sfx-vol'),
@@ -133,7 +133,8 @@ function getDefaultSettings() {
     showBars: true,
     mobileUiSize: 'comfort', // 'large' | 'comfort' | 'compact'
     hudOpacity: 90,
-    mobileChatVisible: true,
+    chatMode: mobile ? 'minimal' : 'default', // 'minimal' | 'default' | 'immersive'
+    pcControlMode: 'wasd', // 'wasd' | 'classic'
     musicVol: 6,
     sfxVol: 6,
   };
@@ -1624,12 +1625,27 @@ function bindWasmExports(mod) {
     applySettings: fn('_topcompat_apply_settings'),
     isPointOnUi: fn('_topcompat_is_point_on_ui'),
     setMobileChatVisible: fn('_topcompat_set_mobile_chat_visible'),
+    setChatMode: fn('_topcompat_set_chat_mode'),
+    setChatExpanded: fn('_topcompat_set_chat_expanded'),
+    setPcWasdMode: fn('_topcompat_set_pc_wasd_mode'),
+    isTextInputActive: fn('_topcompat_is_text_input_active'),
+    blurTextInput: fn('_topcompat_blur_text_input'),
+    focusChatInput: fn('_topcompat_focus_chat_input'),
+    isEntityAt: fn('_topcompat_is_entity_at'),
     setMobileFastbarEdit: fn('_topcompat_set_mobile_fastbar_edit'),
     execFastSlot: fn('_topcompat_exec_fast_slot'),
     getHotbarLabels: () => {
       try {
         if (mod && typeof mod.ccall === 'function') {
           return JSON.parse(mod.ccall('topcompat_get_hotbar_labels', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    getRecentChat: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_recent_chat', 'string', [], []));
         }
       } catch {}
       return null;
@@ -1894,10 +1910,66 @@ function installInputBridge() {
     { passive: false },
   );
 
-  // --- Desktop Keyboard ---
+  // --- Desktop Keyboard (Modern WASD + Enter-to-Chat OR Classic Click Mode) ---
+  const wasdHeld = new Set();
+  const WASD_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+  function syncWasdVector() {
+    if (!state.running || !state.wasmApi?.onJoystick) return;
+    let dx = 0;
+    let dy = 0;
+    if (wasdHeld.has('KeyA') || wasdHeld.has('ArrowLeft')) dx -= 1;
+    if (wasdHeld.has('KeyD') || wasdHeld.has('ArrowRight')) dx += 1;
+    if (wasdHeld.has('KeyW') || wasdHeld.has('ArrowUp')) dy -= 1;
+    if (wasdHeld.has('KeyS') || wasdHeld.has('ArrowDown')) dy += 1;
+    if (dx !== 0 && dy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      dx *= inv;
+      dy *= inv;
+    }
+    state.wasmApi.onJoystick(dx, dy);
+  }
+
+  function clearWasdMovement() {
+    if (wasdHeld.size > 0) {
+      wasdHeld.clear();
+      state.wasmApi?.onJoystick?.(0, 0);
+    }
+  }
+
   window.addEventListener('keydown', (ev) => {
     if (!state.running) return;
     if (document.activeElement === dom.mobileKbdInput) return;
+    if (dom.settingsModal && !dom.settingsModal.classList.contains('hidden')) return;
+
+    const isModernWasd = !state.touchEnabled && (state.settings?.pcControlMode || 'wasd') === 'wasd';
+    const textActive = Boolean(state.wasmApi?.isTextInputActive?.() === 1);
+
+    if (isModernWasd && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+      // Pressing Enter when NOT typing opens & focuses chat input cleanly!
+      if (ev.key === 'Enter' && !textActive) {
+        ev.preventDefault();
+        clearWasdMovement();
+        if (state.settings.chatMode !== 'default') {
+          setChatExpandedState(true);
+        }
+        state.wasmApi?.focusChatInput?.();
+        return;
+      }
+
+      // WASD / Arrow movement when NOT actively typing in a text box
+      if (!textActive && WASD_CODES.has(ev.code)) {
+        const ws = state.wasmApi?.getWorldState?.();
+        if (ws && ws.inWorld) {
+          ev.preventDefault();
+          if (!wasdHeld.has(ev.code)) {
+            wasdHeld.add(ev.code);
+            syncWasdVector();
+          }
+          return;
+        }
+      }
+    }
 
     const vk = eventToVk(ev);
     if (!vk) return;
@@ -1922,6 +1994,19 @@ function installInputBridge() {
         dispatchChar(8);
       } else if (ev.key === 'Enter') {
         dispatchChar(13);
+        if (isModernWasd && textActive) {
+          // After sending a chat message, release chat focus so WASD works immediately again!
+          window.setTimeout(() => {
+            state.wasmApi?.blurTextInput?.();
+            if (state.settings.chatMode !== 'default') {
+              setChatExpandedState(false);
+            }
+          }, 50);
+        }
+      } else if (ev.key === 'Escape') {
+        if (isModernWasd && textActive) {
+          state.wasmApi?.blurTextInput?.();
+        }
       } else if (ev.key.length === 1) {
         const cp = ev.key.charCodeAt(0);
         if (cp >= 32 && cp <= 255) {
@@ -1934,6 +2019,11 @@ function installInputBridge() {
   window.addEventListener('keyup', (ev) => {
     if (!state.running) return;
     if (document.activeElement === dom.mobileKbdInput) return;
+    if (wasdHeld.has(ev.code)) {
+      wasdHeld.delete(ev.code);
+      syncWasdVector();
+      return;
+    }
     const vk = eventToVk(ev);
     if (!vk) return;
     const isSys = Boolean(ev.altKey || vk === 0x79);
@@ -1942,6 +2032,7 @@ function installInputBridge() {
 
   // --- Window Focus / Visibility ---
   window.addEventListener('blur', () => {
+    clearWasdMovement();
     if (state.running) state.wasmApi?.onFocus?.(0);
   });
   window.addEventListener('focus', () => {
@@ -2024,8 +2115,9 @@ function installInputBridge() {
       if (ev.touches.length >= 2 && pinching) {
         const newDist = touchDist(ev.touches[0], ev.touches[1]);
         const delta = newDist - pinchDist;
-        if (Math.abs(delta) >= 6) {
-          state.wasmApi.onCameraZoom?.(-delta * 0.015);
+        if (Math.abs(delta) >= 5) {
+          // Full PC-equivalent pinch zoom range (routes to CCameraCtrl::MoveForwardBack!)
+          state.wasmApi.onCameraZoom?.(-delta * 0.032);
           pinchDist = newDist;
         }
         return;
@@ -2069,6 +2161,21 @@ function installInputBridge() {
     { passive: false },
   );
 
+  function syncMobileSoftKeyboard() {
+    if (!isTouchDevice() && !state.touchEnabled) return;
+    const check = () => {
+      const editing = Boolean(state.wasmApi?.isTextInputActive?.() === 1);
+      if (editing) {
+        dom.mobileKbdInput.value = '';
+        dom.mobileKbdInput.focus({ preventScroll: true });
+      } else if (document.activeElement === dom.mobileKbdInput) {
+        dom.mobileKbdInput.blur();
+      }
+    };
+    check();
+    window.setTimeout(check, 60);
+  }
+
   const endTouch = (ev) => {
     if (!state.running || !state.wasmApi) return;
     ev.preventDefault();
@@ -2076,15 +2183,25 @@ function installInputBridge() {
       if (touchPressSent) {
         state.wasmApi.onMouseButton?.(0, 0, lastTouchCanvasX, lastTouchCanvasY);
         touchPressSent = false;
+        syncMobileSoftKeyboard();
       } else if (singleTouchId !== null && !touchDraggingCam && !pinching) {
-        // Clean tap on 3D world -> send crisp left-click at exact tapped canvas position
         const x = lastTouchCanvasX;
         const y = lastTouchCanvasY;
-        state.wasmApi.onMouseMove?.(x, y, 0, 0);
-        state.wasmApi.onMouseButton?.(0, 1, x, y);
-        window.setTimeout(() => {
-          state.wasmApi?.onMouseButton?.(0, 0, x, y);
-        }, 45);
+        const ws = state.wasmApi.getWorldState?.();
+        const inWorld = Boolean(ws && ws.inWorld);
+        // When Mobile Touch HUD is ON, disable tap-to-walk on empty ground (prevents ghost walks!).
+        // Tapping NPCs/Monsters/Items or login/char-select screens still clicks cleanly!
+        const allowTapClick = !state.touchEnabled || !inWorld || Boolean(state.wasmApi.isEntityAt?.(x, y) === 1);
+        if (allowTapClick) {
+          state.wasmApi.onMouseMove?.(x, y, 0, 0);
+          state.wasmApi.onMouseButton?.(0, 1, x, y);
+          window.setTimeout(() => {
+            state.wasmApi?.onMouseButton?.(0, 0, x, y);
+            syncMobileSoftKeyboard();
+          }, 45);
+        } else {
+          syncMobileSoftKeyboard();
+        }
       }
       singleTouchId = null;
       touchDraggingCam = false;
@@ -2199,54 +2316,49 @@ function installInputBridge() {
     state.wasmApi?.attackNearest?.();
   });
 
-  // --- Camera Zoom +/- Buttons ---
-  dom.btnCamZoomIn?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    state.wasmApi?.onCameraZoom?.(-0.6);
-  });
-  dom.btnCamZoomOut?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    state.wasmApi?.onCameraZoom?.(0.6);
-  });
-
   // --- Force Landscape Fullscreen Button (inside Portrait Lock Overlay) ---
   dom.btnForceLandscape?.addEventListener('click', () => {
     enterMobileLandscapeFullscreen();
   });
 
-  // --- Mobile Native Keyboard Bridge & Chat Toggle ---
-  dom.btnMobileChatToggle?.addEventListener('click', (ev) => {
+  // --- Minimalist / Immersive Chat Expand & Collapse Controls ---
+  const openFullChat = (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    const s = state.settings;
-    s.mobileChatVisible = !s.mobileChatVisible;
-    savePlayerSettings(s);
-    applySettingsLive();
-    syncSettingsModalUi();
-  });
-
-  dom.btnMobileKbd?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (!state.settings.mobileChatVisible) {
-      state.settings.mobileChatVisible = true;
-      savePlayerSettings(state.settings);
-      applySettingsLive();
-      syncSettingsModalUi();
+    setChatExpandedState(true);
+    state.wasmApi?.focusChatInput?.();
+    if (isTouchDevice() || state.touchEnabled) {
+      dom.mobileKbdInput.value = '';
+      dom.mobileKbdInput.focus({ preventScroll: true });
     }
-    dom.mobileKbdInput.value = '';
-    dom.mobileKbdInput.focus();
-  });
-
-  // --- Skill Wheel Page Switcher (F1-F6 / F7-F12) & Raw Hotbar Edit Toggle ---
-  dom.btnSkillPage?.addEventListener('click', (ev) => {
+  };
+  dom.minimalChatFeed?.addEventListener('click', openFullChat);
+  dom.immersiveChatPill?.addEventListener('click', openFullChat);
+  dom.btnCollapseChat?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    state.skillPage = state.skillPage === 0 ? 1 : 0;
-    dom.btnSkillPage.textContent = state.skillPage === 0 ? '1–6' : '7–12';
+    setChatExpandedState(false);
+    if (document.activeElement === dom.mobileKbdInput) {
+      dom.mobileKbdInput.blur();
+    }
+  });
+
+  // --- Skill Wheel Segmented Page Switcher (I: F1-F6 / II: F7-F12) & Raw Hotbar Edit Toggle ---
+  const setSkillPage = (page) => {
+    state.skillPage = page === 1 ? 1 : 0;
+    dom.btnSkillPage1?.classList.toggle('active', state.skillPage === 0);
+    dom.btnSkillPage2?.classList.toggle('active', state.skillPage === 1);
     refreshMobileSkillWheel();
+  };
+  dom.btnSkillPage1?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    setSkillPage(0);
+  });
+  dom.btnSkillPage2?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    setSkillPage(1);
   });
 
   dom.btnFastbarEdit?.addEventListener('click', (ev) => {
@@ -2517,10 +2629,143 @@ function startMetricsLoop() {
   }, 15000);
 
   window.setInterval(() => {
-    if (state.running && state.touchEnabled && !document.hidden) {
-      refreshMobileSkillWheel();
+    if (state.running && !document.hidden) {
+      if (state.touchEnabled) refreshMobileSkillWheel();
+      refreshChatOverlay();
     }
-  }, 1200);
+  }, 900);
+}
+
+// ============================================================================
+// Lightweight 32x32 TGA Game Icon Decoder (for real F1-F12 icons on Mobile HUD)
+// ============================================================================
+const gameIconCache = new Map();
+const gameIconPending = new Set();
+
+function decodeTgaToDataUrl(u8) {
+  if (!u8 || u8.length < 18) return null;
+  const idLen = u8[0];
+  const colorMapType = u8[1];
+  const imgType = u8[2];
+  const w = u8[12] | (u8[13] << 8);
+  const h = u8[14] | (u8[15] << 8);
+  const bpp = u8[16];
+  const desc = u8[17];
+  if (colorMapType !== 0 || (imgType !== 2 && imgType !== 10) || w <= 0 || h <= 0 || w > 256 || h > 256) {
+    return null;
+  }
+  const bytesPerPx = bpp >> 3;
+  if (bytesPerPx !== 2 && bytesPerPx !== 3 && bytesPerPx !== 4) return null;
+
+  const pixels = new Uint8ClampedArray(w * h * 4);
+  let src = 18 + idLen;
+  const topOrigin = (desc & 0x20) !== 0;
+  let pxIdx = 0;
+  const totalPx = w * h;
+
+  const writePixel = (dstIdx, off) => {
+    if (bytesPerPx === 4) {
+      pixels[dstIdx]     = u8[off + 2];
+      pixels[dstIdx + 1] = u8[off + 1];
+      pixels[dstIdx + 2] = u8[off];
+      pixels[dstIdx + 3] = u8[off + 3];
+    } else if (bytesPerPx === 3) {
+      pixels[dstIdx]     = u8[off + 2];
+      pixels[dstIdx + 1] = u8[off + 1];
+      pixels[dstIdx + 2] = u8[off];
+      pixels[dstIdx + 3] = 255;
+    } else {
+      const v = u8[off] | (u8[off + 1] << 8);
+      pixels[dstIdx]     = ((v >> 10) & 0x1f) << 3;
+      pixels[dstIdx + 1] = ((v >> 5) & 0x1f) << 3;
+      pixels[dstIdx + 2] = (v & 0x1f) << 3;
+      pixels[dstIdx + 3] = 255;
+    }
+  };
+
+  if (imgType === 2) {
+    for (let i = 0; i < totalPx && src + bytesPerPx <= u8.length; i++) {
+      const x = i % w;
+      const y = topOrigin ? Math.floor(i / w) : h - 1 - Math.floor(i / w);
+      writePixel((y * w + x) * 4, src);
+      src += bytesPerPx;
+    }
+  } else {
+    while (pxIdx < totalPx && src < u8.length) {
+      const hdr = u8[src++];
+      const count = (hdr & 0x7f) + 1;
+      if (hdr & 0x80) {
+        for (let k = 0; k < count && pxIdx < totalPx; k++, pxIdx++) {
+          const x = pxIdx % w;
+          const y = topOrigin ? Math.floor(pxIdx / w) : h - 1 - Math.floor(pxIdx / w);
+          writePixel((y * w + x) * 4, src);
+        }
+        src += bytesPerPx;
+      } else {
+        for (let k = 0; k < count && pxIdx < totalPx && src + bytesPerPx <= u8.length; k++, pxIdx++) {
+          const x = pxIdx % w;
+          const y = topOrigin ? Math.floor(pxIdx / w) : h - 1 - Math.floor(pxIdx / w);
+          writePixel((y * w + x) * 4, src);
+          src += bytesPerPx;
+        }
+      }
+    }
+  }
+
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.putImageData(new ImageData(pixels, w, h), 0, 0);
+  return c.toDataURL('image/png');
+}
+
+function requestGameIconUrl(iconFile) {
+  if (!iconFile) return null;
+  const clean = iconFile.replace(/\\/g, '/').replace(/^\/+/, '');
+  const key = clean.toLowerCase();
+  if (gameIconCache.has(key)) return gameIconCache.get(key);
+  if (gameIconPending.has(key)) return null;
+
+  const candidates = clean.includes('/')
+    ? [clean]
+    : [`texture/icon/${clean}.tga`, `texture/icon/${clean}`];
+
+  const modFS = state.module?.FS || window.FS;
+  if (modFS) {
+    for (const rel of candidates) {
+      try {
+        const bytes = modFS.readFile(rel);
+        const url = decodeTgaToDataUrl(bytes);
+        if (url) {
+          gameIconCache.set(key, url);
+          return url;
+        }
+      } catch {}
+    }
+  }
+
+  // Fallback: async fetch from gateway asset server once (cached!)
+  if (window.__TOP_ASSET_BASE__) {
+    gameIconPending.add(key);
+    const assetIdx = window.__TOP_ASSET_INDEX__ || {};
+    const resolved = candidates.map((p) => assetIdx[p.toLowerCase()]).find(Boolean) || candidates[0];
+    const enc = resolved.split('/').map(encodeURIComponent).join('/');
+    fetch(`${window.__TOP_ASSET_BASE__}/${enc}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((buf) => {
+        if (buf) {
+          const url = decodeTgaToDataUrl(new Uint8Array(buf));
+          if (url) {
+            gameIconCache.set(key, url);
+            refreshMobileSkillWheel();
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => gameIconPending.delete(key));
+  }
+  return null;
 }
 
 function refreshMobileSkillWheel() {
@@ -2530,35 +2775,133 @@ function refreshMobileSkillWheel() {
     const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
     const slotIdx = base + pos;
     const keyEl = btn.querySelector('.sk-key');
-    const lblEl = btn.querySelector('.sk-lbl');
+    const qtyEl = btn.querySelector('.sk-qty');
+    const icoEl = btn.querySelector('.sk-ico');
     if (keyEl) keyEl.textContent = `F${slotIdx + 1}`;
     const info = Array.isArray(labels) ? labels[slotIdx] : null;
     if (info && info.filled) {
       btn.classList.add('filled');
-      const shortName = (info.name || '').trim().slice(0, 7);
-      const qtyTxt = info.qty > 1 ? `${info.qty}` : '';
-      if (lblEl) lblEl.textContent = qtyTxt ? `${shortName.slice(0, 4)} ${qtyTxt}` : shortName;
+      const iconUrl = requestGameIconUrl(info.icon);
+      if (icoEl && iconUrl) {
+        if (icoEl.src !== iconUrl) icoEl.src = iconUrl;
+        icoEl.classList.remove('hidden');
+        btn.classList.add('has-ico');
+      } else if (icoEl) {
+        icoEl.classList.add('hidden');
+        btn.classList.remove('has-ico');
+      }
+      if (qtyEl) qtyEl.textContent = info.qty > 1 ? String(info.qty) : '';
       btn.title = `F${slotIdx + 1}: ${info.name || 'Skill'}${info.qty > 1 ? ` (x${info.qty})` : ''}`;
     } else {
-      btn.classList.remove('filled');
-      if (lblEl) lblEl.textContent = '';
+      btn.classList.remove('filled', 'has-ico');
+      if (icoEl) icoEl.classList.add('hidden');
+      if (qtyEl) qtyEl.textContent = '';
       btn.title = `F${slotIdx + 1} (vazio)`;
     }
   });
+}
+
+// ============================================================================
+// Minimalist Auto-Fade & Immersive Chat Overlay Engine (PC & Mobile)
+// ============================================================================
+let chatExpanded = false;
+const chatSeenTimes = new Map(); // id -> timestampMs when first seen
+let chatUnreadCount = 0;
+
+function setChatExpandedState(expanded) {
+  chatExpanded = Boolean(expanded);
+  if (chatExpanded) {
+    chatUnreadCount = 0;
+  }
+  state.wasmApi?.setChatExpanded?.(chatExpanded ? 1 : 0);
+  refreshChatOverlay();
+}
+
+function refreshChatOverlay() {
+  const mode = state.settings?.chatMode || (isMobileViewport() ? 'minimal' : 'default');
+  const pcAnchor = !state.touchEnabled;
+  const ws = state.wasmApi?.getWorldState?.();
+  const inWorld = Boolean(ws && ws.inWorld);
+
+  dom.minimalChatFeed?.classList.toggle('pc-anchor', pcAnchor);
+  dom.immersiveChatPill?.classList.toggle('pc-anchor', pcAnchor);
+  dom.btnCollapseChat?.classList.toggle('pc-anchor', pcAnchor);
+
+  if (!inWorld || mode === 'default') {
+    dom.minimalChatFeed?.classList.add('hidden');
+    dom.immersiveChatPill?.classList.add('hidden');
+    dom.btnCollapseChat?.classList.add('hidden');
+    return;
+  }
+
+  if (chatExpanded) {
+    dom.minimalChatFeed?.classList.add('hidden');
+    dom.immersiveChatPill?.classList.add('hidden');
+    dom.btnCollapseChat?.classList.remove('hidden');
+    return;
+  }
+
+  dom.btnCollapseChat?.classList.add('hidden');
+  const recent = state.wasmApi?.getRecentChat?.() || [];
+  const now = performance.now();
+  for (const msg of recent) {
+    const sig = `${msg.id}::${msg.text}`;
+    if (!chatSeenTimes.has(sig)) {
+      chatSeenTimes.set(sig, now);
+      if (mode === 'immersive') chatUnreadCount++;
+    }
+  }
+
+  if (mode === 'minimal') {
+    dom.immersiveChatPill?.classList.add('hidden');
+    dom.minimalChatFeed?.classList.remove('hidden');
+    if (dom.minimalChatFeed) {
+      // Show only recent messages (last 9 seconds) cleanly without any black box!
+      const fresh = recent
+        .filter((m) => now - (chatSeenTimes.get(`${m.id}::${m.text}`) || now) < 9000)
+        .slice(-4);
+      if (fresh.length === 0) {
+        dom.minimalChatFeed.classList.add('empty');
+        dom.minimalChatFeed.innerHTML = '<span class="min-chat-hint">💬 Chat</span>';
+      } else {
+        dom.minimalChatFeed.classList.remove('empty');
+        dom.minimalChatFeed.innerHTML = '';
+        for (const m of fresh) {
+          const div = document.createElement('div');
+          div.className = `min-chat-line${m.kind === 'sys' ? ' sys' : ''}`;
+          div.textContent = m.text;
+          dom.minimalChatFeed.appendChild(div);
+        }
+      }
+    }
+  } else {
+    // mode === 'immersive'
+    dom.minimalChatFeed?.classList.add('hidden');
+    dom.immersiveChatPill?.classList.remove('hidden');
+    if (dom.chatUnreadBadge) {
+      if (chatUnreadCount > 0) {
+        dom.chatUnreadBadge.textContent = chatUnreadCount > 99 ? '99+' : String(chatUnreadCount);
+        dom.chatUnreadBadge.classList.remove('hidden');
+      } else {
+        dom.chatUnreadBadge.classList.add('hidden');
+      }
+    }
+  }
 }
 
 function applySettingsLive() {
   const s = state.settings;
   if (!s) return;
   document.documentElement.style.setProperty('--mob-hud-opacity', String((s.hudOpacity || 90) / 100));
-  if (dom.btnMobileChatToggle) {
-    dom.btnMobileChatToggle.classList.toggle('active', Boolean(s.mobileChatVisible));
-  }
   if (!state.running || !state.wasmApi) return;
+
+  const chatModeInt = s.chatMode === 'minimal' ? 1 : s.chatMode === 'immersive' ? 2 : 0;
+  if (chatModeInt === 0) chatExpanded = false;
 
   state.wasmApi.setFpsCap?.(s.fpsCap);
   state.wasmApi.setRenderScale?.(s.renderScale);
-  state.wasmApi.setMobileChatVisible?.(s.mobileChatVisible ? 1 : 0);
+  state.wasmApi.setChatMode?.(chatModeInt);
+  state.wasmApi.setPcWasdMode?.((s.pcControlMode || 'wasd') === 'wasd' ? 1 : 0);
   state.wasmApi.applySettings?.(
     s.textureLod,
     s.groundMark ? 1 : 0,
@@ -2571,6 +2914,7 @@ function applySettingsLive() {
     s.musicVol,
     s.sfxVol,
   );
+  refreshChatOverlay();
 }
 
 function syncSettingsModalUi() {
@@ -2589,6 +2933,12 @@ function syncSettingsModalUi() {
   document.querySelectorAll('#set-mob-ui-group [data-mobui]').forEach((b) => {
     b.classList.toggle('active', b.getAttribute('data-mobui') === s.mobileUiSize);
   });
+  document.querySelectorAll('#set-chat-mode-group [data-chatmode]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-chatmode') === (s.chatMode || 'minimal'));
+  });
+  document.querySelectorAll('#set-pc-ctrl-group [data-pcctrl]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-pcctrl') === (s.pcControlMode || 'wasd'));
+  });
 
   if (dom.setAntialias) dom.setAntialias.checked = Boolean(s.antialias);
   if (dom.setGroundMark) dom.setGroundMark.checked = Boolean(s.groundMark);
@@ -2598,7 +2948,6 @@ function syncSettingsModalUi() {
   if (dom.setBars) dom.setBars.checked = Boolean(s.showBars);
   if (dom.setHudOpacity) dom.setHudOpacity.value = String(s.hudOpacity);
   if (dom.setHudOpacityVal) dom.setHudOpacityVal.textContent = `${s.hudOpacity}%`;
-  if (dom.setMobileChat) dom.setMobileChat.checked = Boolean(s.mobileChatVisible);
   if (dom.setMusicVol) dom.setMusicVol.value = String(s.musicVol);
   if (dom.setMusicVal) dom.setMusicVal.textContent = String(s.musicVol);
   if (dom.setSfxVol) dom.setSfxVol.value = String(s.sfxVol);
@@ -2661,6 +3010,12 @@ function wireSettingsModal() {
   document.querySelectorAll('#set-mob-ui-group [data-mobui]').forEach((btn) => {
     btn.addEventListener('click', () => update({ mobileUiSize: btn.getAttribute('data-mobui') }));
   });
+  document.querySelectorAll('#set-chat-mode-group [data-chatmode]').forEach((btn) => {
+    btn.addEventListener('click', () => update({ chatMode: btn.getAttribute('data-chatmode') }));
+  });
+  document.querySelectorAll('#set-pc-ctrl-group [data-pcctrl]').forEach((btn) => {
+    btn.addEventListener('click', () => update({ pcControlMode: btn.getAttribute('data-pcctrl') }));
+  });
 
   dom.setAntialias?.addEventListener('change', () => update({ antialias: dom.setAntialias.checked }));
   dom.setGroundMark?.addEventListener('change', () => update({ groundMark: dom.setGroundMark.checked }));
@@ -2668,7 +3023,6 @@ function wireSettingsModal() {
   dom.setApparel?.addEventListener('change', () => update({ apparel: dom.setApparel.checked }));
   dom.setMounts?.addEventListener('change', () => update({ showMounts: dom.setMounts.checked }));
   dom.setBars?.addEventListener('change', () => update({ showBars: dom.setBars.checked }));
-  dom.setMobileChat?.addEventListener('change', () => update({ mobileChatVisible: dom.setMobileChat.checked }));
   dom.setHudOpacity?.addEventListener('input', () => update({ hudOpacity: Number(dom.setHudOpacity.value) }));
   dom.setMusicVol?.addEventListener('input', () => update({ musicVol: Number(dom.setMusicVol.value) }));
   dom.setSfxVol?.addEventListener('input', () => update({ sfxVol: Number(dom.setSfxVol.value) }));
