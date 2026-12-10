@@ -85,7 +85,6 @@ const dom = {
   mmRadarWrap: document.getElementById('mm-radar-wrap'),
   btnMmZoomOut: document.getElementById('btn-mm-zoom-out'),
   btnMmZoomIn: document.getElementById('btn-mm-zoom-in'),
-  btnMmOpenFull: document.getElementById('btn-mm-open-full'),
   btnMmStopNav: document.getElementById('btn-mm-stop-nav'),
   modernFullmapModal: document.getElementById('modern-fullmap-modal'),
   fullmapCanvasWrap: document.getElementById('fullmap-canvas-wrap'),
@@ -104,7 +103,6 @@ const dom = {
   fullmapPoiList: document.getElementById('fullmap-poi-list'),
   fullmapCursorInfo: document.getElementById('fullmap-cursor-info'),
   btnFmStopWalk: document.getElementById('btn-fm-stop-walk'),
-  btnFmWalkPin: document.getElementById('btn-fm-walk-pin'),
   mobileKbdBar: document.getElementById('mobile-kbd-bar'),
   mobileKbdForm: document.getElementById('mobile-kbd-form'),
   mobileChatHistory: document.getElementById('mobile-chat-history'),
@@ -124,22 +122,35 @@ const dom = {
   pickerGrid: document.getElementById('picker-grid'),
   btnClosePicker: document.getElementById('btn-close-picker'),
   btnPickerClear: document.getElementById('btn-picker-clear'),
-  mobRpgModal: document.getElementById('mob-rpg-modal'),
-  rpgPaneBag: document.getElementById('rpg-pane-bag'),
-  rpgEquipGrid: document.getElementById('rpg-equip-grid'),
+  rpgWindowsLayer: document.getElementById('rpg-windows-layer'),
+  bagDragGhost: document.getElementById('bag-drag-ghost'),
+  winBag: document.getElementById('win-bag'),
+  winStatus: document.getElementById('win-status'),
+  winSkills: document.getElementById('win-skills'),
+  winQuests: document.getElementById('win-quests'),
+  rpgBagLockBadge: document.getElementById('rpg-bag-lock-badge'),
+  bagCharName: document.getElementById('bag-char-name'),
+  bagCharMeta: document.getElementById('bag-char-meta'),
+  bagCharViewport: document.getElementById('bag-char-viewport'),
+  bagCharCanvas: document.getElementById('bag-char-canvas'),
+  bagStatAtk: document.getElementById('bag-stat-atk'),
+  bagStatDef: document.getElementById('bag-stat-def'),
+  bagStatHit: document.getElementById('bag-stat-hit'),
+  bagStatFlee: document.getElementById('bag-stat-flee'),
+  rpgEquipLeft: document.getElementById('rpg-equip-left'),
+  rpgEquipRight: document.getElementById('rpg-equip-right'),
   rpgBagGrid: document.getElementById('rpg-bag-grid'),
+  rpgTempGrid: document.getElementById('rpg-temp-grid'),
   rpgBagDetail: document.getElementById('rpg-bag-detail'),
   rpgBagGold: document.getElementById('rpg-bag-gold'),
   rpgBagImp: document.getElementById('rpg-bag-imp'),
   rpgBagCap: document.getElementById('rpg-bag-cap'),
+  rpgTempCap: document.getElementById('rpg-temp-cap'),
   rpgPaneStatus: document.getElementById('rpg-pane-status'),
-  rpgPaneSkills: document.getElementById('rpg-pane-skills'),
-  rpgPaneQuests: document.getElementById('rpg-pane-quests'),
   rpgSkillPoints: document.getElementById('rpg-skill-points'),
   rpgSkillsList: document.getElementById('rpg-skills-list'),
   rpgQuestsList: document.getElementById('rpg-quests-list'),
   rpgQuestDetail: document.getElementById('rpg-quest-detail'),
-  btnCloseRpg: document.getElementById('btn-close-rpg'),
   hudEditorOverlay: document.getElementById('hud-editor-overlay'),
   hudEditorLayer: document.getElementById('hud-editor-layer'),
   hudEditorToolbar: document.getElementById('hud-editor-toolbar'),
@@ -1785,8 +1796,24 @@ function bindWasmExports(mod) {
     },
     useBagItem: fn('_topcompat_use_bag_item'),
     unequipSlot: fn('_topcompat_unequip_slot'),
+    unequipSlotTo: fn('_topcompat_unequip_slot_to'),
+    popTempBagItem: fn('_topcompat_pop_temp_bag_item'),
     swapBagItems: fn('_topcompat_swap_bag_items'),
     throwBagItem: fn('_topcompat_throw_bag_item'),
+    renderCharPreviewRgba: (yawDeg = 0, forceRefresh = 0) => {
+      try {
+        const renderFn = mod._topcompat_render_char_preview;
+        const ptrFn = mod._topcompat_get_char_preview_buf;
+        if (typeof renderFn !== 'function' || typeof ptrFn !== 'function') return null;
+        const ok = renderFn(yawDeg | 0, forceRefresh ? 1 : 0);
+        if (!ok) return null;
+        const ptr = ptrFn();
+        const heap = mod.HEAPU8 || (typeof HEAPU8 !== 'undefined' ? HEAPU8 : null);
+        if (!heap || !ptr) return null;
+        return new Uint8ClampedArray(heap.buffer, ptr, 192 * 240 * 4);
+      } catch {}
+      return null;
+    },
     getMapState: () => {
       try {
         if (mod && typeof mod.ccall === 'function') {
@@ -2195,13 +2222,6 @@ function installInputBridge() {
       }
       return;
     }
-    if (dom.mobRpgModal && !dom.mobRpgModal.classList.contains('hidden')) {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        closeMobRpgModal();
-      }
-      return;
-    }
     if (dom.hudEditorOverlay && !dom.hudEditorOverlay.classList.contains('hidden')) {
       if (ev.key === 'Escape') {
         ev.preventDefault();
@@ -2209,22 +2229,28 @@ function installInputBridge() {
       }
       return;
     }
+    // Floating RPG windows are NON-BLOCKING so you can walk (WASD/Joystick) & fight while browsing them!
+    // Only Escape closes the topmost open floating window.
+    if (ev.key === 'Escape' && hasOpenRpgWindow()) {
+      ev.preventDefault();
+      closeTopRpgWindow();
+      return;
+    }
 
     const isModernWasd = !state.touchEnabled && (state.settings?.pcControlMode || 'wasd') === 'wasd';
     const textActive = Boolean(state.wasmApi?.isTextInputActive?.() === 1);
 
-    // Direct Alt+E/A/S/Q/M shortcuts for Modern Menus & Full Map (works even when canvas isn't focused!)
+    // Direct Alt+E/A/S/Q/M shortcuts for Independent Modern Windows & Full Map
     if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !textActive && !ev.repeat) {
       const ws = state.wasmApi?.getWorldState?.();
       if (ws && ws.inWorld) {
         const k = (ev.code || '').toUpperCase();
         if (state.settings?.modernMenus) {
-          const mapKeyToTab = { KEYE: 'bag', KEYA: 'status', KEYS: 'skills', KEYQ: 'quests' };
-          const tab = mapKeyToTab[k];
-          if (tab) {
+          const mapKeyToWin = { KEYE: 'bag', KEYA: 'status', KEYS: 'skills', KEYQ: 'quests' };
+          const winName = mapKeyToWin[k];
+          if (winName) {
             ev.preventDefault();
-            if (mobRpgOpen && mobRpgTab === tab) closeMobRpgModal();
-            else openMobRpgModal(tab);
+            toggleRpgWindow(winName);
             return;
           }
         }
@@ -3012,11 +3038,7 @@ function installInputBridge() {
       dom.btnMobExtraFan?.classList.remove('active');
       if (key === 'bag' || key === 'status' || key === 'skills' || key === 'quests') {
         if (state.settings?.modernMenus) {
-          if (mobRpgOpen && mobRpgTab === key) {
-            closeMobRpgModal();
-          } else {
-            openMobRpgModal(key);
-          }
+          toggleRpgWindow(key);
           return;
         }
       }
@@ -3336,7 +3358,9 @@ function syncActiveWindowHighlights() {
   const mask = state.wasmApi?.getOpenWindowsMask?.() || 0;
   document.querySelectorAll('[data-win-bit]').forEach((btn) => {
     const bit = Number(btn.getAttribute('data-win-bit')) || 0;
-    btn.classList.toggle('active', (mask & bit) !== 0);
+    const key = btn.getAttribute('data-win-toggle');
+    const modernActive = Boolean(key && state.settings?.modernMenus && openRpgWindows.has(key));
+    btn.classList.toggle('active', modernActive || (mask & bit) !== 0);
   });
   dom.btnMobClosePopup?.classList.toggle('hidden', (mask & 32) === 0);
 }
@@ -3667,8 +3691,8 @@ function applySettingsLive() {
     s.musicVol,
     s.sfxVol,
   );
-  // Close modern modals if player turned them off in Settings
-  if (!s.modernMenus && mobRpgOpen) closeMobRpgModal();
+  // Close modern modals/windows if player turned them off in Settings
+  if (!s.modernMenus) closeAllRpgWindows();
   if (!s.modernBigmap && fullMapOpen) closeFullMapModal();
   const ws = state.wasmApi.getWorldState?.();
   refreshModernMinimapVisibility(Boolean(ws && ws.inWorld));
@@ -3828,13 +3852,12 @@ function wireSettingsModal() {
 // Dock Buttons, Hide/Show Any Element, Individual + Global Opacity!)
 // ============================================================================
 const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v1';
-const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'map', 'settings'];
+const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'settings'];
 const DOCK_BUTTON_LABELS = {
   bag:      { label: 'Botão Bolsa',         shortLabel: 'Bolsa' },
   status:   { label: 'Botão Status',        shortLabel: 'Status' },
   skills:   { label: 'Botão Skills',        shortLabel: 'Skills' },
   quests:   { label: 'Botão Quests',        shortLabel: 'Quests' },
-  map:      { label: 'Botão Mapa',          shortLabel: 'Mapa' },
   settings: { label: 'Botão Configurações', shortLabel: 'Config' },
 };
 
@@ -4702,16 +4725,153 @@ function wireHudEditorControls() {
 }
 
 // ============================================================================
-// Native-Style Mobile Pirate-RPG Modal (Status, Skills & Quests)
+// Independent Non-Blocking Floating Pirate-RPG Windows (Bolsa, Status, Skills, Quests)
+// - Each button opens its own dedicated window
+// - Play, move (WASD / Joystick / Click-to-Walk) and cast while windows are open!
+// - Full Drag & Drop in Bolsa (Slots, Equipment, 3D Paper-Doll, Temporary Bag, Fastbar)
 // ============================================================================
-let mobRpgOpen = false;
-let mobRpgTab = 'status';
+const openRpgWindows = new Set(); // subset of 'bag' | 'status' | 'skills' | 'quests'
+const openRpgOrder = [];          // z-index stacking order (most recent last)
+let rpgZTop = 46;
 let mobRpgSkillFilter = 'all';
 let mobRpgBagFilter = 'all';
-let mobRpgSelectedBagKey = null; // 'bag:<slot>' | 'eq:<link>'
+let bagStorageTab = 'main';       // 'main' | 'temp'
+let mobRpgSelectedBagKey = null;  // 'bag:<slot>' | 'eq:<link>' | 'temp:<slot>'
 let mobRpgThrowArmedSlot = -1;
 let mobRpgAbandonArmedId = -1;
 let mobRpgRefreshTimer = 0;
+let bagCharPreviewTimer = 0;
+let bagCharYaw = 172;
+let bagDragActive = null; // { kind: 'bag'|'eq'|'temp', slot/link, item, startX, startY, dragging, iconUrl }
+
+function getRpgWinEl(winName) {
+  if (winName === 'bag') return dom.winBag;
+  if (winName === 'status') return dom.winStatus;
+  if (winName === 'skills') return dom.winSkills;
+  if (winName === 'quests') return dom.winQuests;
+  return null;
+}
+
+function hasOpenRpgWindow() {
+  return openRpgWindows.size > 0;
+}
+
+function bringRpgWindowToFront(winName) {
+  const el = getRpgWinEl(winName);
+  if (!el) return;
+  rpgZTop += 1;
+  el.style.zIndex = String(rpgZTop);
+  const idx = openRpgOrder.indexOf(winName);
+  if (idx >= 0) openRpgOrder.splice(idx, 1);
+  openRpgOrder.push(winName);
+}
+
+function ensureRpgRefreshLoops() {
+  if (openRpgWindows.size > 0 && !mobRpgRefreshTimer) {
+    mobRpgRefreshTimer = window.setInterval(() => {
+      if (!state.running || openRpgWindows.size === 0) return;
+      if (openRpgWindows.has('bag') && !bagDragActive) renderRpgBag();
+      if (openRpgWindows.has('status')) renderRpgStatus();
+      if (openRpgWindows.has('skills')) renderRpgSkills();
+      if (openRpgWindows.has('quests')) renderRpgQuests();
+    }, 950);
+  } else if (openRpgWindows.size === 0 && mobRpgRefreshTimer) {
+    window.clearInterval(mobRpgRefreshTimer);
+    mobRpgRefreshTimer = 0;
+  }
+
+  if (openRpgWindows.has('bag') && !bagCharPreviewTimer) {
+    renderBagCharPreview(true);
+    bagCharPreviewTimer = window.setInterval(() => {
+      if (state.running && openRpgWindows.has('bag')) {
+        renderBagCharPreview(false);
+      }
+    }, 110);
+  } else if (!openRpgWindows.has('bag') && bagCharPreviewTimer) {
+    window.clearInterval(bagCharPreviewTimer);
+    bagCharPreviewTimer = 0;
+  }
+}
+
+function openRpgWindow(winName) {
+  const el = getRpgWinEl(winName);
+  if (!el || !state.running) return;
+  // On compact mobile screens, keep 1 floating RPG window open at a time so joystick + combat pad stay completely unobstructed!
+  if (isMobileViewport()) {
+    for (const other of Array.from(openRpgWindows)) {
+      if (other !== winName) closeRpgWindow(other);
+    }
+  }
+  openRpgWindows.add(winName);
+  el.classList.remove('hidden');
+  bringRpgWindowToFront(winName);
+  mobRpgAbandonArmedId = -1;
+  mobRpgThrowArmedSlot = -1;
+  if (winName === 'quests') {
+    const q = state.wasmApi?.getQuestsState?.();
+    if (q && q.quests?.length > 0 && (!q.detail || q.selectedId === 65535)) {
+      state.wasmApi?.selectQuest?.(q.quests[0].id);
+    }
+  }
+  if (winName === 'bag') {
+    renderRpgBag();
+    renderBagCharPreview(true);
+  } else if (winName === 'status') {
+    renderRpgStatus();
+  } else if (winName === 'skills') {
+    renderRpgSkills();
+  } else if (winName === 'quests') {
+    renderRpgQuests();
+  }
+  ensureRpgRefreshLoops();
+  syncActiveWindowHighlights();
+}
+
+function closeRpgWindow(winName) {
+  const el = getRpgWinEl(winName);
+  openRpgWindows.delete(winName);
+  const idx = openRpgOrder.indexOf(winName);
+  if (idx >= 0) openRpgOrder.splice(idx, 1);
+  if (el) el.classList.add('hidden');
+  if (winName === 'bag') {
+    mobRpgThrowArmedSlot = -1;
+    cancelBagDrag();
+  }
+  if (winName === 'quests') mobRpgAbandonArmedId = -1;
+  ensureRpgRefreshLoops();
+  syncActiveWindowHighlights();
+}
+
+function toggleRpgWindow(winName) {
+  if (openRpgWindows.has(winName)) closeRpgWindow(winName);
+  else openRpgWindow(winName);
+}
+
+function closeTopRpgWindow() {
+  if (openRpgOrder.length === 0) return;
+  closeRpgWindow(openRpgOrder[openRpgOrder.length - 1]);
+}
+
+function closeAllRpgWindows() {
+  for (const w of Array.from(openRpgWindows)) {
+    closeRpgWindow(w);
+  }
+}
+
+// Backwards-compatible aliases
+function openMobRpgModal(tab = 'status') { openRpgWindow(tab); }
+function closeMobRpgModal() { closeAllRpgWindows(); }
+
+function renderBagCharPreview(forceRefresh = false) {
+  const canvas = dom.bagCharCanvas;
+  if (!canvas || !state.wasmApi?.renderCharPreviewRgba) return;
+  const rgba = state.wasmApi.renderCharPreviewRgba(Math.round(bagCharYaw), forceRefresh ? 1 : 0);
+  if (!rgba) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const imgData = new ImageData(new Uint8ClampedArray(rgba), 192, 240);
+  ctx.putImageData(imgData, 0, 0);
+}
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -4761,58 +4921,6 @@ function extractQuestCoords(text) {
   return out;
 }
 
-function openMobRpgModal(tab = 'status') {
-  if (!dom.mobRpgModal || !state.running) return;
-  mobRpgOpen = true;
-  mobRpgTab = tab;
-  mobRpgAbandonArmedId = -1;
-  dom.mobRpgModal.classList.remove('hidden');
-  switchMobRpgTab(tab);
-  if (mobRpgRefreshTimer) window.clearInterval(mobRpgRefreshTimer);
-  mobRpgRefreshTimer = window.setInterval(() => {
-    if (mobRpgOpen && state.running) {
-      renderMobRpgActivePane();
-    }
-  }, 950);
-}
-
-function closeMobRpgModal() {
-  mobRpgOpen = false;
-  mobRpgAbandonArmedId = -1;
-  if (mobRpgRefreshTimer) {
-    window.clearInterval(mobRpgRefreshTimer);
-    mobRpgRefreshTimer = 0;
-  }
-  dom.mobRpgModal?.classList.add('hidden');
-  syncActiveWindowHighlights();
-  if (state.running) dom.canvas.focus({ preventScroll: true });
-}
-
-function switchMobRpgTab(tab) {
-  mobRpgTab = tab;
-  mobRpgAbandonArmedId = -1;
-  document.querySelectorAll('[data-rpg-tab]').forEach((b) => {
-    b.classList.toggle('active', b.getAttribute('data-rpg-tab') === tab);
-  });
-  document.querySelectorAll('[data-rpg-pane]').forEach((p) => {
-    p.classList.toggle('hidden', p.getAttribute('data-rpg-pane') !== tab);
-  });
-  if (tab === 'quests') {
-    const q = state.wasmApi?.getQuestsState?.();
-    if (q && q.quests?.length > 0 && (!q.detail || q.selectedId === 65535)) {
-      state.wasmApi?.selectQuest?.(q.quests[0].id);
-    }
-  }
-  renderMobRpgActivePane();
-}
-
-function renderMobRpgActivePane() {
-  if (mobRpgTab === 'bag') renderRpgBag();
-  else if (mobRpgTab === 'status') renderRpgStatus();
-  else if (mobRpgTab === 'skills') renderRpgSkills();
-  else if (mobRpgTab === 'quests') renderRpgQuests();
-}
-
 function findFirstAvailableItemSlot(isConsumable) {
   const labels = state.wasmApi?.getHotbarLabels?.() || [];
   const order = isConsumable ? [4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3] : [6, 7, 8, 9, 10, 11, 4, 5, 0, 1, 2, 3];
@@ -4822,100 +4930,361 @@ function findFirstAvailableItemSlot(isConsumable) {
   return isConsumable ? 4 : 6;
 }
 
+function clearBagDropHighlights() {
+  document.querySelectorAll('.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
+  document.querySelectorAll('.dragging-src').forEach((el) => el.classList.remove('dragging-src'));
+}
+
+function cancelBagDrag() {
+  bagDragActive = null;
+  clearBagDropHighlights();
+  if (dom.bagDragGhost) {
+    dom.bagDragGhost.classList.add('hidden');
+    dom.bagDragGhost.classList.remove('drop-outside');
+    dom.bagDragGhost.innerHTML = '';
+  }
+}
+
+function startBagItemPointerDrag(ev, payload, srcEl) {
+  if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
+  bagDragActive = {
+    ...payload,
+    pointerId: ev.pointerId,
+    startX: ev.clientX,
+    startY: ev.clientY,
+    dragging: false,
+    srcEl,
+  };
+}
+
+function handleBagDragMove(ev) {
+  if (!bagDragActive || ev.pointerId !== bagDragActive.pointerId) return;
+  const dist = Math.hypot(ev.clientX - bagDragActive.startX, ev.clientY - bagDragActive.startY);
+  if (!bagDragActive.dragging) {
+    if (dist < 8) return;
+    bagDragActive.dragging = true;
+    bagDragActive.srcEl?.classList.add('dragging-src');
+    if (dom.bagDragGhost) {
+      dom.bagDragGhost.innerHTML = `<img alt="" id="bag-ghost-img" />${bagDragActive.qty > 1 ? `<span class="rpg-slot-qty">×${bagDragActive.qty}</span>` : ''}`;
+      const gImg = dom.bagDragGhost.querySelector('#bag-ghost-img');
+      if (gImg && bagDragActive.icon) {
+        requestGameIconUrl(bagDragActive.icon, (url) => { if (url) gImg.src = url; });
+      }
+      dom.bagDragGhost.classList.remove('hidden');
+    }
+  }
+  if (dom.bagDragGhost) {
+    dom.bagDragGhost.style.left = `${ev.clientX}px`;
+    dom.bagDragGhost.style.top = `${ev.clientY}px`;
+  }
+  clearBagDropHighlights();
+  bagDragActive.srcEl?.classList.add('dragging-src');
+
+  const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+  const bagCell = hit?.closest?.('[data-bag-drop-slot]');
+  const eqCell = hit?.closest?.('[data-eq-drop-link]');
+  const charVp = hit?.closest?.('#bag-char-viewport');
+  const fastBtn = hit?.closest?.('[data-fast-slot]');
+  const insideBag = Boolean(hit?.closest?.('#win-bag'));
+
+  if (bagCell) bagCell.classList.add('drop-hover');
+  else if (eqCell && bagDragActive.kind === 'bag') eqCell.classList.add('drop-hover');
+  else if (charVp && bagDragActive.kind === 'bag') charVp.classList.add('drop-hover');
+  else if (fastBtn && bagDragActive.kind === 'bag') fastBtn.classList.add('drop-hover');
+
+  if (dom.bagDragGhost) {
+    dom.bagDragGhost.classList.toggle('drop-outside', bagDragActive.kind === 'bag' && !insideBag && !fastBtn);
+  }
+}
+
+function handleBagDragEnd(ev) {
+  if (!bagDragActive || ev.pointerId !== bagDragActive.pointerId) return;
+  const drag = bagDragActive;
+  const wasDragging = drag.dragging;
+  cancelBagDrag();
+  if (!wasDragging) return;
+
+  const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+  const bagCell = hit?.closest?.('[data-bag-drop-slot]');
+  const eqCell = hit?.closest?.('[data-eq-drop-link]');
+  const charVp = hit?.closest?.('#bag-char-viewport');
+  const fastBtn = hit?.closest?.('[data-fast-slot]');
+  const insideBag = Boolean(hit?.closest?.('#win-bag'));
+
+  if (drag.kind === 'bag') {
+    if (bagCell) {
+      const toSlot = Number(bagCell.getAttribute('data-bag-drop-slot'));
+      if (Number.isFinite(toSlot) && toSlot !== drag.slot) {
+        state.wasmApi?.swapBagItems?.(drag.slot, toSlot);
+        mobRpgSelectedBagKey = `bag:${toSlot}`;
+        window.setTimeout(renderRpgBag, 200);
+      }
+    } else if (eqCell || charVp) {
+      state.wasmApi?.useBagItem?.(drag.slot);
+      window.setTimeout(() => {
+        renderRpgBag();
+        renderBagCharPreview(true);
+      }, 240);
+    } else if (fastBtn) {
+      const fSlot = Number(fastBtn.getAttribute('data-fast-slot'));
+      if (Number.isFinite(fSlot)) {
+        state.wasmApi?.assignFastSlot?.(fSlot, 1 /* defItemShortCutType */, drag.slot);
+        window.setTimeout(refreshMobileSkillWheel, 150);
+      }
+    } else if (!insideBag && drag.canThrow) {
+      // Dropped outside onto world -> arm confirmation in action bar (safe against accidental drops!)
+      mobRpgSelectedBagKey = `bag:${drag.slot}`;
+      mobRpgThrowArmedSlot = drag.slot;
+      renderRpgBag();
+    }
+  } else if (drag.kind === 'eq') {
+    if (bagCell) {
+      const toSlot = Number(bagCell.getAttribute('data-bag-drop-slot'));
+      state.wasmApi?.unequipSlotTo?.(drag.link, Number.isFinite(toSlot) ? toSlot : -1);
+      window.setTimeout(() => {
+        renderRpgBag();
+        renderBagCharPreview(true);
+      }, 240);
+    }
+  } else if (drag.kind === 'temp') {
+    if (bagCell) {
+      const toSlot = Number(bagCell.getAttribute('data-bag-drop-slot'));
+      state.wasmApi?.popTempBagItem?.(drag.slot, Number.isFinite(toSlot) ? toSlot : -1, drag.qty || 1);
+      window.setTimeout(renderRpgBag, 240);
+    }
+  }
+}
+
+let lastBagTapKey = '';
+let lastBagTapMs = 0;
+
 function renderRpgBag() {
-  if (!dom.rpgEquipGrid || !dom.rpgBagGrid || !dom.rpgBagDetail) return;
+  if (!dom.rpgEquipLeft || !dom.rpgEquipRight || !dom.rpgBagGrid || !dom.rpgTempGrid || !dom.rpgBagDetail) return;
   const data = state.wasmApi?.getBagState?.();
   if (!data || !data.ok) {
-    dom.rpgEquipGrid.innerHTML = '';
-    dom.rpgBagGrid.innerHTML = '<div class="rpg-empty">Entre no mundo para abrir sua mochila.</div>';
-    dom.rpgBagDetail.innerHTML = '<div class="rpg-empty">Mochila indisponível no momento.</div>';
+    dom.rpgBagGrid.innerHTML = '<div class="rpg-empty" style="grid-column:1/-1">Entre no mundo para abrir sua bolsa.</div>';
     return;
   }
 
   if (dom.rpgBagGold) dom.rpgBagGold.textContent = `🪙 ${Number(data.gold || 0).toLocaleString('pt-BR')} G`;
-  if (dom.rpgBagImp) dom.rpgBagImp.textContent = `💎 ${Number(data.imp || 0).toLocaleString('pt-BR')} IMP`;
-  const usedCount = (data.items || []).length;
-  if (dom.rpgBagCap) dom.rpgBagCap.textContent = `🎒 ${usedCount}/${data.capacity || 48}`;
+  if (dom.rpgBagImp) dom.rpgBagImp.textContent = `💎 ${Number(data.imp || 0).toLocaleString('pt-BR')}`;
+  if (dom.rpgBagLockBadge) dom.rpgBagLockBadge.classList.toggle('hidden', !data.locked);
 
-  const equips = data.equips || [];
+  if (dom.bagCharName) dom.bagCharName.textContent = data.charName || 'Pirata';
+  if (dom.bagCharMeta) dom.bagCharMeta.textContent = `Nv.${data.charLevel || 1}${data.charJob ? ` · ${data.charJob}` : ''}`;
+  if (dom.bagStatAtk) dom.bagStatAtk.textContent = `${data.minAtk || 0}-${data.maxAtk || 0}`;
+  if (dom.bagStatDef) dom.bagStatDef.textContent = `${data.def || 0}`;
+  if (dom.bagStatHit) dom.bagStatHit.textContent = `${data.hit || 0}`;
+  if (dom.bagStatFlee) dom.bagStatFlee.textContent = `${data.flee || 0}`;
+
+  const capacity = Math.max(24, Number(data.capacity || 48));
   const allItems = data.items || [];
-  const filteredItems = allItems.filter((it) => {
-    if (mobRpgBagFilter === 'all') return true;
-    if (mobRpgBagFilter === 'equip') return it.cat === 'equip';
-    if (mobRpgBagFilter === 'consumable') return it.cat === 'consumable';
-    return it.cat !== 'equip' && it.cat !== 'consumable';
-  });
+  const tempItems = data.tempBag || [];
+  const tempCap = Math.max(0, Number(data.tempCapacity || 24));
+  if (dom.rpgBagCap) dom.rpgBagCap.textContent = `${allItems.length}/${capacity}`;
+  if (dom.rpgTempCap) dom.rpgTempCap.textContent = `${tempItems.length}`;
 
-  // Render Equipped Slots
-  dom.rpgEquipGrid.innerHTML = '';
-  for (const eq of equips) {
-    const key = `eq:${eq.link}`;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `rpg-slot-tile equip-tile ${eq.filled ? 'filled' : 'empty'}${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
-    btn.title = eq.filled ? `${eq.label}: ${eq.name}` : `${eq.label} (vazio)`;
-    if (eq.filled) {
-      btn.innerHTML = `
-        <img alt="" data-eq-ico="${escapeHtml(eq.icon || '')}" />
-        ${eq.forge > 0 ? `<span class="rpg-slot-forge">+${eq.forge}</span>` : ''}
-        <span class="rpg-slot-lbl">${escapeHtml(eq.label)}</span>
-      `;
-      const img = btn.querySelector('img');
-      if (img && eq.icon) {
-        requestGameIconUrl(eq.icon, (url) => { if (url) img.src = url; });
+  // Split 14 equipment slots cleanly into Left 7 & Right 7 around the 3D character!
+  const equips = data.equips || [];
+  const leftEquips = equips.slice(0, 7);
+  const rightEquips = equips.slice(7, 14);
+  const renderEqCol = (container, list) => {
+    container.innerHTML = '';
+    for (const eq of list) {
+      const key = `eq:${eq.link}`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `bag-eq-slot ${eq.filled ? 'filled' : 'empty'}${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
+      btn.setAttribute('data-eq-drop-link', String(eq.link));
+      btn.title = eq.filled ? `${eq.label}: ${eq.name} (arraste para a mochila ou duplo clique p/ desequipar)` : `${eq.label} (vazio — solte um equipamento aqui)`;
+      if (eq.filled) {
+        btn.innerHTML = `
+          <img alt="" />
+          ${eq.forge > 0 ? `<span class="rpg-slot-forge">+${eq.forge}</span>` : ''}
+        `;
+        const img = btn.querySelector('img');
+        if (img && eq.icon) {
+          requestGameIconUrl(eq.icon, (url) => { if (url) img.src = url; });
+        }
+        btn.addEventListener('pointerdown', (ev) => {
+          startBagItemPointerDrag(ev, { kind: 'eq', link: eq.link, icon: eq.icon, qty: 1 }, btn);
+        });
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const now = performance.now();
+          if (lastBagTapKey === key && now - lastBagTapMs < 340) {
+            lastBagTapKey = '';
+            state.wasmApi?.unequipSlot?.(eq.link);
+            window.setTimeout(() => { renderRpgBag(); renderBagCharPreview(true); }, 220);
+            return;
+          }
+          lastBagTapKey = key;
+          lastBagTapMs = now;
+          mobRpgSelectedBagKey = key;
+          mobRpgThrowArmedSlot = -1;
+          renderRpgBag();
+        });
+      } else {
+        btn.innerHTML = `<span class="eq-ghost-lbl">${escapeHtml(eq.label)}</span>`;
       }
-      btn.addEventListener('click', (ev) => {
+      container.appendChild(btn);
+    }
+  };
+  renderEqCol(dom.rpgEquipLeft, leftEquips);
+  renderEqCol(dom.rpgEquipRight, rightEquips);
+
+  // Toggle Main Backpack vs Temporary Bag grids
+  const isTempTab = bagStorageTab === 'temp';
+  dom.rpgBagGrid.classList.toggle('hidden', isTempTab);
+  dom.rpgTempGrid.classList.toggle('hidden', !isTempTab);
+  document.getElementById('rpg-bag-filters')?.classList.toggle('hidden', isTempTab);
+
+  // Render Main Backpack Grid:
+  // In 'all' mode, render TRUE slot-indexed grid (0..capacity-1) so players can drag items into ANY empty or occupied slot!
+  const itemBySlot = new Map();
+  for (const it of allItems) itemBySlot.set(it.slot, it);
+
+  dom.rpgBagGrid.innerHTML = '';
+  if (mobRpgBagFilter === 'all') {
+    for (let s = 0; s < capacity; s++) {
+      const it = itemBySlot.get(s) || null;
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.setAttribute('data-bag-drop-slot', String(s));
+      if (it) {
+        const key = `bag:${it.slot}`;
+        cell.className = `bag-slot-cell filled${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
+        cell.title = `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''} — Arraste p/ mover ou equipar · Duplo clique p/ usar`;
+        cell.innerHTML = `
+          <img alt="" />
+          ${it.forge > 0 ? `<span class="rpg-slot-forge">+${it.forge}</span>` : ''}
+          ${it.locked ? '<span class="rpg-slot-lock">🔒</span>' : ''}
+          ${it.qty > 1 ? `<span class="rpg-slot-qty">${it.qty}</span>` : ''}
+        `;
+        const img = cell.querySelector('img');
+        if (img && it.icon) {
+          requestGameIconUrl(it.icon, (url) => { if (url) img.src = url; });
+        }
+        cell.addEventListener('pointerdown', (ev) => {
+          startBagItemPointerDrag(ev, { kind: 'bag', slot: it.slot, icon: it.icon, qty: it.qty, canThrow: it.canThrow }, cell);
+        });
+        cell.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const now = performance.now();
+          if (lastBagTapKey === key && now - lastBagTapMs < 340) {
+            lastBagTapKey = '';
+            if (it.canUse) {
+              state.wasmApi?.useBagItem?.(it.slot);
+              window.setTimeout(() => { renderRpgBag(); renderBagCharPreview(true); refreshMobileSkillWheel(); }, 220);
+            }
+            return;
+          }
+          lastBagTapKey = key;
+          lastBagTapMs = now;
+          mobRpgSelectedBagKey = key;
+          mobRpgThrowArmedSlot = -1;
+          renderRpgBag();
+        });
+      } else {
+        cell.className = 'bag-slot-cell empty';
+        cell.title = `Slot ${s + 1} (vazio — solte um item aqui)`;
+      }
+      dom.rpgBagGrid.appendChild(cell);
+    }
+  } else {
+    const filteredItems = allItems.filter((it) => {
+      if (mobRpgBagFilter === 'equip') return it.cat === 'equip';
+      if (mobRpgBagFilter === 'consumable') return it.cat === 'consumable';
+      return it.cat !== 'equip' && it.cat !== 'consumable';
+    });
+    if (filteredItems.length === 0) {
+      dom.rpgBagGrid.innerHTML = '<div class="rpg-empty" style="grid-column:1/-1;padding:18px 8px">Nenhum item nesta categoria.</div>';
+    } else {
+      for (const it of filteredItems) {
+        const key = `bag:${it.slot}`;
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.setAttribute('data-bag-drop-slot', String(it.slot));
+        cell.className = `bag-slot-cell filled${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
+        cell.title = `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`;
+        cell.innerHTML = `
+          <img alt="" />
+          ${it.forge > 0 ? `<span class="rpg-slot-forge">+${it.forge}</span>` : ''}
+          ${it.locked ? '<span class="rpg-slot-lock">🔒</span>' : ''}
+          ${it.qty > 1 ? `<span class="rpg-slot-qty">${it.qty}</span>` : ''}
+        `;
+        const img = cell.querySelector('img');
+        if (img && it.icon) requestGameIconUrl(it.icon, (url) => { if (url) img.src = url; });
+        cell.addEventListener('pointerdown', (ev) => {
+          startBagItemPointerDrag(ev, { kind: 'bag', slot: it.slot, icon: it.icon, qty: it.qty, canThrow: it.canThrow }, cell);
+        });
+        cell.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const now = performance.now();
+          if (lastBagTapKey === key && now - lastBagTapMs < 340) {
+            lastBagTapKey = '';
+            if (it.canUse) {
+              state.wasmApi?.useBagItem?.(it.slot);
+              window.setTimeout(() => { renderRpgBag(); renderBagCharPreview(true); refreshMobileSkillWheel(); }, 220);
+            }
+            return;
+          }
+          lastBagTapKey = key;
+          lastBagTapMs = now;
+          mobRpgSelectedBagKey = key;
+          mobRpgThrowArmedSlot = -1;
+          renderRpgBag();
+        });
+        dom.rpgBagGrid.appendChild(cell);
+      }
+    }
+  }
+
+  // Render Temporary Bag Grid (Bolsa Temporária)
+  dom.rpgTempGrid.innerHTML = '';
+  const tempBySlot = new Map();
+  for (const ti of tempItems) tempBySlot.set(ti.slot, ti);
+  const tSlots = Math.max(tempCap, 24);
+  for (let s = 0; s < tSlots; s++) {
+    const ti = tempBySlot.get(s) || null;
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    if (ti) {
+      const key = `temp:${ti.slot}`;
+      cell.className = `bag-slot-cell filled${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
+      cell.title = `${ti.name} (Bolsa Temporária — duplo clique p/ mover para a mochila)`;
+      cell.innerHTML = `
+        <img alt="" />
+        ${ti.forge > 0 ? `<span class="rpg-slot-forge">+${ti.forge}</span>` : ''}
+        ${ti.qty > 1 ? `<span class="rpg-slot-qty">${ti.qty}</span>` : ''}
+      `;
+      const img = cell.querySelector('img');
+      if (img && ti.icon) requestGameIconUrl(ti.icon, (url) => { if (url) img.src = url; });
+      cell.addEventListener('pointerdown', (ev) => {
+        startBagItemPointerDrag(ev, { kind: 'temp', slot: ti.slot, icon: ti.icon, qty: ti.qty }, cell);
+      });
+      cell.addEventListener('click', (ev) => {
         ev.preventDefault();
+        const now = performance.now();
+        if (lastBagTapKey === key && now - lastBagTapMs < 340) {
+          lastBagTapKey = '';
+          state.wasmApi?.popTempBagItem?.(ti.slot, -1, ti.qty || 1);
+          window.setTimeout(renderRpgBag, 240);
+          return;
+        }
+        lastBagTapKey = key;
+        lastBagTapMs = now;
         mobRpgSelectedBagKey = key;
-        mobRpgThrowArmedSlot = -1;
         renderRpgBag();
       });
     } else {
-      btn.innerHTML = `<span class="rpg-slot-lbl">${escapeHtml(eq.label)}</span>`;
-      btn.disabled = true;
+      cell.className = 'bag-slot-cell empty';
+      cell.disabled = true;
     }
-    dom.rpgEquipGrid.appendChild(btn);
+    dom.rpgTempGrid.appendChild(cell);
   }
 
-  // Render Bag Items
-  dom.rpgBagGrid.innerHTML = '';
-  if (filteredItems.length === 0) {
-    dom.rpgBagGrid.innerHTML = '<div class="rpg-empty" style="grid-column:1/-1;padding:16px 8px">Nenhum item nesta categoria.</div>';
-  } else {
-    for (const it of filteredItems) {
-      const key = `bag:${it.slot}`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `rpg-slot-tile filled${mobRpgSelectedBagKey === key ? ' selected' : ''}`;
-      btn.title = `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`;
-      btn.innerHTML = `
-        <img alt="" data-bag-ico="${escapeHtml(it.icon || '')}" />
-        ${it.forge > 0 ? `<span class="rpg-slot-forge">+${it.forge}</span>` : ''}
-        ${it.locked ? '<span class="rpg-slot-lock">🔒</span>' : ''}
-        ${it.qty > 1 ? `<span class="rpg-slot-qty">×${it.qty}</span>` : ''}
-      `;
-      const img = btn.querySelector('img');
-      if (img && it.icon) {
-        requestGameIconUrl(it.icon, (url) => { if (url) img.src = url; });
-      }
-      btn.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        mobRpgSelectedBagKey = key;
-        mobRpgThrowArmedSlot = -1;
-        renderRpgBag();
-      });
-      btn.addEventListener('dblclick', (ev) => {
-        ev.preventDefault();
-        if (it.canUse) {
-          state.wasmApi?.useBagItem?.(it.slot);
-          window.setTimeout(renderRpgBag, 200);
-        }
-      });
-      dom.rpgBagGrid.appendChild(btn);
-    }
-  }
-
-  // Resolve currently selected item or equip
+  // Resolve selected item for compact bottom action/tooltip strip
   let selObj = null;
   let selKind = null;
   if (mobRpgSelectedBagKey?.startsWith('eq:')) {
@@ -4926,73 +5295,58 @@ function renderRpgBag() {
     const slot = Number(mobRpgSelectedBagKey.slice(4));
     const found = allItems.find((i) => i.slot === slot);
     if (found) { selObj = found; selKind = 'bag'; }
-  }
-  if (!selObj && filteredItems.length > 0) {
-    selObj = filteredItems[0];
-    selKind = 'bag';
-    mobRpgSelectedBagKey = `bag:${selObj.slot}`;
+  } else if (mobRpgSelectedBagKey?.startsWith('temp:')) {
+    const slot = Number(mobRpgSelectedBagKey.slice(5));
+    const found = tempItems.find((i) => i.slot === slot);
+    if (found) { selObj = found; selKind = 'temp'; }
   }
 
   if (!selObj) {
-    dom.rpgBagDetail.innerHTML = '<div class="rpg-empty">Toque ou clique em um item para ver detalhes, usar ou equipar.</div>';
+    dom.rpgBagDetail.innerHTML = '<div class="rpg-empty-inline">Arraste itens para organizar ou equipar · Duplo toque/clique para usar</div>';
     return;
   }
 
-  const cleanDesc = cleanGameRichText(selObj.desc || '');
-  const subParts = [];
-  if (selKind === 'eq') subParts.push(`Equipado · ${selObj.label}`);
-  else {
-    const catNames = { equip: 'Equipamento', consumable: 'Consumível', gem: 'Gema', quest: 'Missão', other: 'Item' };
-    subParts.push(catNames[selObj.cat] || 'Item');
-    if (selObj.qty > 1) subParts.push(`Qtd: ${selObj.qty}`);
-  }
-  if (selObj.price > 0) subParts.push(`Valor: ${Number(selObj.price).toLocaleString('pt-BR')} G`);
-
+  const subText = selObj.stats || cleanGameRichText(selObj.desc || '') || (selObj.price > 0 ? `Valor: ${Number(selObj.price).toLocaleString('pt-BR')} G` : '');
   const armedDrop = selKind === 'bag' && mobRpgThrowArmedSlot === selObj.slot;
   dom.rpgBagDetail.innerHTML = `
-    <div class="rpg-item-det-head">
-      <div class="rpg-item-det-ico"><img alt="" id="rpg-det-img" /></div>
-      <div>
-        <div class="rpg-item-det-title">${escapeHtml(selObj.name)}${selObj.forge > 0 ? ` +${selObj.forge}` : ''}</div>
-        <div class="rpg-item-det-sub">${escapeHtml(subParts.join(' · '))}</div>
+    <div class="bag-ab-info">
+      <div class="bag-ab-ico"><img alt="" id="rpg-det-img" /></div>
+      <div class="bag-ab-text">
+        <div class="bag-ab-name">${escapeHtml(selObj.name)}${selObj.forge > 0 ? ` +${selObj.forge}` : ''}${selObj.qty > 1 ? ` ×${selObj.qty}` : ''}</div>
+        <div class="bag-ab-sub" title="${escapeHtml(subText)}">${escapeHtml(subText || (selKind === 'temp' ? 'Bolsa Temporária' : 'Item'))}</div>
       </div>
     </div>
-    ${selObj.stats ? `<div class="rpg-item-det-stats">${escapeHtml(selObj.stats)}</div>` : ''}
-    ${cleanDesc ? `<div class="rpg-item-det-desc">${escapeHtml(cleanDesc)}</div>` : ''}
-    <div class="rpg-item-det-actions">
+    <div class="bag-ab-btns">
       ${selKind === 'eq' ? `
-        <button id="btn-bag-unequip" class="rpg-act-btn equip" type="button">↩ Desequipar</button>
+        <button id="btn-bag-unequip" class="bag-ab-btn gold" type="button">↩ Desequipar</button>
+      ` : selKind === 'temp' ? `
+        <button id="btn-temp-pop" class="bag-ab-btn primary" type="button">📥 p/ Mochila</button>
       ` : `
-        <div class="rpg-item-det-row">
-          ${selObj.canUse ? `<button id="btn-bag-use" class="rpg-act-btn upgrade" type="button">${selObj.isEquip ? '🛡️ Equipar' : '▶ Usar'}</button>` : ''}
-          <button id="btn-bag-hotbar" class="rpg-act-btn equip" type="button">⚡ Atalho</button>
-        </div>
-        ${selObj.canThrow ? `
-          <button id="btn-bag-drop" class="rpg-danger-btn${armedDrop ? ' confirm' : ''}" type="button">
-            ${armedDrop ? 'Confirmar Jogar Fora?' : '🗑 Jogar Fora'}
-          </button>
-        ` : ''}
+        ${selObj.canUse ? `<button id="btn-bag-use" class="bag-ab-btn primary" type="button">${selObj.isEquip ? 'Equipar' : 'Usar'}</button>` : ''}
+        <button id="btn-bag-hotbar" class="bag-ab-btn gold" type="button">⚡ Atalho</button>
+        ${selObj.canThrow ? `<button id="btn-bag-drop" class="bag-ab-btn danger${armedDrop ? ' confirm' : ''}" type="button">${armedDrop ? 'Confirmar?' : '🗑'}</button>` : ''}
       `}
     </div>
   `;
 
   const detImg = dom.rpgBagDetail.querySelector('#rpg-det-img');
-  if (detImg && selObj.icon) {
-    requestGameIconUrl(selObj.icon, (url) => { if (url) detImg.src = url; });
-  }
+  if (detImg && selObj.icon) requestGameIconUrl(selObj.icon, (url) => { if (url) detImg.src = url; });
 
   dom.rpgBagDetail.querySelector('#btn-bag-unequip')?.addEventListener('click', (ev) => {
     ev.preventDefault();
     state.wasmApi?.unequipSlot?.(selObj.link);
-    window.setTimeout(renderRpgBag, 220);
+    window.setTimeout(() => { renderRpgBag(); renderBagCharPreview(true); }, 220);
+  });
+  dom.rpgBagDetail.querySelector('#btn-temp-pop')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    state.wasmApi?.popTempBagItem?.(selObj.slot, -1, selObj.qty || 1);
+    mobRpgSelectedBagKey = null;
+    window.setTimeout(renderRpgBag, 240);
   });
   dom.rpgBagDetail.querySelector('#btn-bag-use')?.addEventListener('click', (ev) => {
     ev.preventDefault();
     state.wasmApi?.useBagItem?.(selObj.slot);
-    window.setTimeout(() => {
-      renderRpgBag();
-      refreshMobileSkillWheel();
-    }, 220);
+    window.setTimeout(() => { renderRpgBag(); renderBagCharPreview(true); refreshMobileSkillWheel(); }, 220);
   });
   dom.rpgBagDetail.querySelector('#btn-bag-hotbar')?.addEventListener('click', (ev) => {
     ev.preventDefault();
@@ -5200,7 +5554,7 @@ function renderRpgSkills() {
     card.querySelector('[data-sk-use]')?.addEventListener('click', (ev) => {
       ev.preventDefault();
       state.wasmApi?.execSkill?.(sk.id);
-      closeMobRpgModal();
+      if (isMobileTouchDevice()) closeRpgWindow('skills');
     });
 
     dom.rpgSkillsList.appendChild(card);
@@ -5307,7 +5661,7 @@ function renderRpgQuests() {
       const coord = btn.getAttribute('data-q-coord');
       if (coord) {
         state.wasmApi?.navigateQuestCoord?.(coord);
-        closeMobRpgModal();
+        if (isMobileTouchDevice()) closeRpgWindow('quests');
       }
     });
   });
@@ -5326,11 +5680,97 @@ function renderRpgQuests() {
 }
 
 function wireMobileRpgModal() {
-  document.querySelectorAll('[data-rpg-tab]').forEach((btn) => {
+  // Close buttons on each individual floating window
+  document.querySelectorAll('[data-win-close]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
-      const tab = btn.getAttribute('data-rpg-tab');
-      if (tab) switchMobRpgTab(tab);
+      ev.stopPropagation();
+      const winName = btn.getAttribute('data-win-close');
+      if (winName) closeRpgWindow(winName);
+    });
+  });
+
+  // Bring floating window to front when interacted with + draggable title bars!
+  document.querySelectorAll('.rpg-float-win').forEach((winEl) => {
+    const winName = winEl.getAttribute('data-rpg-win');
+    winEl.addEventListener('pointerdown', () => {
+      if (winName) bringRpgWindowToFront(winName);
+    });
+  });
+
+  document.querySelectorAll('[data-win-drag]').forEach((hdr) => {
+    const winName = hdr.getAttribute('data-win-drag');
+    let dragging = false;
+    let startX = 0, startY = 0, origL = 0, origT = 0;
+    hdr.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('button')) return;
+      const winEl = getRpgWinEl(winName);
+      if (!winEl) return;
+      ev.preventDefault();
+      bringRpgWindowToFront(winName);
+      const r = winEl.getBoundingClientRect();
+      dragging = true;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      origL = r.left;
+      origT = r.top;
+      winEl.style.left = `${origL}px`;
+      winEl.style.top = `${origT}px`;
+      winEl.style.right = 'auto';
+      winEl.style.bottom = 'auto';
+      try { hdr.setPointerCapture?.(ev.pointerId); } catch {}
+    });
+    hdr.addEventListener('pointermove', (ev) => {
+      if (!dragging) return;
+      const winEl = getRpgWinEl(winName);
+      if (!winEl) return;
+      const r = winEl.getBoundingClientRect();
+      const nl = Math.max(4, Math.min(window.innerWidth - Math.min(120, r.width), origL + (ev.clientX - startX)));
+      const nt = Math.max(4, Math.min(window.innerHeight - 44, origT + (ev.clientY - startY)));
+      winEl.style.left = `${nl}px`;
+      winEl.style.top = `${nt}px`;
+    });
+    const endWinDrag = () => { dragging = false; };
+    hdr.addEventListener('pointerup', endWinDrag);
+    hdr.addEventListener('pointercancel', endWinDrag);
+  });
+
+  // 360-degree drag rotation on the Live 3D Character Preview in Bolsa
+  if (dom.bagCharViewport) {
+    let rotDrag = false;
+    let rotStartX = 0;
+    let rotStartYaw = 0;
+    dom.bagCharViewport.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      rotDrag = true;
+      rotStartX = ev.clientX;
+      rotStartYaw = bagCharYaw;
+      try { dom.bagCharViewport.setPointerCapture?.(ev.pointerId); } catch {}
+    });
+    dom.bagCharViewport.addEventListener('pointermove', (ev) => {
+      if (!rotDrag) return;
+      bagCharYaw = rotStartYaw + (ev.clientX - rotStartX) * 1.45;
+      renderBagCharPreview(false);
+    });
+    const endRot = () => { rotDrag = false; };
+    dom.bagCharViewport.addEventListener('pointerup', endRot);
+    dom.bagCharViewport.addEventListener('pointercancel', endRot);
+  }
+
+  // Global pointer listeners for Bag / Equip / TempBag Drag & Drop
+  window.addEventListener('pointermove', handleBagDragMove, { passive: true });
+  window.addEventListener('pointerup', handleBagDragEnd);
+  window.addEventListener('pointercancel', handleBagDragEnd);
+
+  // Storage sub-tabs (Mochila vs Bolsa Temporária)
+  document.querySelectorAll('[data-bag-storage]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      bagStorageTab = btn.getAttribute('data-bag-storage') || 'main';
+      document.querySelectorAll('[data-bag-storage]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderRpgBag();
     });
   });
 
@@ -5356,16 +5796,7 @@ function wireMobileRpgModal() {
     });
   });
 
-  dom.btnCloseRpg?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    closeMobRpgModal();
-  });
-
-  dom.mobRpgModal?.addEventListener('click', (ev) => {
-    if (ev.target === dom.mobRpgModal) closeMobRpgModal();
-  });
-
-  // C++ CForm::Show() interception callback (works seamlessly for BOTH PC hotkeys/buttons and Mobile!)
+  // C++ CForm::Show() interception callback (opens each window individually!)
   window.__TOP_ON_MODERN_OPEN__ = (target) => {
     if (!state.running) return;
     if (target === 'map') {
@@ -5374,11 +5805,7 @@ function wireMobileRpgModal() {
       return;
     }
     if (target === 'bag' || target === 'status' || target === 'skills' || target === 'quests') {
-      if (mobRpgOpen && mobRpgTab === target) {
-        closeMobRpgModal();
-      } else {
-        openMobRpgModal(target);
-      }
+      toggleRpgWindow(target);
     }
   };
 }
@@ -5728,9 +6155,12 @@ function renderFullMapSidebar(st) {
     `;
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
-      fullMapCamX = p.x;
-      fullMapCamY = p.y;
-      fullMapPin = { x: Math.round(p.x), y: Math.round(p.y), label: p.name || '' };
+      const wx = Math.round(p.x);
+      const wy = Math.round(p.y);
+      fullMapCamX = wx;
+      fullMapCamY = wy;
+      fullMapPin = { x: wx, y: wy, label: p.name || '' };
+      state.wasmApi?.mapWalkTo?.(wx, wy);
       updateFullMapFooter();
       renderFullMap();
     });
@@ -5743,14 +6173,12 @@ function updateFullMapFooter() {
   dom.btnFmStopWalk?.classList.toggle('hidden', !(st && st.autoWalk));
   if (fullMapPin) {
     if (dom.fullmapCursorInfo) {
-      dom.fullmapCursorInfo.textContent = `Destino selecionado: ${fullMapPin.label ? `${fullMapPin.label} ` : ''}(${fullMapPin.x}, ${fullMapPin.y})`;
+      dom.fullmapCursorInfo.textContent = `Caminhando até ${fullMapPin.label ? `${fullMapPin.label} ` : ''}(${fullMapPin.x}, ${fullMapPin.y})`;
     }
-    dom.btnFmWalkPin?.classList.remove('hidden');
   } else {
     if (dom.fullmapCursorInfo) {
-      dom.fullmapCursorInfo.textContent = 'Clique/toque no mapa para marcar um destino (duplo clique para ir direto)';
+      dom.fullmapCursorInfo.textContent = 'Clique ou toque no mapa para caminhar · Arraste para mover · Pinça para zoom';
     }
-    dom.btnFmWalkPin?.classList.add('hidden');
   }
 }
 
@@ -5992,7 +6420,10 @@ function renderFullMap(rebuildSidebar = false) {
 }
 
 function wireModernMapWidgets() {
-  // Modern Minimap controls
+  // Modern Minimap controls:
+  // - Top bar shows ONLY location name (zero buttons on top!)
+  // - Bottom bar has Coordinates + Zoom (-/+) right beside coords
+  // - Tap/Click radar opens Full Map directly; 2-finger pinch (and mouse wheel) zooms minimap!
   dom.btnMmZoomIn?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -6005,32 +6436,74 @@ function wireModernMapWidgets() {
     minimapZoom = Math.max(0.65, Number((minimapZoom - 0.25).toFixed(2)));
     renderModernMinimap();
   });
-  dom.btnMmOpenFull?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (state.settings?.modernBigmap) openFullMapModal();
-    else state.wasmApi?.toggleWindow?.('map');
-  });
   dom.btnMmStopNav?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     state.wasmApi?.cancelMapWalk?.();
     renderModernMinimap();
   });
-  dom.mmRadarWrap?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    const st = state.wasmApi?.getMapState?.();
-    if (!st || !st.ok) return;
-    const r = dom.mmRadarWrap.getBoundingClientRect();
-    const pxPerUnit = (r.width / 160) * minimapZoom;
-    const wx = Math.round(st.px + (ev.clientX - r.left - r.width * 0.5) / pxPerUnit);
-    const wy = Math.round(st.py + (ev.clientY - r.top - r.height * 0.5) / pxPerUnit);
-    if (wx >= 0 && wy >= 0) {
-      state.wasmApi?.mapWalkTo?.(wx, wy);
+
+  if (dom.mmRadarWrap) {
+    const mmPointers = new Map();
+    let mmPinchStartDist = 0;
+    let mmPinchStartZoom = minimapZoom;
+    let mmDidPinch = false;
+    let mmTapStartX = 0;
+    let mmTapStartY = 0;
+
+    dom.mmRadarWrap.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const delta = ev.deltaY < 0 ? 0.18 : -0.18;
+      minimapZoom = Math.max(0.65, Math.min(2.6, Number((minimapZoom + delta).toFixed(2))));
       renderModernMinimap();
-    }
-  });
+    }, { passive: false });
+
+    dom.mmRadarWrap.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      mmPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      try { dom.mmRadarWrap.setPointerCapture?.(ev.pointerId); } catch {}
+      if (mmPointers.size === 1) {
+        mmDidPinch = false;
+        mmTapStartX = ev.clientX;
+        mmTapStartY = ev.clientY;
+      } else if (mmPointers.size === 2) {
+        const pts = Array.from(mmPointers.values());
+        mmPinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        mmPinchStartZoom = minimapZoom;
+        mmDidPinch = true;
+      }
+    });
+
+    dom.mmRadarWrap.addEventListener('pointermove', (ev) => {
+      if (!mmPointers.has(ev.pointerId)) return;
+      mmPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (mmPointers.size >= 2 && mmPinchStartDist > 0) {
+        const pts = Array.from(mmPointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const ratio = dist / mmPinchStartDist;
+        minimapZoom = Math.max(0.65, Math.min(2.6, Number((mmPinchStartZoom * ratio).toFixed(2))));
+        mmDidPinch = true;
+        renderModernMinimap();
+      }
+    });
+
+    const endMmPtr = (ev) => {
+      const had = mmPointers.has(ev.pointerId);
+      mmPointers.delete(ev.pointerId);
+      if (mmPointers.size < 2) mmPinchStartDist = 0;
+      if (had && mmPointers.size === 0 && !mmDidPinch) {
+        const moved = Math.hypot(ev.clientX - mmTapStartX, ev.clientY - mmTapStartY);
+        if (moved < 12) {
+          if (state.settings?.modernBigmap) openFullMapModal();
+          else state.wasmApi?.toggleWindow?.('map');
+        }
+      }
+    };
+    dom.mmRadarWrap.addEventListener('pointerup', endMmPtr);
+    dom.mmRadarWrap.addEventListener('pointercancel', endMmPtr);
+  }
 
   // Modern Full Map controls
   dom.btnCloseFullmap?.addEventListener('click', closeFullMapModal);
@@ -6069,22 +6542,24 @@ function wireModernMapWidgets() {
     updateFullMapFooter();
     renderFullMap();
   });
-  dom.btnFmWalkPin?.addEventListener('click', () => {
-    if (!fullMapPin) return;
-    state.wasmApi?.mapWalkTo?.(fullMapPin.x, fullMapPin.y);
-    closeFullMapModal();
-  });
   dom.btnFmStopWalk?.addEventListener('click', () => {
     state.wasmApi?.cancelMapWalk?.();
+    fullMapPin = null;
+    updateFullMapFooter();
     renderFullMap();
   });
 
-  // Full Map Pan, Wheel Zoom, Click Pin & Double-Click Walk
+  // Full Map: 1-Finger/Mouse Drag Pan, 2-Finger Pinch-to-Zoom, Wheel Zoom, & 1-Click/Tap Instant Walk-to-Pin!
   if (dom.fullmapCanvasWrap) {
+    const fmPointers = new Map();
     let dragging = false;
+    let didPinch = false;
     let movedDist = 0;
     let startX = 0, startY = 0, startCamX = 0, startCamY = 0;
-    let lastTapMs = 0;
+    let pinchStartDist = 0;
+    let pinchStartZoom = fullMapZoom;
+    let pinchMidWorldX = 0;
+    let pinchMidWorldY = 0;
 
     dom.fullmapCanvasWrap.addEventListener('wheel', (ev) => {
       ev.preventDefault();
@@ -6094,17 +6569,48 @@ function wireModernMapWidgets() {
     }, { passive: false });
 
     dom.fullmapCanvasWrap.addEventListener('pointerdown', (ev) => {
-      dragging = true;
-      movedDist = 0;
-      startX = ev.clientX;
-      startY = ev.clientY;
-      startCamX = fullMapCamX;
-      startCamY = fullMapCamY;
-      dom.fullmapCanvasWrap.classList.add('dragging');
+      ev.preventDefault();
+      fmPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       try { dom.fullmapCanvasWrap.setPointerCapture?.(ev.pointerId); } catch {}
+      if (fmPointers.size === 1) {
+        dragging = true;
+        didPinch = false;
+        movedDist = 0;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        startCamX = fullMapCamX;
+        startCamY = fullMapCamY;
+        dom.fullmapCanvasWrap.classList.add('dragging');
+      } else if (fmPointers.size === 2) {
+        dragging = false;
+        didPinch = true;
+        dom.fullmapCanvasWrap.classList.remove('dragging');
+        const pts = Array.from(fmPointers.values());
+        pinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        pinchStartZoom = fullMapZoom;
+        const mid = fullMapScreenToWorld((pts[0].x + pts[1].x) * 0.5, (pts[0].y + pts[1].y) * 0.5);
+        pinchMidWorldX = mid.x;
+        pinchMidWorldY = mid.y;
+      }
     });
 
     dom.fullmapCanvasWrap.addEventListener('pointermove', (ev) => {
+      if (!fmPointers.has(ev.pointerId)) return;
+      fmPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (fmPointers.size >= 2 && pinchStartDist > 0) {
+        const pts = Array.from(fmPointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const newZoom = Math.max(0.14, Math.min(3.5, pinchStartZoom * (dist / pinchStartDist)));
+        const r = dom.fullmapCanvasWrap.getBoundingClientRect();
+        const midSx = (pts[0].x + pts[1].x) * 0.5 - r.left;
+        const midSy = (pts[0].y + pts[1].y) * 0.5 - r.top;
+        fullMapZoom = newZoom;
+        fullMapCamX = pinchMidWorldX - (midSx - r.width * 0.5) / fullMapZoom;
+        fullMapCamY = pinchMidWorldY - (midSy - r.height * 0.5) / fullMapZoom;
+        didPinch = true;
+        renderFullMap();
+        return;
+      }
       if (!dragging) return;
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
@@ -6115,22 +6621,24 @@ function wireModernMapWidgets() {
     });
 
     const endDrag = (ev) => {
-      if (!dragging) return;
-      dragging = false;
-      dom.fullmapCanvasWrap.classList.remove('dragging');
-      if (movedDist < 7) {
-        const pt = fullMapScreenToWorld(ev.clientX, ev.clientY);
-        if (pt.x >= 0 && pt.y >= 0) {
-          fullMapPin = { x: pt.x, y: pt.y, label: '' };
-          updateFullMapFooter();
-          renderFullMap();
-          const now = performance.now();
-          if (now - lastTapMs < 360) {
+      const had = fmPointers.has(ev.pointerId);
+      fmPointers.delete(ev.pointerId);
+      if (fmPointers.size < 2) pinchStartDist = 0;
+      if (!had) return;
+      if (fmPointers.size === 0) {
+        const wasDragging = dragging;
+        dragging = false;
+        dom.fullmapCanvasWrap.classList.remove('dragging');
+        if (wasDragging && !didPinch && movedDist < 9) {
+          const pt = fullMapScreenToWorld(ev.clientX, ev.clientY);
+          if (pt.x >= 0 && pt.y >= 0) {
+            fullMapPin = { x: pt.x, y: pt.y, label: '' };
             state.wasmApi?.mapWalkTo?.(pt.x, pt.y);
-            closeFullMapModal();
+            updateFullMapFooter();
+            renderFullMap();
           }
-          lastTapMs = now;
         }
+        didPinch = false;
       }
     };
     dom.fullmapCanvasWrap.addEventListener('pointerup', endDrag);

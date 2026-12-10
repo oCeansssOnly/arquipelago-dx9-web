@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="../style.css?v=20261210q" />
+  <link rel="stylesheet" href="../style.css?v=20261210r" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -42,7 +42,7 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v17)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v18)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -50,7 +50,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v17</span>
+      <span style="opacity:.55;font-size:.6rem">v18</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -374,23 +374,22 @@
     ✖ Recolher Chat
   </button>
 
-  <!-- Modern High-Definition Minimap Widget (Optional in Settings — PC & Mobile) -->
+  <!-- Modern High-Definition Minimap Widget (Location only on top; Click opens Full Map; Zoom beside coords + Pinch-to-Zoom!) -->
   <div id="modern-minimap" class="modern-minimap hidden" role="region" aria-label="Minimapa Moderno">
     <div class="mm-top-bar">
       <span id="mm-map-name" class="mm-map-name">Ascaron</span>
-      <div class="mm-top-btns">
-        <button id="btn-mm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">−</button>
-        <button id="btn-mm-zoom-in" class="mm-mini-btn" type="button" title="Aumentar zoom">+</button>
-        <button id="btn-mm-open-full" class="mm-mini-btn mm-map-btn" type="button" title="Abrir Mapa Completo">🗺</button>
-      </div>
     </div>
-    <div class="mm-radar-wrap" id="mm-radar-wrap" title="Clique no mapa para caminhar ou use o botão de mapa completo">
+    <div class="mm-radar-wrap" id="mm-radar-wrap" title="Toque ou clique para abrir o Mapa Completo · Pinça para zoom">
       <canvas id="modern-minimap-canvas" width="164" height="164"></canvas>
       <span class="mm-compass-n" aria-hidden="true">N</span>
     </div>
     <div class="mm-bottom-bar">
       <span id="mm-coords" class="mm-coords">0, 0</span>
-      <button id="btn-mm-stop-nav" class="mm-stop-nav hidden" type="button" title="Parar caminhada automática">⏹ Parar</button>
+      <div class="mm-bottom-controls">
+        <button id="btn-mm-stop-nav" class="mm-stop-nav hidden" type="button" title="Parar caminhada automática">⏹</button>
+        <button id="btn-mm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">−</button>
+        <button id="btn-mm-zoom-in" class="mm-mini-btn" type="button" title="Aumentar zoom">+</button>
+      </div>
     </div>
   </div>
 
@@ -428,10 +427,6 @@
       <button class="mob-rpg-tile" data-dock-item="quests" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
         <span>Quests</span>
-      </button>
-      <button class="mob-rpg-tile" data-dock-item="map" data-win-toggle="map" data-win-bit="16" type="button" title="Mapa">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
-        <span>Mapa</span>
       </button>
       <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="Configurações">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -506,77 +501,132 @@
     </div>
   </div>
 
-  <!-- Modern Pirate-RPG Panel (Bolsa, Status, Skills & Quests — PC & Mobile, Configurable in Settings!) -->
-  <div id="mob-rpg-modal" class="rpg-backdrop hidden" role="dialog" aria-modal="true" aria-label="Painel do Personagem">
-    <div class="rpg-card">
-      <div class="rpg-header">
-        <div class="rpg-tabs" role="tablist">
-          <button class="rpg-tab" data-rpg-tab="bag" type="button">🎒 Bolsa</button>
-          <button class="rpg-tab active" data-rpg-tab="status" type="button">🛡️ Status</button>
-          <button class="rpg-tab" data-rpg-tab="skills" type="button">✨ Skills</button>
-          <button class="rpg-tab" data-rpg-tab="quests" type="button">📜 Quests</button>
+  <!-- Non-Blocking Floating Pirate-RPG Windows Layer (Play & Move Freely While Windows Are Open!) -->
+  <div id="rpg-windows-layer" class="rpg-windows-layer" aria-label="Janelas do Personagem">
+    <!-- Floating Drag Ghost for Bag/Equip/TempBag Drag & Drop -->
+    <div id="bag-drag-ghost" class="bag-drag-ghost hidden" aria-hidden="true"></div>
+
+    <!-- Window 1: Bolsa & Equipamentos (Live 3D Character Paper-Doll + Drag & Drop Slots + Temporary Bag!) -->
+    <section id="win-bag" class="rpg-float-win rpg-win-bag hidden" data-rpg-win="bag" role="dialog" aria-label="Bolsa e Equipamentos">
+      <header class="rpg-win-header" data-win-drag="bag">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true">🎒</span>
+          <h3>Bolsa &amp; Equipamentos</h3>
+          <span id="rpg-bag-lock-badge" class="rpg-lock-badge hidden" title="Bolsa Trancada">🔒</span>
         </div>
-        <div class="rpg-header-actions">
-          <button id="btn-close-rpg" class="settings-close-btn rpg-close-btn" type="button" aria-label="Fechar">✖</button>
+        <div class="rpg-win-hdr-right">
+          <span id="rpg-bag-gold" class="rpg-currency-pill gold">🪙 0 G</span>
+          <span id="rpg-bag-imp" class="rpg-currency-pill imp">💎 0</span>
+          <button class="rpg-win-close" data-win-close="bag" type="button" aria-label="Fechar Bolsa">✕</button>
+        </div>
+      </header>
+      <div class="rpg-bag-body">
+        <!-- Left: Character Paper-Doll + Live 3D Model + Left/Right Equipment Columns -->
+        <div class="bag-doll-col">
+          <div class="bag-doll-identity">
+            <strong id="bag-char-name">Pirata</strong>
+            <span id="bag-char-meta">Nv.1</span>
+          </div>
+          <div class="bag-doll-stage">
+            <div id="rpg-equip-left" class="bag-eq-col"></div>
+            <div id="bag-char-viewport" class="bag-char-viewport" title="Arraste para girar o personagem · Solte um equipamento aqui para equipar">
+              <canvas id="bag-char-canvas" width="192" height="240"></canvas>
+              <div class="bag-char-pedestal" aria-hidden="true"></div>
+              <span class="bag-char-rotate-hint">⟲ 360°</span>
+            </div>
+            <div id="rpg-equip-right" class="bag-eq-col"></div>
+          </div>
+          <div id="bag-char-stats" class="bag-char-stats">
+            <span><small>ATQ</small><strong id="bag-stat-atk">0-0</strong></span>
+            <span><small>DEF</small><strong id="bag-stat-def">0</strong></span>
+            <span><small>ACC</small><strong id="bag-stat-hit">0</strong></span>
+            <span><small>ESQ</small><strong id="bag-stat-flee">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Right: Main Backpack & Temporary Bag (True Slot Grid + Full Drag & Drop!) -->
+        <div class="bag-grid-col">
+          <div class="bag-storage-bar">
+            <div class="bag-storage-tabs" role="tablist">
+              <button class="bag-storage-tab active" data-bag-storage="main" type="button">
+                🎒 Mochila <span id="rpg-bag-cap">0/48</span>
+              </button>
+              <button class="bag-storage-tab" data-bag-storage="temp" type="button">
+                📦 Bolsa Temp. <span id="rpg-temp-cap">0</span>
+              </button>
+            </div>
+            <div class="rpg-subtabs compact" id="rpg-bag-filters">
+              <button class="rpg-subtab active" data-bag-cat="all" type="button">Todos</button>
+              <button class="rpg-subtab" data-bag-cat="equip" type="button">Equip.</button>
+              <button class="rpg-subtab" data-bag-cat="consumable" type="button">Poções</button>
+              <button class="rpg-subtab" data-bag-cat="other" type="button">Outros</button>
+            </div>
+          </div>
+
+          <div id="rpg-bag-grid" class="rpg-slot-grid"></div>
+          <div id="rpg-temp-grid" class="rpg-slot-grid hidden"></div>
+
+          <div id="rpg-bag-detail" class="rpg-bag-actionbar">
+            <div class="rpg-empty-inline">Arraste itens para organizar ou equipar · Duplo toque/clique para usar</div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <!-- Pane 0: Modern Bag & Equipment -->
-      <div id="rpg-pane-bag" class="rpg-pane hidden" data-rpg-pane="bag">
-        <div class="rpg-bag-topbar">
-          <div class="rpg-subtabs" id="rpg-bag-filters">
-            <button class="rpg-subtab active" data-bag-cat="all" type="button">Todos</button>
-            <button class="rpg-subtab" data-bag-cat="equip" type="button">🛡️ Equip.</button>
-            <button class="rpg-subtab" data-bag-cat="consumable" type="button">🧪 Poções</button>
-            <button class="rpg-subtab" data-bag-cat="other" type="button">📦 Outros</button>
-          </div>
-          <div class="rpg-bag-currencies">
-            <span id="rpg-bag-gold" class="rpg-currency-pill gold">🪙 0 G</span>
-            <span id="rpg-bag-imp" class="rpg-currency-pill imp">💎 0 IMP</span>
-            <span id="rpg-bag-cap" class="rpg-currency-pill">🎒 0/48</span>
-          </div>
+    <!-- Window 2: Status & Atributos (Independent Floating Window) -->
+    <section id="win-status" class="rpg-float-win rpg-win-status hidden" data-rpg-win="status" role="dialog" aria-label="Status do Personagem">
+      <header class="rpg-win-header" data-win-drag="status">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true">🛡️</span>
+          <h3>Status &amp; Atributos</h3>
         </div>
-        <div class="rpg-bag-split">
-          <div class="rpg-bag-left">
-            <div class="rpg-bag-section-hdr">Equipados</div>
-            <div id="rpg-equip-grid" class="rpg-equip-grid"></div>
-            <div class="rpg-bag-section-hdr" style="margin-top:8px">Mochila</div>
-            <div id="rpg-bag-grid" class="rpg-bag-grid"></div>
-          </div>
-          <div id="rpg-bag-detail" class="rpg-bag-detail">
-            <div class="rpg-empty">Toque ou clique em um item para ver detalhes, usar, equipar ou colocar na barra rápida.</div>
-          </div>
+        <button class="rpg-win-close" data-win-close="status" type="button" aria-label="Fechar Status">✕</button>
+      </header>
+      <div id="rpg-pane-status" class="rpg-win-body"></div>
+    </section>
+
+    <!-- Window 3: Habilidades / Skills (Independent Floating Window) -->
+    <section id="win-skills" class="rpg-float-win rpg-win-skills hidden" data-rpg-win="skills" role="dialog" aria-label="Habilidades">
+      <header class="rpg-win-header" data-win-drag="skills">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true">✨</span>
+          <h3>Habilidades</h3>
         </div>
-      </div>
-
-      <!-- Pane 1: Character Status & Attribute Allocation -->
-      <div id="rpg-pane-status" class="rpg-pane" data-rpg-pane="status"></div>
-
-      <!-- Pane 2: Skills Upgrade, Cast & Quick-Equip -->
-      <div id="rpg-pane-skills" class="rpg-pane hidden" data-rpg-pane="skills">
-        <div class="rpg-skills-topbar">
-          <div class="rpg-subtabs" id="rpg-skill-filters">
-            <button class="rpg-subtab active" data-sk-tab="all" type="button">Todas</button>
-            <button class="rpg-subtab" data-sk-tab="fight" type="button">⚔️ Combate</button>
-            <button class="rpg-subtab" data-sk-tab="life" type="button">🌿 Vida</button>
-            <button class="rpg-subtab" data-sk-tab="sail" type="button">⛵ Navegação</button>
-          </div>
-          <div id="rpg-skill-points" class="rpg-points-pill">Pts Skill: <strong>0</strong></div>
+        <div class="rpg-win-hdr-right">
+          <div id="rpg-skill-points" class="rpg-points-pill">Pts: <strong>0</strong></div>
+          <button class="rpg-win-close" data-win-close="skills" type="button" aria-label="Fechar Habilidades">✕</button>
+        </div>
+      </header>
+      <div class="rpg-win-body">
+        <div class="rpg-subtabs" id="rpg-skill-filters" style="margin-bottom:8px">
+          <button class="rpg-subtab active" data-sk-tab="all" type="button">Todas</button>
+          <button class="rpg-subtab" data-sk-tab="fight" type="button">⚔️ Combate</button>
+          <button class="rpg-subtab" data-sk-tab="life" type="button">🌿 Vida</button>
+          <button class="rpg-subtab" data-sk-tab="sail" type="button">⛵ Navegação</button>
         </div>
         <div id="rpg-skills-list" class="rpg-skills-grid"></div>
       </div>
+    </section>
 
-      <!-- Pane 3: Quests List, Objectives, Auto-Walk & Rewards -->
-      <div id="rpg-pane-quests" class="rpg-pane hidden" data-rpg-pane="quests">
+    <!-- Window 4: Quests / Missões (Independent Floating Window — Adventure Journal Style) -->
+    <section id="win-quests" class="rpg-float-win rpg-win-quests hidden" data-rpg-win="quests" role="dialog" aria-label="Diário de Missões">
+      <header class="rpg-win-header" data-win-drag="quests">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true">📜</span>
+          <h3>Diário de Missões</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="quests" type="button" aria-label="Fechar Missões">✕</button>
+      </header>
+      <div class="rpg-win-body rpg-quests-body">
         <div class="rpg-quests-split">
           <div id="rpg-quests-list" class="rpg-quests-list"></div>
           <div id="rpg-quest-detail" class="rpg-quest-detail"></div>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 
-  <!-- Modern Interactive Full Map Modal (Zoom, Pan, Entities, Click-to-Walk — PC & Mobile!) -->
+  <!-- Modern Interactive Full Map Modal (Click/Tap Instant Auto-Walk, Drag Pan, 2-Finger Pinch Zoom — PC & Mobile!) -->
   <div id="modern-fullmap-modal" class="rpg-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mapa Completo">
     <div class="fullmap-card">
       <div class="fullmap-header">
@@ -617,10 +667,9 @@
         </aside>
       </div>
       <div class="fullmap-footer">
-        <span id="fullmap-cursor-info" class="fullmap-cursor-info">Clique ou toque no mapa para selecionar um destino</span>
+        <span id="fullmap-cursor-info" class="fullmap-cursor-info">Clique ou toque no mapa para caminhar até o ponto · Pinça para zoom</span>
         <div class="fullmap-footer-actions">
-          <button id="btn-fm-stop-walk" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto">⏹ Parar</button>
-          <button id="btn-fm-walk-pin" class="btn btn-primary btn-xs hidden" type="button" style="width:auto">🧭 Caminhar até o pino</button>
+          <button id="btn-fm-stop-walk" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto">⏹ Parar Caminhada</button>
         </div>
       </div>
     </div>
@@ -776,6 +825,6 @@
     </main>
   </div>
 
-  <script type="module" src="../runner.js?v=20261210q"></script>
+  <script type="module" src="../runner.js?v=20261210r"></script>
 </body>
 </html>
