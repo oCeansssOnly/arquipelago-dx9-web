@@ -77,13 +77,22 @@ const dom = {
   btnToggleTouch: document.getElementById('btn-toggle-touch'),
   btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
   touchOverlay: document.getElementById('touch-overlay'),
+  mobileKbdBar: document.getElementById('mobile-kbd-bar'),
+  btnKbdSend: document.getElementById('btn-kbd-send'),
+  btnKbdCancel: document.getElementById('btn-kbd-cancel'),
   minimalChatFeed: document.getElementById('minimal-chat-feed'),
   immersiveChatPill: document.getElementById('immersive-chat-pill'),
   chatUnreadBadge: document.getElementById('chat-unread-badge'),
   btnCollapseChat: document.getElementById('btn-collapse-chat'),
-  btnSkillPage1: document.getElementById('btn-skill-page-1'),
-  btnSkillPage2: document.getElementById('btn-skill-page-2'),
-  btnFastbarEdit: document.getElementById('btn-fastbar-edit'),
+  btnMobClosePopup: document.getElementById('btn-mob-close-popup'),
+  btnMobMenuDrawer: document.getElementById('btn-mob-menu-drawer'),
+  mobRpgDrawer: document.getElementById('mob-rpg-drawer'),
+  btnMobSettings: document.getElementById('btn-mob-settings'),
+  btnDrawerFastbar: document.getElementById('btn-drawer-fastbar'),
+  btnDrawerAudio: document.getElementById('btn-drawer-audio'),
+  drawerAudioLbl: document.getElementById('drawer-audio-lbl'),
+  btnDrawerTouch: document.getElementById('btn-drawer-touch'),
+  btnRestoreTouchHud: document.getElementById('btn-restore-touch-hud'),
   portraitLockOverlay: document.getElementById('portrait-lock-overlay'),
   btnForceLandscape: document.getElementById('btn-force-landscape'),
   mobileJoystick: document.getElementById('mobile-joystick'),
@@ -1632,6 +1641,15 @@ function bindWasmExports(mod) {
     blurTextInput: fn('_topcompat_blur_text_input'),
     focusChatInput: fn('_topcompat_focus_chat_input'),
     isEntityAt: fn('_topcompat_is_entity_at'),
+    hasOpenPopup: fn('_topcompat_has_open_popup'),
+    submitMobileText: (text, sendEnter = 1) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_submit_mobile_text', 'number', ['string', 'number'], [String(text || ''), sendEnter ? 1 : 0]);
+        }
+      } catch {}
+      return 0;
+    },
     setMobileFastbarEdit: fn('_topcompat_set_mobile_fastbar_edit'),
     execFastSlot: fn('_topcompat_exec_fast_slot'),
     getHotbarLabels: () => {
@@ -2044,10 +2062,9 @@ function installInputBridge() {
     }
   });
 
-  // --- Native-Grade Mobile Touch Bridge ---
-  // Touching ANY open in-game C++ window (Inventory, Skills, Chat, NPC, Minimap) acts as direct
-  // native UI touch+drag (scroll lists, drag items/skills, tap close X with zero camera spin!).
-  // Touching the 3D world acts as Tap = Click/Move/Interact, 1-Finger Drag = Camera Orbit, Pinch = Zoom.
+  // --- Native-Grade Mobile Touch Bridge (Strict Multi-Touch Isolation via ev.targetTouches!) ---
+  // Using ev.targetTouches ensures holding the Virtual Joystick with the left thumb while turning
+  // the camera with the right thumb NEVER triggers 2-finger pinch zoom!
   let singleTouchId = null;
   let touchStartClientX = 0;
   let touchStartClientY = 0;
@@ -2065,14 +2082,41 @@ function installInputBridge() {
     return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
   }
 
+  function openMobileKeyboardBar(placeholder = 'Digite sua mensagem...') {
+    if (!dom.mobileKbdBar || !dom.mobileKbdInput) return;
+    dom.mobileKbdInput.placeholder = placeholder;
+    dom.mobileKbdInput.value = '';
+    dom.mobileKbdBar.classList.remove('hidden');
+    dom.mobileKbdInput.focus({ preventScroll: true });
+  }
+
+  function closeMobileKeyboardBar(blurCpp = true) {
+    if (dom.mobileKbdBar) dom.mobileKbdBar.classList.add('hidden');
+    if (dom.mobileKbdInput) {
+      dom.mobileKbdInput.value = '';
+      if (document.activeElement === dom.mobileKbdInput) {
+        dom.mobileKbdInput.blur();
+      }
+    }
+    if (blurCpp) {
+      state.wasmApi?.blurTextInput?.();
+    }
+  }
+
   canvas.addEventListener(
     'touchstart',
     (ev) => {
       if (!state.running || !state.wasmApi) return;
       ev.preventDefault();
 
-      if (ev.touches.length === 1) {
-        const t = ev.touches[0];
+      // Close RPG menu drawer if open when tapping game canvas
+      dom.mobRpgDrawer?.classList.add('hidden');
+      dom.btnMobMenuDrawer?.classList.remove('active');
+
+      // IMPORTANT: Use ev.targetTouches (ONLY fingers touching #canvas, ignoring joystick thumb!)
+      const ct = ev.targetTouches;
+      if (ct.length === 1) {
+        const t = ct[0];
         singleTouchId = t.identifier;
         touchStartClientX = t.clientX;
         touchStartClientY = t.clientY;
@@ -2087,11 +2131,10 @@ function installInputBridge() {
 
         touchStartedOnUi = Boolean(state.wasmApi.isPointOnUi?.(x, y) === 1);
         if (touchStartedOnUi) {
-          // Direct native press on UI form so item dragging, scrollbars & buttons respond instantly!
           state.wasmApi.onMouseButton?.(0, 1, x, y);
           touchPressSent = true;
         }
-      } else if (ev.touches.length >= 2) {
+      } else if (ct.length >= 2) {
         if (touchPressSent) {
           state.wasmApi.onMouseButton?.(0, 0, lastTouchCanvasX, lastTouchCanvasY);
           touchPressSent = false;
@@ -2100,7 +2143,7 @@ function installInputBridge() {
         touchDraggingCam = false;
         touchStartedOnUi = false;
         pinching = true;
-        pinchDist = touchDist(ev.touches[0], ev.touches[1]);
+        pinchDist = touchDist(ct[0], ct[1]);
       }
     },
     { passive: false },
@@ -2112,19 +2155,20 @@ function installInputBridge() {
       if (!state.running || !state.wasmApi) return;
       ev.preventDefault();
 
-      if (ev.touches.length >= 2 && pinching) {
-        const newDist = touchDist(ev.touches[0], ev.touches[1]);
+      const ct = ev.targetTouches;
+      if (ct.length >= 2 && pinching) {
+        const newDist = touchDist(ct[0], ct[1]);
         const delta = newDist - pinchDist;
         if (Math.abs(delta) >= 5) {
-          // Full PC-equivalent pinch zoom range (routes to CCameraCtrl::MoveForwardBack!)
           state.wasmApi.onCameraZoom?.(-delta * 0.032);
           pinchDist = newDist;
         }
         return;
       }
 
-      if (ev.touches.length === 1 && singleTouchId !== null) {
-        const t = ev.touches[0];
+      if (ct.length === 1 && singleTouchId !== null) {
+        const t = ct[0];
+        if (t.identifier !== singleTouchId) return;
         const totalMove = Math.hypot(t.clientX - touchStartClientX, t.clientY - touchStartClientY);
         const dx = t.clientX - touchLastClientX;
         const dy = t.clientY - touchLastClientY;
@@ -2161,52 +2205,57 @@ function installInputBridge() {
     { passive: false },
   );
 
-  function syncMobileSoftKeyboard() {
+  function maybeOpenMobileKeyboardForUiTap() {
     if (!isTouchDevice() && !state.touchEnabled) return;
-    const check = () => {
+    window.setTimeout(() => {
       const editing = Boolean(state.wasmApi?.isTextInputActive?.() === 1);
       if (editing) {
-        dom.mobileKbdInput.value = '';
-        dom.mobileKbdInput.focus({ preventScroll: true });
-      } else if (document.activeElement === dom.mobileKbdInput) {
-        dom.mobileKbdInput.blur();
+        openMobileKeyboardBar('Digite aqui...');
       }
-    };
-    check();
-    window.setTimeout(check, 60);
+    }, 65);
   }
 
   const endTouch = (ev) => {
     if (!state.running || !state.wasmApi) return;
     ev.preventDefault();
-    if (ev.touches.length === 0) {
+    const ct = ev.targetTouches;
+    if (ct.length === 0) {
       if (touchPressSent) {
+        const wasUiTap = touchStartedOnUi;
         state.wasmApi.onMouseButton?.(0, 0, lastTouchCanvasX, lastTouchCanvasY);
         touchPressSent = false;
-        syncMobileSoftKeyboard();
+        // ONLY open the mobile keyboard if the user explicitly tapped a UI text input!
+        if (wasUiTap) {
+          maybeOpenMobileKeyboardForUiTap();
+        }
       } else if (singleTouchId !== null && !touchDraggingCam && !pinching) {
         const x = lastTouchCanvasX;
         const y = lastTouchCanvasY;
         const ws = state.wasmApi.getWorldState?.();
         const inWorld = Boolean(ws && ws.inWorld);
-        // When Mobile Touch HUD is ON, disable tap-to-walk on empty ground (prevents ghost walks!).
-        // Tapping NPCs/Monsters/Items or login/char-select screens still clicks cleanly!
+        // Never trigger walk on empty ground when Touch HUD is active; allow tapping NPCs/Monsters/Items or Login screens
         const allowTapClick = !state.touchEnabled || !inWorld || Boolean(state.wasmApi.isEntityAt?.(x, y) === 1);
         if (allowTapClick) {
           state.wasmApi.onMouseMove?.(x, y, 0, 0);
           state.wasmApi.onMouseButton?.(0, 1, x, y);
           window.setTimeout(() => {
             state.wasmApi?.onMouseButton?.(0, 0, x, y);
-            syncMobileSoftKeyboard();
+            if (!inWorld) maybeOpenMobileKeyboardForUiTap();
           }, 45);
-        } else {
-          syncMobileSoftKeyboard();
         }
       }
       singleTouchId = null;
       touchDraggingCam = false;
       touchStartedOnUi = false;
       pinching = false;
+    } else if (ct.length === 1 && pinching) {
+      // Transition cleanly from 2-finger pinch back to 1-finger camera orbit without jump
+      pinching = false;
+      const t = ct[0];
+      singleTouchId = t.identifier;
+      touchLastClientX = t.clientX;
+      touchLastClientY = t.clientY;
+      touchDraggingCam = true;
     }
   };
 
@@ -2328,8 +2377,7 @@ function installInputBridge() {
     setChatExpandedState(true);
     state.wasmApi?.focusChatInput?.();
     if (isTouchDevice() || state.touchEnabled) {
-      dom.mobileKbdInput.value = '';
-      dom.mobileKbdInput.focus({ preventScroll: true });
+      openMobileKeyboardBar('Digite no chat...');
     }
   };
   dom.minimalChatFeed?.addEventListener('click', openFullChat);
@@ -2337,89 +2385,191 @@ function installInputBridge() {
   dom.btnCollapseChat?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
+    closeMobileKeyboardBar(true);
     setChatExpandedState(false);
-    if (document.activeElement === dom.mobileKbdInput) {
-      dom.mobileKbdInput.blur();
-    }
   });
 
-  // --- Skill Wheel Segmented Page Switcher (I: F1-F6 / II: F7-F12) & Raw Hotbar Edit Toggle ---
-  const setSkillPage = (page) => {
-    state.skillPage = page === 1 ? 1 : 0;
-    dom.btnSkillPage1?.classList.toggle('active', state.skillPage === 0);
-    dom.btnSkillPage2?.classList.toggle('active', state.skillPage === 1);
-    refreshMobileSkillWheel();
-  };
-  dom.btnSkillPage1?.addEventListener('click', (ev) => {
+  // --- Top-Right Native RPG Menu Drawer & Mobile Shortcuts ---
+  dom.btnMobMenuDrawer?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    setSkillPage(0);
-  });
-  dom.btnSkillPage2?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    setSkillPage(1);
+    const isHidden = dom.mobRpgDrawer?.classList.toggle('hidden');
+    dom.btnMobMenuDrawer.classList.toggle('active', !isHidden);
+    dom.btnMobMenuDrawer.setAttribute('aria-expanded', String(!isHidden));
   });
 
-  dom.btnFastbarEdit?.addEventListener('click', (ev) => {
+  dom.btnMobSettings?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    dom.mobRpgDrawer?.classList.add('hidden');
+    dom.btnMobMenuDrawer?.classList.remove('active');
+    dom.btnOpenSettings?.click();
+  });
+
+  dom.btnDrawerFastbar?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     state.fastbarEditMode = !state.fastbarEditMode;
-    dom.btnFastbarEdit.classList.toggle('active', state.fastbarEditMode);
     state.wasmApi?.setMobileFastbarEdit?.(state.fastbarEditMode ? 1 : 0);
+    dom.mobRpgDrawer?.classList.add('hidden');
+    dom.btnMobMenuDrawer?.classList.remove('active');
   });
 
-  document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
+  dom.btnDrawerAudio?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    dom.btnToggleAudio?.click();
+    if (dom.drawerAudioLbl) {
+      dom.drawerAudioLbl.textContent = state.audioMuted ? 'Som: Off' : 'Som: On';
+    }
+  });
+
+  dom.btnDrawerTouch?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    dom.mobRpgDrawer?.classList.add('hidden');
+    dom.btnMobMenuDrawer?.classList.remove('active');
+    setTouchOverlayVisible(false);
+    dom.btnRestoreTouchHud?.classList.remove('hidden');
+  });
+
+  dom.btnRestoreTouchHud?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    dom.btnRestoreTouchHud.classList.add('hidden');
+    setTouchOverlayVisible(true);
+  });
+
+  // --- Swipeable 3-Set Combat Skill Cluster (Set 0: F1-F4, Set 1: F5-F8, Set 2: F9-F12) ---
+  const setSkillSet = (idx) => {
+    state.skillPage = ((idx % 3) + 3) % 3;
+    document.querySelectorAll('[data-skill-set]').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-skill-set')) === state.skillPage);
+    });
+    refreshMobileSkillWheel();
+  };
+
+  document.querySelectorAll('[data-skill-set]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      if (!state.running) return;
+      setSkillSet(Number(btn.getAttribute('data-skill-set')) || 0);
+    });
+  });
+
+  // Swipe left/right across any skill button to cycle Sets 1-4 / 5-8 / 9-12 + Long-press to toggle drag bar!
+  document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
+    let swipeStartX = 0;
+    let swiped = false;
+    let longPressTimer = null;
+    let longPressed = false;
+
+    btn.addEventListener(
+      'touchstart',
+      (ev) => {
+        ev.stopPropagation();
+        swiped = false;
+        longPressed = false;
+        swipeStartX = ev.changedTouches[0]?.clientX || 0;
+        longPressTimer = window.setTimeout(() => {
+          longPressed = true;
+          state.fastbarEditMode = !state.fastbarEditMode;
+          state.wasmApi?.setMobileFastbarEdit?.(state.fastbarEditMode ? 1 : 0);
+        }, 460);
+      },
+      { passive: true },
+    );
+
+    btn.addEventListener(
+      'touchmove',
+      (ev) => {
+        ev.stopPropagation();
+        const curX = ev.changedTouches[0]?.clientX || 0;
+        const dx = curX - swipeStartX;
+        if (Math.abs(dx) >= 34 && !swiped) {
+          swiped = true;
+          if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+          setSkillSet(state.skillPage + (dx < 0 ? 1 : -1));
+        }
+      },
+      { passive: true },
+    );
+
+    btn.addEventListener(
+      'touchend',
+      (ev) => {
+        ev.stopPropagation();
+        if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+      },
+      { passive: true },
+    );
+
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!state.running || swiped || longPressed) return;
       const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
-      const slot = state.skillPage * 6 + pos;
+      const slot = state.skillPage * 4 + pos;
       state.wasmApi?.execFastSlot?.(slot);
     });
   });
 
-  dom.mobileKbdInput.addEventListener('input', () => {
-    const val = dom.mobileKbdInput.value;
-    if (val) {
-      for (let i = 0; i < val.length; i++) {
-        const ch = val.charCodeAt(i);
-        if (ch >= 32 && ch <= 255) {
-          dispatchChar(ch);
-        }
-      }
-      dom.mobileKbdInput.value = '';
+  // --- Top-Docked Visible Mobile Input Bar Submit / Cancel / Blur ---
+  const submitMobileKbd = () => {
+    const val = dom.mobileKbdInput?.value || '';
+    if (val.length > 0) {
+      state.wasmApi?.submitMobileText?.(val, 1);
     }
+    closeMobileKeyboardBar(true);
+  };
+
+  dom.btnKbdSend?.addEventListener('mousedown', (ev) => {
+    ev.preventDefault(); // keep input alive until click fires
+  });
+  dom.btnKbdSend?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    submitMobileKbd();
+  });
+  dom.btnKbdCancel?.addEventListener('mousedown', (ev) => {
+    ev.preventDefault();
+  });
+  dom.btnKbdCancel?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeMobileKeyboardBar(true);
   });
 
   dom.mobileKbdInput.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Backspace') {
+    if (ev.key === 'Enter') {
       ev.preventDefault();
-      dispatchKey(0x08, true, false, false);
-      dispatchChar(8);
-      dispatchKey(0x08, false, false, false);
-    } else if (ev.key === 'Enter') {
-      ev.preventDefault();
-      dispatchKey(0x0d, true, false, false);
-      dispatchChar(13);
-      dispatchKey(0x0d, false, false, false);
-      dom.mobileKbdInput.blur();
+      submitMobileKbd();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
-      dispatchKey(0x1b, true, false, false);
-      dispatchKey(0x1b, false, false, false);
-      dom.mobileKbdInput.blur();
+      closeMobileKeyboardBar(true);
     }
   });
 
-  // --- Quick Hotkeys & Menu Buttons (F1-F6, Alt+E/A/S/Q, Tab, Escape) ---
+  // CRITICAL: When user dismisses Android/iOS keyboard (Back/Hide button), blur C++ CEdit too
+  // so subsequent taps on the game screen NEVER re-open the keyboard!
+  dom.mobileKbdInput.addEventListener('blur', () => {
+    window.setTimeout(() => {
+      if (document.activeElement !== dom.mobileKbdInput) {
+        if (dom.mobileKbdBar) dom.mobileKbdBar.classList.add('hidden');
+        state.wasmApi?.blurTextInput?.();
+      }
+    }, 120);
+  });
+
+  // --- Quick Hotkeys & Menu Buttons (Alt+E/A/S/Q, Tab, Escape) ---
   document.querySelectorAll('[data-hotkey]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       const spec = btn.getAttribute('data-hotkey');
       if (!spec || !state.running) return;
+      dom.mobRpgDrawer?.classList.add('hidden');
+      dom.btnMobMenuDrawer?.classList.remove('active');
       triggerHotkey(spec);
     });
   });
@@ -2487,6 +2637,7 @@ async function launchWasmClient(downloadedFiles) {
   window.__TOP_FPS_CAP__ = s.fpsCap;
   window.__TOP_RENDER_SCALE__ = s.renderScale;
   window.__TOP_ANTIALIAS__ = Boolean(s.antialias);
+  document.body.classList.toggle('is-mobile', mobile);
   dom.canvas.classList.toggle('mobile-fill', mobile);
 
   const resInfo = state.chosenRes;
@@ -2630,10 +2781,14 @@ function startMetricsLoop() {
 
   window.setInterval(() => {
     if (state.running && !document.hidden) {
-      if (state.touchEnabled) refreshMobileSkillWheel();
+      if (state.touchEnabled) {
+        refreshMobileSkillWheel();
+        const hasPopup = Boolean(state.wasmApi?.hasOpenPopup?.() === 1);
+        dom.btnMobClosePopup?.classList.toggle('hidden', !hasPopup);
+      }
       refreshChatOverlay();
     }
-  }, 900);
+  }, 750);
 }
 
 // ============================================================================
@@ -2727,15 +2882,21 @@ function requestGameIconUrl(iconFile) {
   if (gameIconCache.has(key)) return gameIconCache.get(key);
   if (gameIconPending.has(key)) return null;
 
-  const candidates = clean.includes('/')
-    ? [clean]
-    : [`texture/icon/${clean}.tga`, `texture/icon/${clean}`];
+  // Game icons in texture/icon/ are predominantly .png (plus occasional .tga)
+  const hasExt = /\.(png|tga|bmp|jpg)$/i.test(clean);
+  const basePath = clean.includes('/') ? clean : `texture/icon/${clean}`;
+  const candidates = hasExt ? [basePath] : [`${basePath}.png`, `${basePath}.tga`];
 
   const modFS = state.module?.FS || window.FS;
   if (modFS) {
     for (const rel of candidates) {
       try {
         const bytes = modFS.readFile(rel);
+        if (rel.toLowerCase().endsWith('.png')) {
+          const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+          gameIconCache.set(key, url);
+          return url;
+        }
         const url = decodeTgaToDataUrl(bytes);
         if (url) {
           gameIconCache.set(key, url);
@@ -2745,12 +2906,17 @@ function requestGameIconUrl(iconFile) {
     }
   }
 
-  // Fallback: async fetch from gateway asset server once (cached!)
+  // Fallback: resolve canonical filename in asset index and load directly!
   if (window.__TOP_ASSET_BASE__) {
-    gameIconPending.add(key);
     const assetIdx = window.__TOP_ASSET_INDEX__ || {};
     const resolved = candidates.map((p) => assetIdx[p.toLowerCase()]).find(Boolean) || candidates[0];
     const enc = resolved.split('/').map(encodeURIComponent).join('/');
+    if (resolved.toLowerCase().endsWith('.png')) {
+      const directUrl = `${window.__TOP_ASSET_BASE__}/${enc}`;
+      gameIconCache.set(key, directUrl);
+      return directUrl;
+    }
+    gameIconPending.add(key);
     fetch(`${window.__TOP_ASSET_BASE__}/${enc}`)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((buf) => {
@@ -2770,7 +2936,7 @@ function requestGameIconUrl(iconFile) {
 
 function refreshMobileSkillWheel() {
   const labels = state.wasmApi?.getHotbarLabels?.();
-  const base = state.skillPage * 6;
+  const base = (state.skillPage % 3) * 4;
   document.querySelectorAll('[data-slot-pos]').forEach((btn) => {
     const pos = Number(btn.getAttribute('data-slot-pos')) || 0;
     const slotIdx = base + pos;

@@ -82,16 +82,67 @@ body {
   object-fit: fill;
 }
 
-/* Hidden mobile keyboard input */
-#mobile-kbd-input {
+/* Top-Docked Visible Mobile Input Bar (sits cleanly ABOVE Android/iOS soft keyboard!) */
+.mobile-kbd-bar {
   position: fixed;
-  left: -9999px;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+  top: calc(8px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 92vw);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(8, 19, 36, 0.96);
+  border: 1.5px solid rgba(230, 186, 97, 0.72);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+}
+
+#mobile-kbd-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(145, 186, 224, 0.35);
+  background: rgba(4, 11, 22, 0.92);
+  color: #f4f7ff;
   font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  outline: none;
+}
+
+#mobile-kbd-input:focus {
+  border-color: var(--gold-bright);
+}
+
+.kbd-send-btn {
+  appearance: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(135deg, #e6ba61, #c48d2d);
+  color: #140e04;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kbd-cancel-btn {
+  appearance: none;
+  width: 34px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(145, 186, 224, 0.3);
+  background: rgba(14, 30, 52, 0.85);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -532,6 +583,32 @@ body {
   color: var(--text-muted);
 }
 
+.hud-pc-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* On Mobile: keep Top-Center 100% OPEN! Tuck sleek micro-telemetry cleanly under top-left character panel */
+body.is-mobile #hud-corner {
+  top: calc(46px + var(--safe-top));
+  left: calc(8px + var(--safe-left));
+  transform: none;
+  z-index: 24;
+}
+
+body.is-mobile #hud-pc-actions {
+  display: none;
+}
+
+body.is-mobile .hud-stats {
+  padding: 2px 7px;
+  gap: 6px;
+  font-size: 0.6rem;
+  background: rgba(5, 13, 24, 0.56);
+  border: 1px solid rgba(216, 169, 75, 0.24);
+}
+
 .hud-stats strong {
   color: var(--text-main);
   font-weight: 600;
@@ -746,63 +823,125 @@ body {
   background: rgba(230, 186, 97, 0.22);
 }
 
-/* Top-Center Compact Menu Strip (Bag, Stats, Skills, Quests, Map, Esc) */
-.mob-menu-strip {
+/* Top-Right Native Pirate-RPG Cluster (cleanly tucked left of the real Minimap!) */
+.mob-top-cluster {
   position: fixed;
-  top: calc(42px + var(--safe-top));
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(8px + var(--safe-top));
+  right: calc(158px + var(--safe-right));
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  border-radius: 999px;
-  background: rgba(6, 15, 28, 0.86);
-  border: 1px solid rgba(216, 169, 75, 0.35);
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 28;
+}
+
+.mob-rpg-btn {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(216, 169, 75, 0.64);
+  background: linear-gradient(180deg, rgba(24, 48, 82, 0.88) 0%, rgba(9, 20, 38, 0.92) 100%);
+  color: var(--gold-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 232, 175, 0.26);
+}
+
+.mob-rpg-btn:active,
+.mob-rpg-btn.active {
+  background: linear-gradient(180deg, rgba(230, 186, 97, 0.42), rgba(132, 92, 24, 0.65));
+  border-color: #fff0c2;
+  transform: scale(0.93);
+}
+
+.mob-rpg-close {
+  border-color: rgba(240, 103, 103, 0.78);
+  background: linear-gradient(180deg, rgba(145, 36, 36, 0.9), rgba(82, 18, 18, 0.92));
+  color: #ffe2e2;
+}
+
+/* Native Dark-Brass Collapsible RPG Menu Drawer (drops cleanly under Top-Right cluster) */
+.mob-rpg-drawer {
+  position: fixed;
+  top: calc(48px + var(--safe-top));
+  right: calc(158px + var(--safe-right));
+  z-index: 32;
+  display: grid;
+  grid-template-columns: repeat(4, 62px);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(13, 27, 48, 0.95), rgba(7, 15, 28, 0.96));
+  border: 1.5px solid rgba(216, 169, 75, 0.62);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.68);
   pointer-events: auto;
 }
 
-.mob-menu-btn {
+.mob-drawer-item {
   appearance: none;
-  border: 1px solid rgba(145, 186, 224, 0.22);
-  background: rgba(14, 32, 56, 0.76);
-  color: var(--text-main);
-  border-radius: 999px;
-  padding: 4px 9px;
-  height: 30px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  height: 52px;
+  padding: 4px 2px;
+  border-radius: 9px;
+  border: 1px solid rgba(145, 186, 224, 0.22);
+  background: rgba(18, 38, 66, 0.76);
+  color: var(--gold-bright);
+  font-size: 0.62rem;
+  font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.mob-menu-ico {
-  font-size: 13px;
+.mob-drawer-item span {
+  color: var(--text-main);
   line-height: 1;
 }
 
-.mob-menu-btn:active {
-  background: rgba(230, 186, 97, 0.32);
-  border-color: var(--gold);
-  color: var(--gold-bright);
+.mob-drawer-item:active {
+  background: rgba(230, 186, 97, 0.28);
+  border-color: var(--gold-bright);
   transform: scale(0.94);
 }
 
-.mob-menu-esc {
-  border-color: rgba(240, 103, 103, 0.42);
-  color: #ffc2c2;
+/* Minimal Restore-HUD Pill (when user hides Touch HUD to play tap-to-walk) */
+.btn-restore-hud {
+  position: fixed;
+  right: calc(158px + var(--safe-right));
+  top: calc(8px + var(--safe-top));
+  z-index: 30;
+  appearance: none;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(216, 169, 75, 0.64);
+  background: rgba(9, 20, 38, 0.88);
+  color: var(--gold-bright);
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-/* Bottom-Right: Primary Attack/Interact Button + Ergonomic Curved Skill Arc */
+/* Bottom-Right: Native Combat Cluster (Attack + 4 Ornate Swipeable Slots across F1-F4 / F5-F8 / F9-F12) */
 .mob-action-pad {
   position: fixed;
   right: calc(12px + var(--safe-right));
   bottom: calc(12px + var(--safe-bottom));
-  width: 204px;
-  height: 176px;
+  width: 196px;
+  height: 186px;
   pointer-events: none;
 }
 
@@ -813,31 +952,26 @@ body {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 224, 145, 0.85);
-  background: radial-gradient(circle at 35% 30%, rgba(226, 96, 62, 0.88), rgba(132, 30, 22, 0.9));
+  border: 2px solid rgba(255, 224, 145, 0.9);
+  background: radial-gradient(circle at 35% 30%, rgba(226, 96, 62, 0.92), rgba(132, 30, 22, 0.94));
   color: #fff6dc;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 2px;
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
   box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.55),
+    0 6px 20px rgba(0, 0, 0, 0.58),
     inset 0 2px 6px rgba(255, 220, 160, 0.35);
 }
 
-.mob-attack-ico {
-  font-size: 24px;
-  line-height: 1;
-}
-
 .mob-attack-lbl {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -848,12 +982,12 @@ body {
 
 .mob-skill-btn {
   position: absolute;
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  border: 1.5px solid rgba(145, 186, 224, 0.42);
-  background: radial-gradient(circle at 35% 30%, rgba(20, 42, 74, 0.78), rgba(7, 17, 32, 0.86));
-  color: var(--text-muted);
+  border: 1.8px solid rgba(216, 169, 75, 0.45);
+  background: radial-gradient(circle at 35% 30%, rgba(22, 44, 76, 0.84), rgba(7, 16, 30, 0.9));
+  color: rgba(230, 186, 97, 0.78);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -861,30 +995,31 @@ body {
   padding: 0;
   cursor: pointer;
   pointer-events: auto;
-  touch-action: manipulation;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.54),
+    inset 0 1px 0 rgba(255, 232, 175, 0.2);
   overflow: hidden;
 }
 
 .mob-skill-btn.filled {
-  border-color: rgba(230, 186, 97, 0.88);
-  background: radial-gradient(circle at 35% 30%, rgba(36, 76, 126, 0.9), rgba(10, 26, 50, 0.92));
+  border-color: rgba(247, 217, 142, 0.92);
+  background: radial-gradient(circle at 35% 30%, rgba(36, 76, 126, 0.92), rgba(10, 26, 50, 0.95));
   color: var(--gold-bright);
 }
 
 .mob-skill-btn .sk-ico {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
   pointer-events: none;
 }
 
 .mob-skill-btn .sk-key {
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 800;
   line-height: 1;
-  opacity: 0.92;
   pointer-events: none;
 }
 
@@ -893,7 +1028,7 @@ body {
   bottom: 2px;
   right: 4px;
   font-size: 0.5rem;
-  background: rgba(5, 12, 24, 0.82);
+  background: rgba(5, 12, 24, 0.85);
   color: var(--gold-bright);
   padding: 1px 3px;
   border-radius: 4px;
@@ -903,7 +1038,7 @@ body {
   position: absolute;
   top: 2px;
   right: 4px;
-  font-size: 0.54rem;
+  font-size: 0.56rem;
   font-weight: 800;
   color: #fff6dc;
   text-shadow: 0 1px 2px #000;
@@ -916,45 +1051,45 @@ body {
 
 .mob-skill-btn:active {
   transform: scale(0.9);
-  background: rgba(230, 186, 97, 0.38);
   border-color: #fff2cc;
 }
 
-.mob-skill-controls {
-  position: absolute;
-  right: 142px;
-  bottom: 112px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  pointer-events: auto;
-}
+/* Ergonomic 4-slot thumb arc around bottom-right Attack button */
+.mob-c1 { right: 90px; bottom: 10px; }
+.mob-c2 { right: 82px; bottom: 68px; }
+.mob-c3 { right: 42px; bottom: 108px; }
+.mob-c4 { right: 2px;  bottom: 118px; }
 
-.mob-bar-seg {
+/* Sleek 3-Set Pill (1-4 / 5-8 / 9-12) cleanly tucked beside the arc */
+.mob-set-switcher {
+  position: absolute;
+  right: 102px;
+  bottom: 126px;
   display: inline-flex;
-  background: rgba(5, 13, 25, 0.86);
-  border: 1px solid rgba(216, 169, 75, 0.5);
+  background: rgba(6, 15, 28, 0.88);
+  border: 1px solid rgba(216, 169, 75, 0.56);
   border-radius: 999px;
   padding: 2px;
   gap: 2px;
+  pointer-events: auto;
 }
 
-.mob-seg-btn {
+.mob-set-btn {
   appearance: none;
   border: none;
   background: transparent;
   color: var(--text-muted);
   height: 22px;
-  min-width: 24px;
-  padding: 0 7px;
+  padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.6rem;
   font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.mob-seg-btn.active {
+.mob-set-btn.active {
   background: linear-gradient(135deg, #e6ba61, #c48d2d);
   color: #130e04;
 }
