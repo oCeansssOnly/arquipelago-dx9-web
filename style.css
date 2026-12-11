@@ -7019,3 +7019,1084 @@ body.is-mobile .rpg-win-generic {
   padding: 0 14px;
   font-size: 0.8rem;
 }
+
+/* ==========================================================================
+   Modern Obsidian-Gold Character Select & Character Creation (PC + Mobile)
+   ========================================================================== */
+body.is-charselect-active #hud-corner {
+  display: none !important;
+}
+
+.cs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  gap: 10px;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 10, 15, 0.72) 0%, rgba(8, 10, 15, 0.08) 18%, rgba(8, 10, 15, 0.05) 75%, rgba(8, 10, 15, 0.78) 100%),
+    linear-gradient(90deg, rgba(8, 10, 15, 0.05) 0%, rgba(8, 10, 15, 0.02) 60%, rgba(8, 10, 15, 0.62) 100%);
+}
+
+.cs-topbar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(24, 21, 17, 0.9), rgba(11, 13, 18, 0.92));
+  border: 1.4px solid rgba(226, 188, 102, 0.56);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 232, 170, 0.14);
+  backdrop-filter: blur(10px);
+  flex-shrink: 0;
+}
+
+.cs-top-left,
+.cs-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cs-brand-block {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.cs-brand-title {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f6dc99;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.cs-brand-sub {
+  font-size: 0.68rem;
+  color: rgba(216, 200, 168, 0.74);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-pill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 188, 102, 0.45);
+  background: rgba(28, 25, 20, 0.88);
+  color: #f4e2b8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.cs-pill-btn:hover {
+  border-color: rgba(246, 214, 134, 0.85);
+  background: rgba(48, 39, 25, 0.94);
+}
+
+.cs-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.cs-account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(16, 20, 29, 0.86);
+  border: 1px solid rgba(185, 165, 122, 0.32);
+  color: #eae2d0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  max-width: 200px;
+}
+
+.cs-account-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-provider-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3fd18b;
+  box-shadow: 0 0 8px rgba(63, 209, 139, 0.75);
+  flex-shrink: 0;
+}
+
+.cs-provider-dot.is-discord {
+  background: #7289da;
+  box-shadow: 0 0 8px rgba(114, 137, 218, 0.85);
+}
+
+.cs-provider-dot.is-google {
+  background: #f4c451;
+  box-shadow: 0 0 8px rgba(244, 196, 81, 0.85);
+}
+
+.cs-slots-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(226, 188, 102, 0.2), rgba(145, 106, 36, 0.22));
+  border: 1px solid rgba(226, 188, 102, 0.55);
+  color: #fae19e;
+  font-size: 0.73rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cs-stage-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cs-stage-zone {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.cs-stage-zone:active {
+  cursor: grabbing;
+}
+
+.cs-stage-hint {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(10, 12, 18, 0.58);
+  border: 1px solid rgba(226, 188, 102, 0.26);
+  color: rgba(235, 222, 196, 0.76);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.cs-bottom-dock {
+  pointer-events: auto;
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px 13px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(22, 19, 15, 0.9), rgba(10, 12, 17, 0.94));
+  border: 1.5px solid rgba(226, 188, 102, 0.62);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 232, 170, 0.14);
+  backdrop-filter: blur(10px);
+  cursor: default;
+}
+
+.cs-hero-banner {
+  text-align: center;
+  width: 100%;
+}
+
+.cs-hero-name {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #ffebba;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-hero-meta {
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: #c9bfa7;
+}
+
+.cs-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+.cs-ico-btn {
+  appearance: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 188, 102, 0.45);
+  background: rgba(25, 22, 17, 0.9);
+  color: #f6dc99;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.cs-ico-btn:hover {
+  border-color: rgba(248, 218, 138, 0.9);
+  background: rgba(54, 43, 24, 0.95);
+}
+
+.cs-ico-btn:active {
+  transform: scale(0.95);
+}
+
+.cs-cta-primary {
+  appearance: none;
+  flex: 1;
+  min-width: 160px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 226, 146, 0.92);
+  background: linear-gradient(180deg, #dfaf4f 0%, #b47c22 100%);
+  color: #161108;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(212, 158, 52, 0.36), inset 0 1px 0 rgba(255, 246, 210, 0.55);
+  transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+.cs-cta-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.cs-cta-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cs-cta-primary:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+  box-shadow: none;
+}
+
+.cs-danger-btn {
+  appearance: none;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(235, 92, 92, 0.45);
+  background: rgba(56, 18, 22, 0.78);
+  color: #ffb4b4;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.cs-danger-btn:hover:not(:disabled) {
+  background: rgba(118, 28, 34, 0.9);
+  border-color: rgba(255, 128, 128, 0.8);
+}
+
+.cs-danger-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Right Roster Panel (9 slots: active + free + locked store slots) */
+.cs-roster-panel {
+  pointer-events: auto;
+  width: min(320px, 34vw);
+  min-width: 248px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(22, 19, 15, 0.93), rgba(10, 12, 17, 0.96));
+  border: 1.5px solid rgba(226, 188, 102, 0.62);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 232, 170, 0.12);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cs-roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  border-bottom: 1px solid rgba(226, 188, 102, 0.24);
+  background: linear-gradient(180deg, rgba(46, 36, 20, 0.55), rgba(18, 16, 13, 0.2));
+}
+
+.cs-roster-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cs-roster-title-group h3 {
+  margin: 0;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f6dc99;
+}
+
+.cs-roster-sub {
+  font-size: 0.67rem;
+  color: #b7aa8e;
+}
+
+.cs-new-mini-btn {
+  appearance: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(235, 198, 110, 0.72);
+  background: linear-gradient(180deg, rgba(226, 180, 78, 0.28), rgba(154, 106, 28, 0.34));
+  color: #ffeaad;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cs-new-mini-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(235, 190, 88, 0.42), rgba(175, 122, 34, 0.48));
+}
+
+.cs-new-mini-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.cs-slot-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  touch-action: pan-y;
+}
+
+.cs-slot-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.cs-slot-list::-webkit-scrollbar-thumb {
+  background: rgba(226, 188, 102, 0.36);
+  border-radius: 999px;
+}
+
+.cs-slot-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(226, 188, 102, 0.24);
+  background: rgba(20, 22, 30, 0.78);
+  color: #f3ead8;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+}
+
+.cs-slot-card:hover {
+  border-color: rgba(236, 198, 112, 0.62);
+  background: rgba(34, 31, 26, 0.9);
+}
+
+.cs-slot-card.is-selected {
+  border-color: rgba(250, 214, 122, 0.95);
+  background: linear-gradient(90deg, rgba(164, 118, 36, 0.32), rgba(34, 29, 21, 0.92));
+  box-shadow: 0 0 0 1px rgba(250, 214, 122, 0.38), 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.cs-slot-card.is-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #f7d98e;
+}
+
+.cs-slot-card.is-empty {
+  border-style: dashed;
+  border-color: rgba(226, 188, 102, 0.42);
+  background: rgba(26, 23, 18, 0.56);
+}
+
+.cs-slot-card.is-empty:hover {
+  border-color: rgba(246, 212, 126, 0.85);
+  background: rgba(48, 39, 23, 0.74);
+}
+
+.cs-slot-card.is-locked {
+  border-color: rgba(168, 146, 106, 0.22);
+  background: rgba(13, 14, 20, 0.72);
+  opacity: 0.86;
+}
+
+.cs-slot-card.is-locked:hover {
+  opacity: 1;
+  border-color: rgba(226, 188, 102, 0.52);
+  background: rgba(26, 23, 19, 0.86);
+}
+
+.cs-slot-crest {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.cs-slot-crest.role-1,
+.cc-role-badge.role-lance {
+  background: linear-gradient(135deg, #27538a, #172e52);
+  color: #bce0ff;
+  border-color: rgba(120, 185, 255, 0.5);
+}
+
+.cs-slot-crest.role-2,
+.cc-role-badge.role-carsise {
+  background: linear-gradient(135deg, #87322c, #491714);
+  color: #ffc5bd;
+  border-color: rgba(255, 138, 124, 0.5);
+}
+
+.cs-slot-crest.role-3,
+.cc-role-badge.role-phyllis {
+  background: linear-gradient(135deg, #266b61, #133b36);
+  color: #b7fff3;
+  border-color: rgba(94, 224, 204, 0.5);
+}
+
+.cs-slot-crest.role-4,
+.cc-role-badge.role-ami {
+  background: linear-gradient(135deg, #6b3c8a, #371c4a);
+  color: #eed0ff;
+  border-color: rgba(210, 146, 255, 0.5);
+}
+
+.cs-slot-crest.is-plus {
+  background: rgba(226, 188, 102, 0.14);
+  color: #f6dc99;
+  border: 1px dashed rgba(226, 188, 102, 0.55);
+  font-family: inherit;
+  font-size: 1.2rem;
+}
+
+.cs-slot-crest.is-lock {
+  background: rgba(18, 19, 25, 0.9);
+  color: #b9a476;
+  border-color: rgba(190, 162, 104, 0.34);
+}
+
+.cs-slot-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cs-slot-name {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: #fff2d2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-slot-card.is-empty .cs-slot-name {
+  color: #e9d29d;
+}
+
+.cs-slot-card.is-locked .cs-slot-name {
+  color: #b6ab96;
+  font-weight: 700;
+}
+
+.cs-slot-meta {
+  font-size: 0.69rem;
+  color: #a99f8b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-slot-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.cs-slot-tag.tag-lv {
+  background: rgba(226, 188, 102, 0.18);
+  border: 1px solid rgba(226, 188, 102, 0.45);
+  color: #fae19e;
+}
+
+.cs-slot-tag.tag-store {
+  background: linear-gradient(180deg, rgba(226, 180, 78, 0.24), rgba(132, 92, 24, 0.28));
+  border: 1px solid rgba(226, 188, 102, 0.52);
+  color: #f4d382;
+}
+
+/* Character Creation Panel */
+.cc-preview-zone {
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 10px;
+}
+
+.cc-rot-controls {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 15, 13, 0.84);
+  border: 1.2px solid rgba(226, 188, 102, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  cursor: default;
+}
+
+.cc-rot-label {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #f7d98e;
+  min-width: 70px;
+  text-align: center;
+}
+
+.cc-form-panel {
+  width: min(410px, 48vw);
+  min-width: 290px;
+}
+
+.cc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  touch-action: pan-y;
+}
+
+.cc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cc-label {
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #d8be84;
+}
+
+.cc-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.2px solid rgba(226, 188, 102, 0.48);
+  background: rgba(9, 11, 16, 0.9);
+  color: #fff6e0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.cc-input:focus {
+  border-color: #f7d98e;
+  box-shadow: 0 0 0 2px rgba(230, 186, 97, 0.25);
+}
+
+.cc-hint {
+  font-size: 0.67rem;
+  color: #9f9682;
+}
+
+.cc-hint.is-error {
+  color: #ff8e8e;
+}
+
+.cc-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cc-role-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 188, 102, 0.26);
+  background: rgba(18, 20, 28, 0.82);
+  color: #efe5cf;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.cc-role-card:hover {
+  border-color: rgba(236, 198, 112, 0.62);
+}
+
+.cc-role-card.active {
+  border-color: #f7d98e;
+  background: linear-gradient(135deg, rgba(164, 118, 36, 0.34), rgba(26, 23, 18, 0.94));
+  box-shadow: 0 0 0 1px rgba(247, 217, 142, 0.35);
+}
+
+.cc-role-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.cc-role-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cc-role-info strong {
+  font-size: 0.8rem;
+  color: #fff2d2;
+}
+
+.cc-role-info span {
+  font-size: 0.64rem;
+  color: #aba18e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-appear-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cc-stepper {
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 188, 102, 0.26);
+  background: rgba(16, 18, 25, 0.82);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cc-step-title {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #b7aa8e;
+}
+
+.cc-step-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cc-step-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(226, 188, 102, 0.46);
+  background: rgba(34, 29, 20, 0.9);
+  color: #f7d98e;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cc-step-btn:hover {
+  background: rgba(68, 52, 26, 0.95);
+}
+
+.cc-step-val {
+  flex: 1;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #f4ebd8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-city-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cc-city-btn {
+  appearance: none;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 188, 102, 0.26);
+  background: rgba(18, 20, 28, 0.82);
+  color: #efe5cf;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cc-city-btn strong {
+  font-size: 0.72rem;
+  color: #fff2d2;
+}
+
+.cc-city-btn span {
+  font-size: 0.61rem;
+  color: #a99f8b;
+}
+
+.cc-city-btn.active {
+  border-color: #f7d98e;
+  background: linear-gradient(180deg, rgba(164, 118, 36, 0.34), rgba(26, 23, 18, 0.94));
+}
+
+.cc-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(226, 188, 102, 0.24);
+  background: rgba(14, 15, 20, 0.88);
+}
+
+.cc-submit-btn {
+  flex: 1;
+}
+
+/* Locked Slot & Delete Modals */
+.cs-modal-card {
+  width: min(410px, 90vw);
+}
+
+.cs-lock-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.cs-lock-icon-wrap {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(226, 188, 102, 0.24), rgba(120, 82, 22, 0.24));
+  border: 1.4px solid rgba(235, 198, 110, 0.65);
+  color: #f7d98e;
+}
+
+.cs-lock-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(226, 188, 102, 0.16);
+  border: 1px solid rgba(226, 188, 102, 0.55);
+  color: #fae19e;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.cs-lock-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #dfd4be;
+  line-height: 1.5;
+}
+
+.cs-lock-progress {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 12, 18, 0.72);
+  border: 1px solid rgba(226, 188, 102, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cs-lock-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: #cfc3ab;
+}
+
+.cs-lock-progress-row strong {
+  color: #f7d98e;
+}
+
+.cs-lock-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.cs-lock-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b88326, #f5d482);
+}
+
+.cs-del-text {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #e9dcc2;
+  line-height: 1.48;
+}
+
+.cs-btn-danger-solid {
+  border: 1px solid rgba(255, 130, 130, 0.75) !important;
+  background: linear-gradient(180deg, #c93838, #8c1e22) !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.cs-btn-danger-solid:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Mobile Landscape Compact Scaling for Character Select & Create */
+@media (max-height: 480px), (max-width: 920px) {
+  .cs-overlay {
+    padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+    gap: 6px;
+  }
+
+  .cs-topbar {
+    padding: 5px 10px;
+    border-radius: 10px;
+  }
+
+  .cs-brand-title {
+    font-size: 0.78rem;
+  }
+
+  .cs-brand-sub,
+  .cs-stage-hint {
+    display: none;
+  }
+
+  .cs-pill-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+
+  .cs-account-pill,
+  .cs-slots-pill {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 0.67rem;
+  }
+
+  .cs-bottom-dock {
+    padding: 8px 11px 9px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .cs-hero-name {
+    font-size: 0.96rem;
+  }
+
+  .cs-hero-meta {
+    font-size: 0.68rem;
+  }
+
+  .cs-cta-primary {
+    height: 34px;
+    font-size: 0.76rem;
+    min-width: 130px;
+    padding: 0 12px;
+  }
+
+  .cs-ico-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.92rem;
+  }
+
+  .cs-danger-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 0.69rem;
+  }
+
+  .cs-roster-panel {
+    width: min(275px, 38vw);
+    min-width: 215px;
+    border-radius: 12px;
+  }
+
+  .cs-roster-head {
+    padding: 7px 10px;
+  }
+
+  .cs-slot-list {
+    padding: 6px 7px;
+    gap: 5px;
+  }
+
+  .cs-slot-card {
+    padding: 6px 8px;
+    gap: 7px;
+  }
+
+  .cs-slot-crest {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+  }
+
+  .cs-slot-name {
+    font-size: 0.75rem;
+  }
+
+  .cs-slot-meta {
+    font-size: 0.62rem;
+  }
+
+  .cc-form-panel {
+    width: min(380px, 56vw);
+    min-width: 260px;
+  }
+
+  .cc-scroll {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .cc-input {
+    height: 32px;
+    font-size: 0.8rem;
+  }
+
+  .cc-role-card {
+    padding: 6px 7px;
+  }
+
+  .cc-role-badge {
+    width: 25px;
+    height: 25px;
+    font-size: 0.76rem;
+  }
+
+  .cc-footer {
+    padding: 7px 10px 8px;
+  }
+}

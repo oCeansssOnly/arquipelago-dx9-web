@@ -292,6 +292,55 @@ const dom = {
   setMusicVal: document.getElementById('set-music-val'),
   setSfxVol: document.getElementById('set-sfx-vol'),
   setSfxVal: document.getElementById('set-sfx-val'),
+  // Modern Character Select & Creation
+  charSelectOverlay: document.getElementById('modern-charselect-overlay'),
+  charCreateOverlay: document.getElementById('modern-charcreate-overlay'),
+  csBtnPortal: document.getElementById('cs-btn-portal'),
+  csProviderDot: document.getElementById('cs-provider-dot'),
+  csAccountName: document.getElementById('cs-account-name'),
+  csSlotsPill: document.getElementById('cs-slots-pill'),
+  csStageDrag: document.getElementById('cs-stage-drag'),
+  csSelName: document.getElementById('cs-sel-name'),
+  csSelMeta: document.getElementById('cs-sel-meta'),
+  csBtnRotLeft: document.getElementById('cs-btn-rot-left'),
+  csBtnRotRight: document.getElementById('cs-btn-rot-right'),
+  csBtnEnter: document.getElementById('cs-btn-enter'),
+  csBtnDelete: document.getElementById('cs-btn-delete'),
+  csRosterSub: document.getElementById('cs-roster-sub'),
+  csBtnNewTop: document.getElementById('cs-btn-new-top'),
+  csSlotList: document.getElementById('cs-slot-list'),
+  ccBtnBack: document.getElementById('cc-btn-back'),
+  ccSlotBadge: document.getElementById('cc-slot-badge'),
+  ccStageDrag: document.getElementById('cc-stage-drag'),
+  ccBtnRotLeft: document.getElementById('cc-btn-rot-left'),
+  ccBtnRotRight: document.getElementById('cc-btn-rot-right'),
+  ccRolePreviewTag: document.getElementById('cc-role-preview-tag'),
+  ccNameInput: document.getElementById('cc-name-input'),
+  ccNameHint: document.getElementById('cc-name-hint'),
+  ccRoleGrid: document.getElementById('cc-role-grid'),
+  ccHairPrev: document.getElementById('cc-hair-prev'),
+  ccHairLabel: document.getElementById('cc-hair-label'),
+  ccHairNext: document.getElementById('cc-hair-next'),
+  ccFacePrev: document.getElementById('cc-face-prev'),
+  ccFaceLabel: document.getElementById('cc-face-label'),
+  ccFaceNext: document.getElementById('cc-face-next'),
+  ccCityGrid: document.getElementById('cc-city-grid'),
+  ccBtnCancel: document.getElementById('cc-btn-cancel'),
+  ccBtnSubmit: document.getElementById('cc-btn-submit'),
+  csSlotModal: document.getElementById('cs-slot-modal'),
+  csSlotModalTitle: document.getElementById('cs-slot-modal-title'),
+  csSlotModalDesc: document.getElementById('cs-slot-modal-desc'),
+  csSlotModalCount: document.getElementById('cs-slot-modal-count'),
+  csSlotModalFill: document.getElementById('cs-slot-modal-fill'),
+  csSlotModalClose: document.getElementById('cs-slot-modal-close'),
+  csSlotModalOk: document.getElementById('cs-slot-modal-ok'),
+  csDeleteModal: document.getElementById('cs-delete-modal'),
+  csDelTargetName: document.getElementById('cs-del-target-name'),
+  csDelTargetMeta: document.getElementById('cs-del-target-meta'),
+  csDelConfirmInput: document.getElementById('cs-del-confirm-input'),
+  csDelClose: document.getElementById('cs-del-close'),
+  csDelCancel: document.getElementById('cs-del-cancel'),
+  csDelConfirm: document.getElementById('cs-del-confirm'),
 };
 
 // ============================================================================
@@ -845,9 +894,15 @@ async function fetchWasmTicket(sessionToken) {
   return {
     username,
     password,
+    secondaryPin: String(data.secondaryPin || ''),
+    provider: String(data.provider || state.user?.provider || ''),
     region: '1',
     server: '1',
-    displayName: data.displayName || username,
+    displayName: data.displayName || state.user?.name || username,
+    baseCharSlots: Number(data.baseCharSlots || 3),
+    extraCharSlots: Number(data.extraCharSlots || 0),
+    unlockedCharSlots: Number(data.unlockedCharSlots || 3),
+    totalCharSlots: Number(data.totalCharSlots || 9),
   };
 }
 
@@ -1939,6 +1994,34 @@ function bindWasmExports(mod) {
     applyGameOptions: fn('_topcompat_apply_game_options'),
     switchCharacter: fn('_topcompat_switch_character'),
     logoutToPortal: fn('_topcompat_logout_to_portal'),
+    getCharSelectState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_charselect_json', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    charSelectSelect: fn('_topcompat_charselect_select'),
+    charSelectRotate: fn('_topcompat_charselect_rotate'),
+    charSelectEnter: fn('_topcompat_charselect_enter'),
+    charSelectOpenCreate: fn('_topcompat_charselect_open_create'),
+    charSelectDelete: fn('_topcompat_charselect_delete'),
+    charSelectExit: fn('_topcompat_charselect_exit'),
+    charCreateRole: fn('_topcompat_charcreate_role'),
+    charCreateHair: fn('_topcompat_charcreate_hair'),
+    charCreateFace: fn('_topcompat_charcreate_face'),
+    charCreateRotate: fn('_topcompat_charcreate_rotate'),
+    charCreateCity: fn('_topcompat_charcreate_city'),
+    charCreateSubmit: (name, cityIdx) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_charcreate_submit', 'number', ['string', 'number'], [String(name || ''), Number(cityIdx) || 0]);
+        }
+      } catch {}
+      return 0;
+    },
+    charCreateCancel: fn('_topcompat_charcreate_cancel'),
     getSceneStage: () => {
       try {
         if (mod && typeof mod.ccall === 'function') {
@@ -2421,6 +2504,53 @@ function installInputBridge() {
   window.addEventListener('keydown', (ev) => {
     if (!state.running) return;
     if (document.activeElement === dom.mobileKbdInput) return;
+    const activeTag = document.activeElement?.tagName;
+    const typingInDomInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+    if (dom.csDeleteModal && !dom.csDeleteModal.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        dom.csDeleteModal.classList.add('hidden');
+      }
+      return;
+    }
+    if (dom.csSlotModal && !dom.csSlotModal.classList.contains('hidden')) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        dom.csSlotModal.classList.add('hidden');
+      }
+      return;
+    }
+    if (document.body.classList.contains('is-charselect-active')) {
+      if (typingInDomInput) {
+        if (ev.key === 'Escape') {
+          document.activeElement?.blur?.();
+        }
+        return;
+      }
+      const hasSysModal = dom.modernSysModal && !dom.modernSysModal.classList.contains('hidden');
+      if (hasSysModal) return;
+      if (dom.charCreateOverlay && !dom.charCreateOverlay.classList.contains('hidden')) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          state.wasmApi?.charCreateCancel?.();
+        }
+        return;
+      }
+      if (dom.charSelectOverlay && !dom.charSelectOverlay.classList.contains('hidden')) {
+        if (ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          state.wasmApi?.charSelectRotate?.(-20);
+        } else if (ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          state.wasmApi?.charSelectRotate?.(20);
+        } else if (ev.key === 'Enter') {
+          ev.preventDefault();
+          state.wasmApi?.charSelectEnter?.();
+        }
+        return;
+      }
+    }
+    if (typingInDomInput) return;
     if (dom.settingsModal && !dom.settingsModal.classList.contains('hidden')) {
       if (ev.key === 'Escape') {
         ev.preventDefault();
@@ -2550,6 +2680,9 @@ function installInputBridge() {
   window.addEventListener('keyup', (ev) => {
     if (!state.running) return;
     if (document.activeElement === dom.mobileKbdInput) return;
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+    if (document.body.classList.contains('is-charselect-active')) return;
     if (wasdHeld.has(ev.code)) {
       wasdHeld.delete(ev.code);
       syncWasdVector();
@@ -3658,6 +3791,11 @@ async function launchWasmClient(downloadedFiles) {
     disconnectHandled = true;
     state.running = false;
     closeAllRpgWindows();
+    document.body.classList.remove('is-charselect-active');
+    dom.charSelectOverlay?.classList.add('hidden');
+    dom.charCreateOverlay?.classList.add('hidden');
+    dom.csSlotModal?.classList.add('hidden');
+    dom.csDeleteModal?.classList.add('hidden');
     dom.settingsModal?.classList.add('hidden');
     dom.modernMinimap?.classList.add('hidden');
     dom.modernUnitFrame?.classList.add('hidden');
@@ -3692,6 +3830,7 @@ async function launchWasmClient(downloadedFiles) {
     setTouchOverlayVisible(false);
     updatePortraitLockOverlay();
     dom.canvas.focus({ preventScroll: true });
+    pollModernCharSelect();
     startMetricsLoop();
   };
 
@@ -3878,6 +4017,7 @@ function startMetricsLoop() {
     }
     pollModernNpcDialog();
     pollModernWorldOverlays();
+    pollModernCharSelect();
   }, 140);
 }
 
@@ -7414,6 +7554,481 @@ function renderModernSysModal(m) {
   });
 }
 
+// ============================================================================
+// Modern Character Select & Character Creation Controller (PC + Mobile)
+// ============================================================================
+const CHAR_ROLE_META = [
+  { id: 0, name: 'Lance',   desc: 'Espadachim · Caçador · Explorador', letter: 'L' },
+  { id: 1, name: 'Carsise', desc: 'Campeão · Guerreiro Pesado',        letter: 'C' },
+  { id: 2, name: 'Phyllis', desc: 'Caçadora · Cruzada · Clériga · Mar', letter: 'P' },
+  { id: 3, name: 'Ami',     desc: 'Clériga · Mestre dos Mares',        letter: 'A' },
+];
+
+let lastCharSelectSig = '';
+let lastCharStage = '';
+let csLatestData = null;
+let ccSelectedCity = 0;
+let ccSubmitting = false;
+
+function formatRoleJobLabel(ch) {
+  const job = String(ch?.job || 'Novato').trim() || 'Novato';
+  const role = String(ch?.role || '').trim();
+  const lv = Number(ch?.level || 1);
+  return role ? `Nv.${lv} · ${job} (${role})` : `Nv.${lv} · ${job}`;
+}
+
+function openLockedSlotModal(slotNumber, unlockedSlots, totalSlots) {
+  if (!dom.csSlotModal) return;
+  const pct = Math.max(8, Math.min(100, Math.round((unlockedSlots / Math.max(1, totalSlots)) * 100)));
+  if (dom.csSlotModalTitle) {
+    dom.csSlotModalTitle.textContent = `Slot de Personagem #${slotNumber} · Bloqueado`;
+  }
+  if (dom.csSlotModalDesc) {
+    dom.csSlotModalDesc.innerHTML =
+      `Sua conta possui <strong>${unlockedSlots} de ${totalSlots} slots</strong> desbloqueados. ` +
+      `Os slots extras (#${unlockedSlots + 1} ao #${totalSlots}) poderão ser liberados diretamente na ` +
+      `<strong>Loja do Servidor</strong> (dinheiro real / créditos do portal) assim que a loja for ativada.`;
+  }
+  if (dom.csSlotModalCount) {
+    dom.csSlotModalCount.textContent = `${unlockedSlots} / ${totalSlots}`;
+  }
+  if (dom.csSlotModalFill) {
+    dom.csSlotModalFill.style.width = `${pct}%`;
+  }
+  dom.csSlotModal.classList.remove('hidden');
+}
+
+function openDeleteCharModal(ch) {
+  if (!dom.csDeleteModal || !ch) return;
+  if (dom.csDelTargetName) dom.csDelTargetName.textContent = ch.name || '';
+  if (dom.csDelTargetMeta) dom.csDelTargetMeta.textContent = formatRoleJobLabel(ch);
+  if (dom.csDelConfirmInput) {
+    dom.csDelConfirmInput.value = '';
+    dom.csDelConfirmInput.dataset.expected = ch.name || '';
+  }
+  if (dom.csDelConfirm) dom.csDelConfirm.disabled = true;
+  dom.csDeleteModal.classList.remove('hidden');
+  window.setTimeout(() => dom.csDelConfirmInput?.focus?.(), 40);
+}
+
+function renderModernCharSelect(data) {
+  csLatestData = data;
+  const chars = Array.isArray(data.characters) ? data.characters : [];
+  const totalSlots = Math.max(3, Math.min(9, Number(data.totalSlots || 9)));
+  const unlockedSlots = Math.max(1, Math.min(totalSlots, Number(data.unlockedSlots || 3)));
+  const lockedSlots = Math.max(0, totalSlots - unlockedSlots);
+  const selIdx = Number(data.selectedIndex);
+  const selChar = chars.find((c) => c.index === selIdx) || null;
+  const canCreate = chars.length < unlockedSlots;
+
+  // Header account badge (OAuth Discord / Google)
+  const acctName = state.accountMeta?.displayName || state.user?.name || window.__TOP_AUTOLOGIN__?.username || 'Pirata';
+  const provider = (state.accountMeta?.provider || state.user?.provider || '').toLowerCase();
+  if (dom.csAccountName) dom.csAccountName.textContent = acctName;
+  if (dom.csProviderDot) {
+    dom.csProviderDot.classList.toggle('is-discord', provider === 'discord');
+    dom.csProviderDot.classList.toggle('is-google', provider === 'google');
+  }
+  if (dom.csSlotsPill) {
+    dom.csSlotsPill.textContent = `${chars.length} / ${unlockedSlots} ativos · ${lockedSlots} bloqueados`;
+  }
+  if (dom.csRosterSub) {
+    dom.csRosterSub.textContent = lockedSlots > 0
+      ? `${unlockedSlots} desbloqueados · ${lockedSlots} na Loja`
+      : `${unlockedSlots} / ${totalSlots} slots desbloqueados`;
+  }
+  if (dom.csBtnNewTop) {
+    dom.csBtnNewTop.disabled = !canCreate;
+    dom.csBtnNewTop.title = canCreate ? 'Criar novo personagem' : 'Todos os slots desbloqueados estão ocupados';
+  }
+
+  // Bottom selected hero dock
+  if (selChar) {
+    if (dom.csSelName) dom.csSelName.textContent = selChar.name;
+    if (dom.csSelMeta) dom.csSelMeta.textContent = formatRoleJobLabel(selChar);
+    if (dom.csBtnEnter) {
+      dom.csBtnEnter.disabled = false;
+      const span = dom.csBtnEnter.querySelector('span');
+      if (span) span.textContent = 'ENTRAR NO MUNDO';
+    }
+    if (dom.csBtnDelete) dom.csBtnDelete.disabled = false;
+  } else if (chars.length === 0) {
+    if (dom.csSelName) dom.csSelName.textContent = 'Nenhum Personagem Criado';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um Slot Livre à direita para forjar seu primeiro pirata';
+    if (dom.csBtnEnter) {
+      dom.csBtnEnter.disabled = false;
+      const span = dom.csBtnEnter.querySelector('span');
+      if (span) span.textContent = 'CRIAR PRIMEIRO PIRATA';
+    }
+    if (dom.csBtnDelete) dom.csBtnDelete.disabled = true;
+  } else {
+    if (dom.csSelName) dom.csSelName.textContent = 'Selecione um Personagem';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Escolha um personagem na lista à direita';
+    if (dom.csBtnEnter) dom.csBtnEnter.disabled = true;
+    if (dom.csBtnDelete) dom.csBtnDelete.disabled = true;
+  }
+
+  // Render all 9 slots (occupied -> free unlocked -> locked store slots)
+  if (!dom.csSlotList) return;
+  const rows = [];
+  for (let slot = 0; slot < totalSlots; slot++) {
+    const ch = chars[slot];
+    if (ch) {
+      const isSel = ch.index === selIdx;
+      const typeId = Number(ch.typeId || 1);
+      const letter = (ch.role || 'P')[0].toUpperCase();
+      rows.push(`
+        <button class="cs-slot-card ${isSel ? 'is-selected' : ''}" data-cs-char="${ch.index}" type="button">
+          <span class="cs-slot-crest role-${typeId}">${escapeHtml(letter)}</span>
+          <div class="cs-slot-info">
+            <span class="cs-slot-name">${escapeHtml(ch.name)}</span>
+            <span class="cs-slot-meta">${escapeHtml(ch.job || 'Novato')} · ${escapeHtml(ch.role || 'Pirata')}</span>
+          </div>
+          <span class="cs-slot-tag tag-lv">Nv.${Number(ch.level || 1)}</span>
+        </button>
+      `);
+    } else if (slot < unlockedSlots) {
+      rows.push(`
+        <button class="cs-slot-card is-empty" data-cs-create="${slot + 1}" type="button">
+          <span class="cs-slot-crest is-plus">+</span>
+          <div class="cs-slot-info">
+            <span class="cs-slot-name">Slot Livre #${slot + 1}</span>
+            <span class="cs-slot-meta">Clique para criar personagem</span>
+          </div>
+        </button>
+      `);
+    } else {
+      rows.push(`
+        <button class="cs-slot-card is-locked" data-cs-locked="${slot + 1}" type="button">
+          <span class="cs-slot-crest is-lock" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <div class="cs-slot-info">
+            <span class="cs-slot-name">Slot #${slot + 1} · Bloqueado</span>
+            <span class="cs-slot-meta">Desbloqueável na Loja do Servidor</span>
+          </div>
+          <span class="cs-slot-tag tag-store">LOJA</span>
+        </button>
+      `);
+    }
+  }
+  dom.csSlotList.innerHTML = rows.join('');
+
+  dom.csSlotList.querySelectorAll('[data-cs-char]').forEach((btn) => {
+    const idx = Number(btn.getAttribute('data-cs-char'));
+    btn.addEventListener('click', () => {
+      state.wasmApi?.charSelectSelect?.(idx);
+      lastCharSelectSig = '';
+    });
+    btn.addEventListener('dblclick', () => {
+      state.wasmApi?.charSelectSelect?.(idx);
+      state.wasmApi?.charSelectEnter?.();
+    });
+  });
+
+  dom.csSlotList.querySelectorAll('[data-cs-create]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const rc = state.wasmApi?.charSelectOpenCreate?.();
+      if (rc === -2) {
+        openLockedSlotModal(unlockedSlots + 1, unlockedSlots, totalSlots);
+      } else {
+        lastCharSelectSig = '';
+      }
+    });
+  });
+
+  dom.csSlotList.querySelectorAll('[data-cs-locked]').forEach((btn) => {
+    const num = Number(btn.getAttribute('data-cs-locked'));
+    btn.addEventListener('click', () => {
+      openLockedSlotModal(num, unlockedSlots, totalSlots);
+    });
+  });
+}
+
+function renderModernCharCreate(data) {
+  const c = data.create || {};
+  const roleIdx = Math.max(0, Math.min(3, Number(c.roleIdx ?? 0)));
+  const roleInfo = CHAR_ROLE_META[roleIdx] || CHAR_ROLE_META[0];
+  if (dom.ccRolePreviewTag) dom.ccRolePreviewTag.textContent = roleInfo.name;
+  if (dom.ccHairLabel) dom.ccHairLabel.textContent = c.hairName || `Estilo #${Number(c.hairIdx || 0)}`;
+  if (dom.ccFaceLabel) dom.ccFaceLabel.textContent = c.faceName || `Rosto #${Number(c.faceIdx || 0)}`;
+  if (dom.ccSlotBadge) {
+    const unlocked = Number(data.unlockedSlots || 3);
+    const total = Number(data.totalSlots || 9);
+    dom.ccSlotBadge.textContent = `Slots ${unlocked}/${total}`;
+  }
+  dom.ccRoleGrid?.querySelectorAll('[data-cc-role]').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.getAttribute('data-cc-role')) === roleIdx);
+  });
+  dom.ccCityGrid?.querySelectorAll('[data-cc-city]').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.getAttribute('data-cc-city')) === ccSelectedCity);
+  });
+}
+
+function pollModernCharSelect() {
+  if (!state.running || !state.wasmApi?.getCharSelectState) return;
+  const data = state.wasmApi.getCharSelectState();
+  if (!data) return;
+  const stage = String(data.stage || 'other');
+  const inCharFlow = stage === 'selectcha' || stage === 'createcha';
+
+  if (!inCharFlow) {
+    if (lastCharStage === 'selectcha' || lastCharStage === 'createcha') {
+      document.body.classList.remove('is-charselect-active');
+      dom.charSelectOverlay?.classList.add('hidden');
+      dom.charCreateOverlay?.classList.add('hidden');
+      dom.csSlotModal?.classList.add('hidden');
+      dom.csDeleteModal?.classList.add('hidden');
+      lastCharSelectSig = '';
+      ccSubmitting = false;
+    }
+    lastCharStage = stage;
+    return;
+  }
+
+  document.body.classList.add('is-charselect-active');
+  if (lastCharStage !== stage) {
+    // Cleanly close any in-world overlays when entering selectcha / createcha
+    closeAllRpgWindows();
+    dom.modernMinimap?.classList.add('hidden');
+    dom.modernUnitFrame?.classList.add('hidden');
+    dom.modernTargetFrame?.classList.add('hidden');
+    dom.csSlotModal?.classList.add('hidden');
+    dom.csDeleteModal?.classList.add('hidden');
+    lastCharSelectSig = '';
+    ccSubmitting = false;
+    if (stage === 'createcha') {
+      ccSelectedCity = 0;
+      if (dom.ccNameInput) dom.ccNameInput.value = '';
+      if (dom.ccNameHint) {
+        dom.ccNameHint.textContent = 'Use de 3 a 16 caracteres (apenas letras e números, sem espaços).';
+        dom.ccNameHint.classList.remove('is-error');
+      }
+      state.wasmApi?.charCreateCity?.(0);
+    }
+  }
+  lastCharStage = stage;
+
+  dom.charSelectOverlay?.classList.toggle('hidden', stage !== 'selectcha');
+  dom.charCreateOverlay?.classList.toggle('hidden', stage !== 'createcha');
+
+  // Ensure server error modals (e.g. duplicate name / busy) always render in modern Obsidian-Gold modal!
+  pollModernActiveForms();
+
+  const sig = JSON.stringify([
+    stage,
+    data.selectedIndex,
+    data.unlockedSlots,
+    data.totalSlots,
+    data.characters,
+    data.create,
+    ccSelectedCity,
+  ]);
+  if (sig !== lastCharSelectSig) {
+    lastCharSelectSig = sig;
+    if (stage === 'selectcha') {
+      renderModernCharSelect(data);
+    } else if (stage === 'createcha') {
+      renderModernCharCreate(data);
+    }
+  }
+}
+
+function wireModernCharSelectUi() {
+  // Top Portal / Exit button
+  dom.csBtnPortal?.addEventListener('click', () => {
+    state.wasmApi?.charSelectExit?.();
+  });
+
+  // Rotate buttons on Character Select
+  dom.csBtnRotLeft?.addEventListener('click', () => state.wasmApi?.charSelectRotate?.(-25));
+  dom.csBtnRotRight?.addEventListener('click', () => state.wasmApi?.charSelectRotate?.(25));
+
+  // Primary Enter World / Create First Pirate CTA
+  dom.csBtnEnter?.addEventListener('click', () => {
+    const chars = Array.isArray(csLatestData?.characters) ? csLatestData.characters : [];
+    if (chars.length === 0) {
+      state.wasmApi?.charSelectOpenCreate?.();
+      lastCharSelectSig = '';
+      return;
+    }
+    state.wasmApi?.charSelectEnter?.();
+  });
+
+  // "+ Criar" quick button in roster header
+  dom.csBtnNewTop?.addEventListener('click', () => {
+    const unlocked = Number(csLatestData?.unlockedSlots || 3);
+    const total = Number(csLatestData?.totalSlots || 9);
+    const rc = state.wasmApi?.charSelectOpenCreate?.();
+    if (rc === -2) {
+      openLockedSlotModal(unlocked + 1, unlocked, total);
+    } else {
+      lastCharSelectSig = '';
+    }
+  });
+
+  // Delete Character flow (no PIN required!)
+  dom.csBtnDelete?.addEventListener('click', () => {
+    const chars = Array.isArray(csLatestData?.characters) ? csLatestData.characters : [];
+    const sel = chars.find((c) => c.index === Number(csLatestData?.selectedIndex));
+    if (sel) openDeleteCharModal(sel);
+  });
+
+  const closeDeleteModal = () => dom.csDeleteModal?.classList.add('hidden');
+  dom.csDelClose?.addEventListener('click', closeDeleteModal);
+  dom.csDelCancel?.addEventListener('click', closeDeleteModal);
+  dom.csDeleteModal?.addEventListener('click', (ev) => {
+    if (ev.target === dom.csDeleteModal) closeDeleteModal();
+  });
+  dom.csDelConfirmInput?.addEventListener('input', () => {
+    const expected = String(dom.csDelConfirmInput.dataset.expected || '').trim();
+    const typed = String(dom.csDelConfirmInput.value || '').trim();
+    if (dom.csDelConfirm) {
+      dom.csDelConfirm.disabled = !expected || typed.toLowerCase() !== expected.toLowerCase();
+    }
+  });
+  dom.csDelConfirm?.addEventListener('click', () => {
+    const expected = String(dom.csDelConfirmInput?.dataset.expected || '').trim();
+    const typed = String(dom.csDelConfirmInput?.value || '').trim();
+    if (!expected || typed.toLowerCase() !== expected.toLowerCase()) return;
+    closeDeleteModal();
+    state.wasmApi?.charSelectDelete?.();
+    lastCharSelectSig = '';
+  });
+
+  // Locked Slot modal close handlers
+  const closeSlotModal = () => dom.csSlotModal?.classList.add('hidden');
+  dom.csSlotModalClose?.addEventListener('click', closeSlotModal);
+  dom.csSlotModalOk?.addEventListener('click', closeSlotModal);
+  dom.csSlotModal?.addEventListener('click', (ev) => {
+    if (ev.target === dom.csSlotModal) closeSlotModal();
+  });
+
+  // 3D Stage Drag-to-Rotate + Click-to-Select Character on Ship
+  const wireStageDrag = (zoneEl, onRotate, allowClickForward) => {
+    if (!zoneEl) return;
+    let dragId = null;
+    let startX = 0;
+    let lastX = 0;
+    let moved = 0;
+    zoneEl.addEventListener('pointerdown', (ev) => {
+      if (ev.target !== zoneEl) return;
+      dragId = ev.pointerId;
+      startX = ev.clientX;
+      lastX = ev.clientX;
+      moved = 0;
+      try { zoneEl.setPointerCapture(ev.pointerId); } catch {}
+    });
+    zoneEl.addEventListener('pointermove', (ev) => {
+      if (dragId !== ev.pointerId) return;
+      const dx = ev.clientX - lastX;
+      lastX = ev.clientX;
+      moved += Math.abs(dx);
+      if (Math.abs(dx) >= 2) {
+        onRotate(dx);
+      }
+    });
+    const endDrag = (ev) => {
+      if (dragId !== ev.pointerId) return;
+      const wasClick = moved < 8;
+      dragId = null;
+      if (wasClick && allowClickForward && dom.canvas && state.wasmApi?.onMouseButton) {
+        const rect = dom.canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const cx = Math.round(((ev.clientX - rect.left) / rect.width) * dom.canvas.width);
+          const cy = Math.round(((ev.clientY - rect.top) / rect.height) * dom.canvas.height);
+          state.wasmApi.onMouseMove?.(cx, cy, 0, 0);
+          state.wasmApi.onMouseButton(0, 1, cx, cy);
+          window.setTimeout(() => {
+            state.wasmApi?.onMouseButton?.(0, 0, cx, cy);
+            lastCharSelectSig = '';
+          }, 35);
+        }
+      }
+    };
+    zoneEl.addEventListener('pointerup', endDrag);
+    zoneEl.addEventListener('pointercancel', endDrag);
+  };
+
+  wireStageDrag(dom.csStageDrag, (dx) => {
+    state.wasmApi?.charSelectRotate?.(Math.round(dx * 0.75));
+  }, true);
+
+  let ccRotAccum = 0;
+  wireStageDrag(dom.ccStageDrag, (dx) => {
+    ccRotAccum += dx;
+    if (Math.abs(ccRotAccum) >= 14) {
+      state.wasmApi?.charCreateRotate?.(ccRotAccum > 0 ? 1 : -1);
+      ccRotAccum = 0;
+    }
+  }, false);
+
+  // Character Creation controls
+  const cancelCreate = () => {
+    ccSubmitting = false;
+    state.wasmApi?.charCreateCancel?.();
+    lastCharSelectSig = '';
+  };
+  dom.ccBtnBack?.addEventListener('click', cancelCreate);
+  dom.ccBtnCancel?.addEventListener('click', cancelCreate);
+  dom.ccBtnRotLeft?.addEventListener('click', () => state.wasmApi?.charCreateRotate?.(-1));
+  dom.ccBtnRotRight?.addEventListener('click', () => state.wasmApi?.charCreateRotate?.(1));
+  dom.ccHairPrev?.addEventListener('click', () => { state.wasmApi?.charCreateHair?.(-1); lastCharSelectSig = ''; });
+  dom.ccHairNext?.addEventListener('click', () => { state.wasmApi?.charCreateHair?.(1); lastCharSelectSig = ''; });
+  dom.ccFacePrev?.addEventListener('click', () => { state.wasmApi?.charCreateFace?.(-1); lastCharSelectSig = ''; });
+  dom.ccFaceNext?.addEventListener('click', () => { state.wasmApi?.charCreateFace?.(1); lastCharSelectSig = ''; });
+
+  dom.ccRoleGrid?.querySelectorAll('[data-cc-role]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-cc-role'));
+      state.wasmApi?.charCreateRole?.(idx);
+      lastCharSelectSig = '';
+    });
+  });
+
+  dom.ccCityGrid?.querySelectorAll('[data-cc-city]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ccSelectedCity = Number(btn.getAttribute('data-cc-city')) || 0;
+      state.wasmApi?.charCreateCity?.(ccSelectedCity);
+      dom.ccCityGrid.querySelectorAll('[data-cc-city]').forEach((b) => {
+        b.classList.toggle('active', Number(b.getAttribute('data-cc-city')) === ccSelectedCity);
+      });
+    });
+  });
+
+  const submitCreate = () => {
+    if (ccSubmitting) return;
+    const rawName = String(dom.ccNameInput?.value || '').trim();
+    if (rawName.length < 3 || rawName.length > 16 || !/^[A-Za-z0-9]+$/.test(rawName)) {
+      if (dom.ccNameHint) {
+        dom.ccNameHint.textContent = 'Nome inválido: use 3 a 16 letras ou números, sem espaços ou símbolos.';
+        dom.ccNameHint.classList.add('is-error');
+      }
+      dom.ccNameInput?.focus?.();
+      return;
+    }
+    if (dom.ccNameHint) {
+      dom.ccNameHint.textContent = 'Criando personagem...';
+      dom.ccNameHint.classList.remove('is-error');
+    }
+    ccSubmitting = true;
+    const ok = state.wasmApi?.charCreateSubmit?.(rawName, ccSelectedCity);
+    window.setTimeout(() => { ccSubmitting = false; }, 1200);
+    if (!ok && dom.ccNameHint) {
+      dom.ccNameHint.textContent = 'Nome não permitido pelo servidor. Tente outro nome.';
+      dom.ccNameHint.classList.add('is-error');
+    }
+  };
+
+  dom.ccBtnSubmit?.addEventListener('click', submitCreate);
+  dom.ccNameInput?.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      submitCreate();
+    }
+  });
+}
+
 function renderGenericMirroredForms(forms) {
   const layer = dom.genericFormsLayer;
   if (!layer) return;
@@ -9175,11 +9790,24 @@ async function startBootSequence(options = { mode: 'oauth' }) {
       setProgress('Obtendo credenciais seguras...', 2);
       const ticket = await fetchWasmTicket(state.sessionToken);
       const urlChar = new URLSearchParams(window.location.search).get('char') || '';
+      state.accountMeta = {
+        displayName: ticket.displayName,
+        provider: ticket.provider,
+        baseCharSlots: ticket.baseCharSlots,
+        extraCharSlots: ticket.extraCharSlots,
+        unlockedCharSlots: ticket.unlockedCharSlots,
+        totalCharSlots: ticket.totalCharSlots,
+      };
       window.__TOP_AUTOLOGIN__ = {
         username: ticket.username,
         password: ticket.password,
+        secondaryPin: ticket.secondaryPin,
         region: ticket.region,
         server: ticket.server,
+        baseCharSlots: ticket.baseCharSlots,
+        extraCharSlots: ticket.extraCharSlots,
+        unlockedCharSlots: ticket.unlockedCharSlots,
+        totalCharSlots: ticket.totalCharSlots,
         ...(urlChar ? { autoChar: urlChar } : {}),
       };
       window.__TOP_WS_URL__ = `${wsBase}/ws-raw?token=${encodeURIComponent(state.sessionToken)}`;
@@ -9327,6 +9955,7 @@ async function main() {
   wireHudEditorControls();
   wireMobileRpgModal();
   wireModernMapWidgets();
+  wireModernCharSelectUi();
   installInputBridge();
   applySettingsLive();
   syncSettingsModalUi();
