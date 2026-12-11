@@ -3724,17 +3724,10 @@ function refreshMobileDynamicButtons() {
     dom.btnMobPlayerMenuPop.classList.toggle('hidden', !(inWorld && ctx.targetIsPlayer));
   }
 
-  // 5. Primary Attack Orb — pure representative icon (swords / talk / loot)
-  if (dom.mobAttackIco) {
-    let atkKey = 'swords';
-    if (inWorld && !(ctx.targetIsMonster || (ctx.nearbyMonsters || 0) > 0)) {
-      if (ctx.nearbyNpc) atkKey = 'talkBig';
-      else if ((ctx.nearbyLoot || 0) > 0) atkKey = 'lootBig';
-    }
-    if (dom.mobAttackIco.dataset.ico !== atkKey) {
-      dom.mobAttackIco.dataset.ico = atkKey;
-      dom.mobAttackIco.innerHTML = MOB_SVG[atkKey];
-    }
+  // 5. Primary Attack Orb — keep iconic crossed swords (dedicated dynamic Context orb handles Talk/Loot/Player!)
+  if (dom.mobAttackIco && dom.mobAttackIco.dataset.ico !== 'swords') {
+    dom.mobAttackIco.dataset.ico = 'swords';
+    dom.mobAttackIco.innerHTML = MOB_SVG.swords;
   }
 }
 

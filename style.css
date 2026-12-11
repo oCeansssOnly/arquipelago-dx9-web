@@ -5454,9 +5454,12 @@ body.is-mobile .modern-minimap .mm-mini-btn {
 
 /* Compact subtle telemetry pill tucked right beneath the minimap on mobile */
 body.is-mobile .hud-stats {
-  top: calc(174px + var(--safe-top));
-  right: calc(10px + var(--safe-right));
-  left: auto;
+  position: fixed !important;
+  top: calc(174px + var(--safe-top)) !important;
+  right: calc(10px + var(--safe-right)) !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 28;
   border-radius: 999px !important;
   padding: 2px 8px !important;
   font-size: 0.62rem !important;
@@ -5494,9 +5497,13 @@ body.is-mobile .mob-rpg-tile {
   background: radial-gradient(circle at 38% 28%, rgba(48, 40, 26, 0.92) 0%, rgba(13, 14, 18, 0.96) 90%) !important;
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 240, 198, 0.25) !important;
   color: #f8ecd2 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.is-mobile .mob-rpg-tile.hidden {
+  display: none !important;
 }
 
 body.is-mobile .mob-rpg-tile.active {
