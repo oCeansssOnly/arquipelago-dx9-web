@@ -1,3 +1,10 @@
+// Crisp Vector SVG Icon Helper (zero emojis!)
+const HUD_SVG_PATHS = {"x":"<line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/>","check":"<polyline points=\"20 6 9 17 4 12\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/>","sparkles":"<path d=\"m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z\"/>","sliders":"<line x1=\"4\" y1=\"21\" x2=\"4\" y2=\"14\"/><line x1=\"4\" y1=\"10\" x2=\"4\" y2=\"3\"/><line x1=\"12\" y1=\"21\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"3\"/><line x1=\"20\" y1=\"21\" x2=\"20\" y2=\"16\"/><line x1=\"20\" y1=\"12\" x2=\"20\" y2=\"3\"/><line x1=\"1\" y1=\"14\" x2=\"7\" y2=\"14\"/><line x1=\"9\" y1=\"8\" x2=\"15\" y2=\"8\"/><line x1=\"17\" y1=\"16\" x2=\"23\" y2=\"16\"/>","smartphone":"<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"/><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"/>","chat":"<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>","stop":"<rect width=\"14\" height=\"14\" x=\"5\" y=\"5\" rx=\"2\"/>","swords":"<polyline points=\"14.5 17.5 3 6 3 3 6 3 17.5 14.5\"/><line x1=\"13\" y1=\"19\" x2=\"19\" y2=\"13\"/><line x1=\"16\" y1=\"16\" x2=\"20\" y2=\"20\"/><line x1=\"19\" y1=\"21\" x2=\"21\" y2=\"19\"/><polyline points=\"14.5 6.5 18 3 21 3 21 6 17.5 9.5\"/><line x1=\"5\" y1=\"14\" x2=\"9\" y2=\"18\"/><line x1=\"7\" y1=\"17\" x2=\"4\" y2=\"20\"/><line x1=\"3\" y1=\"19\" x2=\"5\" y2=\"21\"/>","flask":"<path d=\"M10 2v7.31\"/><path d=\"M14 9.3V2\"/><path d=\"M8.5 2h7\"/><path d=\"M14 9.3a6.5 6.5 0 1 1-4 0\"/>","bag":"<path d=\"M6 8h12l1 12H5L6 8z\"/><path d=\"M9 8V6a3 3 0 0 1 6 0v2\"/><path d=\"M10 13h4\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","coins":"<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/>","gem":"<path d=\"M6 3h12l4 6-10 13L2 9Z\"/><path d=\"M11 3 8 9l4 13 4-13-3-6\"/><path d=\"M2 9h20\"/>","box":"<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>","shield":"<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>","leaf":"<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z\"/><path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\"/>","ship":"<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4\"/><path d=\"M12 2v3\"/>","scroll":"<path d=\"M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4\"/><path d=\"M19 17V5a2 2 0 0 0-2-2H4\"/>","map":"<polygon points=\"3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21\"/><line x1=\"9\" y1=\"3\" x2=\"9\" y2=\"18\"/><line x1=\"15\" y1=\"6\" x2=\"15\" y2=\"21\"/>","compass":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><polygon points=\"16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76\"/>","mapPin":"<path d=\"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","undock":"<polyline points=\"15 3 21 3 21 9\"/><line x1=\"10\" y1=\"14\" x2=\"21\" y2=\"3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","pin":"<line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"22\"/><path d=\"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z\"/>","eye":"<path d=\"M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","eyeOff":"<path d=\"M9.88 9.88a3 3 0 1 0 4.24 4.24\"/><path d=\"M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68\"/><path d=\"M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61\"/><line x1=\"2\" y1=\"2\" x2=\"22\" y2=\"22\"/>","anchor":"<circle cx=\"12\" cy=\"5\" r=\"3\"/><line x1=\"12\" y1=\"22\" x2=\"12\" y2=\"8\"/><path d=\"M5 12H2a10 10 0 0 0 20 0h-3\"/>","play":"<polygon points=\"6 3 20 12 6 21 6 3\"/>","zap":"<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>","undo":"<path d=\"M3 7v6h6\"/><path d=\"M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13\"/>","download":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/>","trash":"<polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","gift":"<polyline points=\"20 12 20 22 4 22 4 12\"/><rect width=\"20\" height=\"5\" x=\"2\" y=\"7\"/><line x1=\"12\" y1=\"22\" x2=\"12\" y2=\"7\"/><path d=\"M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z\"/><path d=\"M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z\"/>","portal":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3a6 6 0 0 1 0 12 3 3 0 0 1 0-6\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","star":"<polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/>","volumeOn":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><path d=\"M15.54 8.46a5 5 0 0 1 0 7.07\"/><path d=\"M19.07 4.93a10 10 0 0 1 0 14.14\"/>","volumeOff":"<polygon points=\"11 5 6 9 2 9 2 15 6 15 11 19 11 5\"/><line x1=\"23\" y1=\"9\" x2=\"17\" y2=\"15\"/><line x1=\"17\" y1=\"9\" x2=\"23\" y2=\"15\"/>"};
+function hudIco(name, size = 13) {
+  const body = HUD_SVG_PATHS[name] || HUD_SVG_PATHS.sparkles;
+  return `<svg class="ui-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
 /**
  * TalesOfPirateDX9 WebAssembly / WebGL 2 Browser Runner
  *
@@ -2801,7 +2808,7 @@ function installInputBridge() {
         img.alt = entry.name || '';
         icoWrap.appendChild(img);
       } else {
-        icoWrap.textContent = isSkills ? '⚔️' : '🧪';
+        icoWrap.innerHTML = isSkills ? hudIco('swords', 14) : hudIco('flask', 14);
       }
 
       if (isSkills && entry.lv > 0) {
@@ -3629,7 +3636,7 @@ function refreshChatOverlay() {
         .slice(-4);
       if (fresh.length === 0) {
         dom.minimalChatFeed.classList.add('empty');
-        dom.minimalChatFeed.innerHTML = '<span class="min-chat-hint">💬 Chat</span>';
+        dom.minimalChatFeed.innerHTML = `<span class="min-chat-hint">${hudIco('chat', 12)} Chat</span>`;
       } else {
         dom.minimalChatFeed.classList.remove('empty');
         dom.minimalChatFeed.innerHTML = '';
@@ -4127,10 +4134,10 @@ function selectHudEditItem(item) {
   }
   if (dom.btnHudEdDock) {
     dom.btnHudEdDock.classList.toggle('hidden', item.kind !== 'dockItem');
-    dom.btnHudEdDock.textContent = item.docked ? '↗ Soltar da Barra' : '📌 Encaixar na Barra';
+    dom.btnHudEdDock.innerHTML = item.docked ? `${hudIco('undock', 12)} Soltar da Barra` : `${hudIco('pin', 12)} Encaixar na Barra`;
   }
   if (dom.btnHudEdHide) {
-    dom.btnHudEdHide.textContent = item.hidden ? '👁 Exibir' : '👁 Ocultar';
+    dom.btnHudEdHide.innerHTML = item.hidden ? `${hudIco('eye', 12)} Exibir` : `${hudIco('eyeOff', 12)} Ocultar`;
   }
 }
 
@@ -4257,7 +4264,7 @@ function renderHudEditorVisibilityList() {
   if (!dom.hudEdVisList) return;
   const hiddenCount = hudEditItems.filter((i) => i.hidden).length;
   if (dom.btnHudEdVisibility) {
-    dom.btnHudEdVisibility.textContent = hiddenCount > 0 ? `👁 Visibilidade (${hiddenCount})` : '👁 Visibilidade';
+    dom.btnHudEdVisibility.innerHTML = hiddenCount > 0 ? `${hudIco('eye', 12)} Visibilidade (${hiddenCount})` : `${hudIco('eye', 12)} Visibilidade`;
   }
   if (dom.hudEdGlobalOpacity) {
     const gOp = getGlobalHudOpacityPct();
@@ -5066,8 +5073,8 @@ function renderRpgBag() {
     return;
   }
 
-  if (dom.rpgBagGold) dom.rpgBagGold.textContent = `🪙 ${Number(data.gold || 0).toLocaleString('pt-BR')} G`;
-  if (dom.rpgBagImp) dom.rpgBagImp.textContent = `💎 ${Number(data.imp || 0).toLocaleString('pt-BR')}`;
+  if (dom.rpgBagGold) dom.rpgBagGold.innerHTML = `${hudIco('coins', 12)} ${Number(data.gold || 0).toLocaleString('pt-BR')} G`;
+  if (dom.rpgBagImp) dom.rpgBagImp.innerHTML = `${hudIco('gem', 12)} ${Number(data.imp || 0).toLocaleString('pt-BR')}`;
   if (dom.rpgBagLockBadge) dom.rpgBagLockBadge.classList.toggle('hidden', !data.locked);
 
   if (dom.bagCharName) dom.bagCharName.textContent = data.charName || 'Pirata';
@@ -5158,7 +5165,7 @@ function renderRpgBag() {
         cell.innerHTML = `
           <img alt="" />
           ${it.forge > 0 ? `<span class="rpg-slot-forge">+${it.forge}</span>` : ''}
-          ${it.locked ? '<span class="rpg-slot-lock">🔒</span>' : ''}
+          ${it.locked ? `<span class="rpg-slot-lock">${hudIco('lock', 10)}</span>` : ''}
           ${it.qty > 1 ? `<span class="rpg-slot-qty">${it.qty}</span>` : ''}
         `;
         const img = cell.querySelector('img');
@@ -5210,7 +5217,7 @@ function renderRpgBag() {
         cell.innerHTML = `
           <img alt="" />
           ${it.forge > 0 ? `<span class="rpg-slot-forge">+${it.forge}</span>` : ''}
-          ${it.locked ? '<span class="rpg-slot-lock">🔒</span>' : ''}
+          ${it.locked ? `<span class="rpg-slot-lock">${hudIco('lock', 10)}</span>` : ''}
           ${it.qty > 1 ? `<span class="rpg-slot-qty">${it.qty}</span>` : ''}
         `;
         const img = cell.querySelector('img');
@@ -5318,13 +5325,13 @@ function renderRpgBag() {
     </div>
     <div class="bag-ab-btns">
       ${selKind === 'eq' ? `
-        <button id="btn-bag-unequip" class="bag-ab-btn gold" type="button">↩ Desequipar</button>
+        <button id="btn-bag-unequip" class="bag-ab-btn gold" type="button">${hudIco('undo', 12)} Desequipar</button>
       ` : selKind === 'temp' ? `
-        <button id="btn-temp-pop" class="bag-ab-btn primary" type="button">📥 p/ Mochila</button>
+        <button id="btn-temp-pop" class="bag-ab-btn primary" type="button">${hudIco('download', 12)} p/ Mochila</button>
       ` : `
         ${selObj.canUse ? `<button id="btn-bag-use" class="bag-ab-btn primary" type="button">${selObj.isEquip ? 'Equipar' : 'Usar'}</button>` : ''}
-        <button id="btn-bag-hotbar" class="bag-ab-btn gold" type="button">⚡ Atalho</button>
-        ${selObj.canThrow ? `<button id="btn-bag-drop" class="bag-ab-btn danger${armedDrop ? ' confirm' : ''}" type="button">${armedDrop ? 'Confirmar?' : '🗑'}</button>` : ''}
+        <button id="btn-bag-hotbar" class="bag-ab-btn gold" type="button">${hudIco('zap', 12)} Atalho</button>
+        ${selObj.canThrow ? `<button id="btn-bag-drop" class="bag-ab-btn danger${armedDrop ? ' confirm' : ''}" type="button">${armedDrop ? 'Confirmar?' : hudIco('trash', 12)}</button>` : ''}
       `}
     </div>
   `;
@@ -5396,7 +5403,7 @@ function renderRpgStatus() {
         <div class="rpg-char-name">${escapeHtml(st.name || 'Pirata')}</div>
         <div class="rpg-char-sub">
           <span class="rpg-tag">${escapeHtml(st.job || 'Novato')}</span>
-          ${st.guild ? `<span class="rpg-tag">⚓ ${escapeHtml(st.guild)}</span>` : ''}
+          ${st.guild ? `<span class="rpg-tag">${hudIco('anchor', 11)} ${escapeHtml(st.guild)}</span>` : ''}
         </div>
         <div class="rpg-bar-row">
           <div class="rpg-bar-head"><span>HP</span><span>${st.hp} / ${st.maxHp}</span></div>
@@ -5518,8 +5525,8 @@ function renderRpgSkills() {
       ${descText ? `<div class="rpg-skill-desc">${escapeHtml(descText)}</div>` : ''}
       <div class="rpg-skill-actions">
         ${sk.canUpgrade ? `<button class="rpg-act-btn upgrade" type="button" data-sk-upg="${sk.id}">▲ Upar (+1)</button>` : ''}
-        ${!sk.passive && sk.lv > 0 ? `<button class="rpg-act-btn equip" type="button" data-sk-equip="${sk.id}" data-sk-type="${sk.scType}">${slotText ? `⚡ Trocar (${slotText})` : '⚡ Equipar'}</button>` : ''}
-        ${!sk.passive && sk.lv > 0 ? `<button class="rpg-act-btn" type="button" data-sk-use="${sk.id}">▶ Usar</button>` : ''}
+        ${!sk.passive && sk.lv > 0 ? `<button class="rpg-act-btn equip" type="button" data-sk-equip="${sk.id}" data-sk-type="${sk.scType}">${slotText ? `${hudIco('zap', 11)} Trocar (${slotText})` : `${hudIco('zap', 11)} Equipar`}</button>` : ''}
+        ${!sk.passive && sk.lv > 0 ? `<button class="rpg-act-btn" type="button" data-sk-use="${sk.id}">${hudIco('play', 11)} Usar</button>` : ''}
       </div>
     `;
 
@@ -5573,7 +5580,7 @@ function renderRpgQuests() {
   }
 
   const catLabels = { story: 'História', normal: 'Normal', guild: 'Guilda' };
-  const stateLabels = { pending: 'Em andamento', complete: '✓ Completa', failed: '✕ Falhou' };
+  const stateLabels = { pending: 'Em andamento', complete: `${hudIco('check', 11)} Completa`, failed: `${hudIco('x', 11)} Falhou` };
 
   dom.rpgQuestsList.innerHTML = '';
   for (const q of quests) {
@@ -5611,18 +5618,18 @@ function renderRpgQuests() {
     ${cleanDesc ? `<div class="rpg-qd-desc">${escapeHtml(cleanDesc)}</div>` : ''}
     ${coords.length > 0 ? `
       <div class="rpg-qd-section-label">Navegação Rápida</div>
-      <div>${coords.map((c) => `<button class="rpg-coord-btn" type="button" data-q-coord="${escapeHtml(c.navArg)}">🧭 Ir até ${escapeHtml(c.label)}</button>`).join('')}</div>
+      <div>${coords.map((c) => `<button class="rpg-coord-btn" type="button" data-q-coord="${escapeHtml(c.navArg)}">${hudIco('compass', 12)} Ir até ${escapeHtml(c.label)}</button>`).join('')}</div>
     ` : ''}
     ${(det.needs && det.needs.length > 0) ? `
       <div class="rpg-qd-section-label">Objetivos</div>
       ${det.needs.map((nd) => {
         const hasCount = nd.kind === 'item' || nd.kind === 'kill';
         const done = hasCount && nd.cur >= nd.max && nd.max > 0;
-        const prefix = nd.kind === 'kill' ? '⚔️ ' : nd.kind === 'item' ? '🎒 ' : '• ';
+        const prefix = nd.kind === 'kill' ? `${hudIco('swords', 11)} ` : nd.kind === 'item' ? `${hudIco('bag', 11)} ` : '• ';
         return `
           <div class="rpg-need-row">
             <span>${prefix}${escapeHtml(cleanGameRichText(nd.text))}</span>
-            ${hasCount ? `<span class="rpg-need-count${done ? ' done' : ''}">${nd.cur} / ${nd.max}${done ? ' ✓' : ''}</span>` : ''}
+            ${hasCount ? `<span class="rpg-need-count${done ? ' done' : ''}">${nd.cur} / ${nd.max}${done ? ` ${hudIco('check', 11)}` : ''}</span>` : ''}
           </div>
         `;
       }).join('')}
@@ -5632,7 +5639,7 @@ function renderRpgQuests() {
       <div class="rpg-prizes-wrap">
         ${det.prizes.map((pr, idx) => `
           <span class="rpg-prize-chip">
-            ${pr.icon ? `<img alt="" data-pr-ico="${idx}" />` : (pr.kind === 'gold' ? '🪙' : '🎁')}
+            ${pr.icon ? `<img alt="" data-pr-ico="${idx}" />` : (pr.kind === 'gold' ? hudIco('coins', 13) : hudIco('gift', 13))}
             <span>${escapeHtml(pr.name)}${pr.qty > 0 ? ` ×${pr.qty}` : ''}</span>
           </span>
         `).join('')}
@@ -5640,7 +5647,7 @@ function renderRpgQuests() {
     ` : ''}
     <div class="rpg-qd-footer">
       <button id="btn-rpg-abandon" class="rpg-danger-btn${armed ? ' confirm' : ''}" type="button">
-        ${armed ? 'Confirmar Abandono?' : '🗑 Abandonar Missão'}
+        ${armed ? 'Confirmar Abandono?' : `${hudIco('trash', 12)} Abandonar Missão`}
       </button>
     </div>
   `;
@@ -6148,7 +6155,7 @@ function renderFullMapSidebar(st) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'fullmap-poi-btn';
-    const ico = p.kind === 'portal' ? '🌀' : p.kind === 'party' ? '👥' : '⭐';
+    const ico = p.kind === 'portal' ? hudIco('portal', 13) : p.kind === 'party' ? hudIco('users', 13) : hudIco('star', 13);
     btn.innerHTML = `
       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ico} ${escapeHtml(p.name || 'NPC')}</span>
       <span class="fullmap-poi-coord">${Math.round(p.x)},${Math.round(p.y)}</span>
@@ -6760,7 +6767,7 @@ function wireUiControls() {
   dom.btnToggleAudio.addEventListener('click', () => {
     state.audioMuted = !state.audioMuted;
     audioEngine.setMuted(state.audioMuted);
-    dom.btnToggleAudio.textContent = state.audioMuted ? '🔇' : '🔊';
+    dom.btnToggleAudio.innerHTML = state.audioMuted ? hudIco('volumeOff', 14) : hudIco('volumeOn', 14);
     dom.btnToggleAudio.classList.toggle('active', !state.audioMuted);
   });
 

@@ -4482,3 +4482,10 @@ body.is-mobile .rpg-win-status .rpg-attr-row {
   border-color: rgba(204, 165, 95, 0.28);
   color: var(--ivory-muted);
 }
+
+/* Crisp Vector SVG Icons (Zero Emojis) */
+.ui-ico {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
