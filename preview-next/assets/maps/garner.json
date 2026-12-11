@@ -1,0 +1,324 @@
+{
+  "name": "garner",
+  "displayName": "Ascaron (Argent City)",
+  "widthTiles": 4096,
+  "heightTiles": 4096,
+  "worldWidthCm": 409600,
+  "worldHeightCm": 409600,
+  "tileSizeCm": 100,
+  "gridWidth": 256,
+  "gridHeight": 256,
+  "minHeight": -3.0,
+  "maxHeight": 8.899,
+  "waterLevel": 0.0,
+  "heightData": "assets/maps/garner_height.bin",
+  "minimapImage": "assets/maps/garner_minimap.webp",
+  "spawnTile": {
+    "x": 2202,
+    "y": 2782
+  },
+  "landmarks": [
+    {
+      "name": "Argent City",
+      "x": 2202,
+      "y": 2782,
+      "kind": "city"
+    },
+    {
+      "name": "Thundoria Castle",
+      "x": 736,
+      "y": 1592,
+      "kind": "city"
+    },
+    {
+      "name": "Chaldea Haven",
+      "x": 633,
+      "y": 2100,
+      "kind": "haven"
+    },
+    {
+      "name": "Andes Forest Haven",
+      "x": 1007,
+      "y": 2966,
+      "kind": "haven"
+    },
+    {
+      "name": "Abandon Mine Haven",
+      "x": 1903,
+      "y": 2807,
+      "kind": "haven"
+    },
+    {
+      "name": "Rockery Haven",
+      "x": 1517,
+      "y": 3091,
+      "kind": "haven"
+    },
+    {
+      "name": "Valhalla Haven",
+      "x": 1120,
+      "y": 2773,
+      "kind": "haven"
+    },
+    {
+      "name": "Solace Haven",
+      "x": 535,
+      "y": 2433,
+      "kind": "haven"
+    },
+    {
+      "name": "Zephyr Isle",
+      "x": 3260,
+      "y": 3280,
+      "kind": "island"
+    },
+    {
+      "name": "Glacier Isle",
+      "x": 2273,
+      "y": 1122,
+      "kind": "island"
+    },
+    {
+      "name": "Outlaw Isle",
+      "x": 3590,
+      "y": 755,
+      "kind": "island"
+    },
+    {
+      "name": "Thundoria Harbor",
+      "x": 990,
+      "y": 1263,
+      "kind": "port"
+    },
+    {
+      "name": "Sacred Snow Mountain",
+      "x": 914,
+      "y": 1072,
+      "kind": "landmark"
+    },
+    {
+      "name": "Lone Tower Entrance",
+      "x": 271,
+      "y": 1775,
+      "kind": "dungeon"
+    },
+    {
+      "name": "Abandon Mine 1",
+      "x": 1642,
+      "y": 2698,
+      "kind": "dungeon"
+    },
+    {
+      "name": "Argent Bar",
+      "x": 2207,
+      "y": 2887,
+      "kind": "landmark"
+    },
+    {
+      "name": "Argent Harbor",
+      "x": 2244,
+      "y": 2826,
+      "kind": "port"
+    },
+    {
+      "name": "Sara Haven",
+      "x": 3098,
+      "y": 3531,
+      "kind": "port"
+    },
+    {
+      "name": "Albania Haven",
+      "x": 1498,
+      "y": 1707,
+      "kind": "port"
+    },
+    {
+      "name": "Hafta Haven",
+      "x": 2042,
+      "y": 1355,
+      "kind": "port"
+    },
+    {
+      "name": "Reagen Haven",
+      "x": 3154,
+      "y": 675,
+      "kind": "port"
+    }
+  ],
+  "areas": [
+    {
+      "id": 5,
+      "name": "Andes Forest",
+      "color": "#4cfc10",
+      "isCity": false
+    },
+    {
+      "id": 7,
+      "name": "Chaldea Tundra",
+      "color": "#ed5106",
+      "isCity": false
+    },
+    {
+      "id": 4,
+      "name": "Shepherd Plains",
+      "color": "#ef5f5f",
+      "isCity": false
+    },
+    {
+      "id": 3,
+      "name": "Belmont Plains",
+      "color": "#0321bb",
+      "isCity": false
+    },
+    {
+      "id": 6,
+      "name": "Belda Meadow",
+      "color": "#ecbed4",
+      "isCity": false
+    },
+    {
+      "id": 11,
+      "name": "Sacred Forest",
+      "color": "#5c33ec",
+      "isCity": false
+    },
+    {
+      "id": 12,
+      "name": "Sacred Snow Mountain",
+      "color": "#3f5416",
+      "isCity": false
+    },
+    {
+      "id": 9,
+      "name": "Outskirt of Thundoria",
+      "color": "#258e51",
+      "isCity": false
+    },
+    {
+      "id": 8,
+      "name": "Thundoria Castle",
+      "color": "#454d99",
+      "isCity": true
+    },
+    {
+      "id": 32,
+      "name": "Zephyr Isle",
+      "color": "#67b676",
+      "isCity": false
+    },
+    {
+      "id": 50,
+      "name": "Santuary Maze",
+      "color": "#44fbe4",
+      "isCity": false
+    },
+    {
+      "id": 41,
+      "name": "Silver Mine 1",
+      "color": "#101eec",
+      "isCity": false
+    },
+    {
+      "id": 1,
+      "name": "Argent City",
+      "color": "#296bd6",
+      "isCity": true
+    },
+    {
+      "id": 35,
+      "name": "Outlaw Isle",
+      "color": "#314e09",
+      "isCity": false
+    },
+    {
+      "id": 39,
+      "name": "Abandon Mine 1",
+      "color": "#96db02",
+      "isCity": false
+    },
+    {
+      "id": 2,
+      "name": "Outskirt of Argent City",
+      "color": "#eb2ca9",
+      "isCity": false
+    },
+    {
+      "id": 10,
+      "name": "Thundoria Harbor",
+      "color": "#655305",
+      "isCity": false
+    },
+    {
+      "id": 36,
+      "name": "Glacier Isle",
+      "color": "#f0cf0b",
+      "isCity": false
+    },
+    {
+      "id": 68,
+      "name": "Bandit Camp",
+      "color": "#dd416f",
+      "isCity": false
+    },
+    {
+      "id": 53,
+      "name": "Andes Forest Haven",
+      "color": "#87ce93",
+      "isCity": false
+    },
+    {
+      "id": 55,
+      "name": "Abandon Mine Haven",
+      "color": "#548980",
+      "isCity": false
+    },
+    {
+      "id": 61,
+      "name": "Valhalla Haven",
+      "color": "#799035",
+      "isCity": false
+    },
+    {
+      "id": 63,
+      "name": "Solace Haven",
+      "color": "#0fda16",
+      "isCity": false
+    },
+    {
+      "id": 54,
+      "name": "Chaldea Haven",
+      "color": "#7d46ef",
+      "isCity": false
+    },
+    {
+      "id": 58,
+      "name": "Rockery Haven",
+      "color": "#ecc237",
+      "isCity": false
+    },
+    {
+      "id": 74,
+      "name": "Reagen Haven",
+      "color": "#3fb239",
+      "isCity": false
+    },
+    {
+      "id": 73,
+      "name": "Hafta Haven",
+      "color": "#875521",
+      "isCity": false
+    },
+    {
+      "id": 72,
+      "name": "Albania Haven",
+      "color": "#e0c73e",
+      "isCity": false
+    },
+    {
+      "id": 71,
+      "name": "Sara Haven",
+      "color": "#682bea",
+      "isCity": false
+    }
+  ]
+}
