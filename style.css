@@ -5897,14 +5897,32 @@ body.is-mobile .mob-attack-btn {
   border-color: rgba(244, 198, 102, 0.9) !important;
 }
 
-/* Expandable Buffs & Quick-Potions Tray above Buffs Orb */
+/* Expandable Buffs & Quick-Potions Tray opening cleanly to the LEFT of Buffs Orb (well below minimap!) */
 body.is-mobile .mob-extra-tray {
-  right: calc(74px + var(--safe-right)) !important;
-  bottom: calc(164px + var(--safe-bottom)) !important;
+  position: fixed !important;
+  right: calc(134px + var(--safe-right)) !important;
+  bottom: calc(108px + var(--safe-bottom)) !important;
+  top: auto !important;
+  z-index: 44 !important;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   border-radius: 999px !important;
   padding: 5px 8px !important;
-  border: 1.4px solid rgba(226, 188, 102, 0.78) !important;
-  background: rgba(14, 15, 19, 0.94) !important;
+  border: 1.4px solid rgba(226, 188, 102, 0.8) !important;
+  background: rgba(14, 15, 19, 0.96) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.84) !important;
+}
+
+body.is-mobile .mob-extra-tray.hidden {
+  display: none !important;
+}
+
+body.is-mobile .mob-extra-tray .mob-extra-slot {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
 }
 
 /* Dynamic Contextual Buttons — hidden by default until context occurs */
@@ -6017,4 +6035,339 @@ body.is-mobile .modern-resize-handle {
 body.is-mobile .modern-resize-handle::after {
   width: 15px;
   height: 15px;
+}
+
+/* ==========================================================================
+   Modern Social (Grupo & Amigos) & Guilda Windows (Obsidian-Gold RPG Style)
+   ========================================================================== */
+.rpg-win-social,
+.rpg-win-guild {
+  width: min(440px, 86vw);
+  height: min(390px, 78vh);
+  top: max(54px, calc(50vh - 195px));
+  left: max(12px, calc(50vw - 220px));
+}
+
+body.is-mobile .rpg-win-social,
+body.is-mobile .rpg-win-guild {
+  width: min(440px, 72vw);
+  height: min(336px, 82vh);
+  top: max(38px, calc(50vh - 168px));
+  left: max(12px, calc(50vw - 220px));
+}
+
+.rpg-social-body,
+.rpg-guild-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1;
+}
+
+.rpg-social-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rpg-tab-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+
+.rpg-social-actionbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rpg-social-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(216, 169, 75, 0.35);
+  background: rgba(10, 12, 16, 0.85);
+  color: #f6eedc;
+  font-size: 0.78rem;
+  outline: none;
+}
+
+.rpg-social-input:focus {
+  border-color: rgba(242, 198, 96, 0.88);
+  box-shadow: 0 0 0 2px rgba(242, 198, 96, 0.18);
+}
+
+.rpg-social-actionbar .btn {
+  width: auto !important;
+  flex-shrink: 0;
+  padding: 0 10px;
+  height: 30px;
+  font-size: 0.72rem;
+}
+
+.rpg-social-target-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(216, 169, 75, 0.12);
+  border: 1px solid rgba(216, 169, 75, 0.36);
+  font-size: 0.74rem;
+  color: #f4dfae;
+  flex-shrink: 0;
+}
+
+.rpg-social-target-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rpg-social-list,
+.rpg-guild-members {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.rpg-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(18, 20, 26, 0.86);
+  border: 1px solid rgba(216, 169, 75, 0.22);
+}
+
+.rpg-member-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rpg-member-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rpg-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #67707e;
+}
+
+.rpg-status-dot.online {
+  background: #46e088;
+  box-shadow: 0 0 6px rgba(70, 224, 136, 0.65);
+}
+
+.rpg-member-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f8f0dc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rpg-role-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(236, 194, 96, 0.2);
+  border: 1px solid rgba(236, 194, 96, 0.55);
+  color: #fae3a2;
+  flex-shrink: 0;
+}
+
+.rpg-member-meta {
+  font-size: 0.7rem;
+  color: #b7b0a0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rpg-member-bars {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.rpg-mini-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rpg-mini-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.rpg-mini-bar.hp > span {
+  background: linear-gradient(90deg, #b8292f, #e84b4b);
+}
+
+.rpg-mini-bar.sp > span {
+  background: linear-gradient(90deg, #1f5cb8, #4495f5);
+}
+
+.rpg-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.rpg-mini-act {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(216, 169, 75, 0.42);
+  background: rgba(34, 30, 22, 0.92);
+  color: #f6e7c4;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rpg-mini-act:hover {
+  border-color: #f4d284;
+  background: rgba(66, 52, 26, 0.95);
+}
+
+.rpg-mini-act.danger {
+  border-color: rgba(232, 92, 84, 0.58);
+  color: #ffc8c4;
+  background: rgba(96, 24, 24, 0.72);
+}
+
+.rpg-social-footer,
+.rpg-guild-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(216, 169, 75, 0.2);
+  flex-shrink: 0;
+}
+
+.rpg-guild-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rpg-guild-hero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rpg-guild-stat {
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(16, 18, 24, 0.88);
+  border: 1px solid rgba(216, 169, 75, 0.24);
+}
+
+.rpg-guild-stat-lbl {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #a99f8c;
+}
+
+.rpg-guild-stat-val {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #f8e9c6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rpg-guild-motto-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(16, 18, 24, 0.72);
+  border: 1px solid rgba(216, 169, 75, 0.22);
+  font-size: 0.73rem;
+  color: #dfd5be;
+  flex-shrink: 0;
+}
+
+.rpg-guild-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  background: rgba(16, 18, 24, 0.72);
+  border: 1px dashed rgba(216, 169, 75, 0.34);
+  color: #d6ccb6;
+}
+
+.rpg-guild-empty h4 {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.96rem;
+  color: #f5db9c;
+}
+
+.rpg-guild-empty p {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #b4ab98;
+  max-width: 320px;
 }

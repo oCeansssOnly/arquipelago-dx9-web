@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261211g" />
+  <link rel="stylesheet" href="./style.css?v=20261211h" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v20</span>
+      <span style="opacity:.55;font-size:.6rem">v21</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -649,9 +649,9 @@
         <button class="mob-slot-btn mob-extra-slot" data-fast-slot="20" data-slot-role="potion" type="button" aria-label="Poção 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-sp">+</span><span class="sk-qty"></span></button>
       </div>
 
-      <!-- Arc Top: Buffs / Quick-Extras Sparkle Orb (Icon-Only!) -->
-      <button id="btn-mob-extra-fan" class="mob-extra-trigger mob-arc-orb mob-arc-buffs" type="button" title="Buffs e Poções Rápidas" aria-label="Buffs" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      <!-- Arc Top: Buffs & Quick-Potions Alchemy Flask Orb (Distinct from Skills!) -->
+      <button id="btn-mob-extra-fan" class="mob-extra-trigger mob-arc-orb mob-arc-buffs" type="button" title="Buffs e Poções Rápidas" aria-label="Buffs e Poções" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.2L5.2 15.8A3.2 3.2 0 0 0 7.9 20.5h8.2a3.2 3.2 0 0 0 2.7-4.7L14 8.2V3"/><path d="M7.2 14.5h9.6"/><circle cx="10.4" cy="17.2" r="0.9" fill="currentColor" stroke="none"/><circle cx="13.8" cy="16.5" r="0.7" fill="currentColor" stroke="none"/></svg>
         <span id="mob-extra-count" class="mob-dyn-badge hidden">0</span>
       </button>
 
@@ -666,7 +666,7 @@
       <!-- Arc Mid-Right: Sit / Stand (morphs to Ship Info icon when sailing — Icon-Only!) -->
       <button id="btn-mob-sit" class="mob-util-orb mob-arc-orb mob-arc-sit" type="button" title="Sentar / Levantar" aria-label="Sentar ou Levantar">
         <span id="mob-sit-ico" class="mob-orb-ico" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.2"/><path d="M9.5 10.5h5l1.5 4.5H19"/><path d="M9.5 10.5l-2 4.5h6.5"/><path d="M6 19.5h12"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5.5" r="2.2" fill="currentColor" stroke="none"/><path d="M8.5 9.5v5.5h6.5l2 4.5"/><path d="M8.5 11.5l3.5 1.5"/><path d="M5 17.5h7.5"/></svg>
         </span>
       </button>
 
@@ -832,6 +832,47 @@
         </div>
       </div>
       <div class="modern-resize-handle" data-resize-win="quests" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Missões"></div>
+    </section>
+
+    <!-- Window 5: Social (Grupo, Amigos & Bloqueados — Modern Obsidian-Gold Window!) -->
+    <section id="win-social" class="rpg-float-win rpg-win-social hidden" data-rpg-win="friends" role="dialog" aria-label="Social e Grupo">
+      <header class="rpg-win-header" data-win-drag="friends">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <h3>Grupo &amp; Amigos</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="friends" type="button" aria-label="Fechar Social"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </header>
+      <div class="rpg-win-body rpg-social-body">
+        <div class="rpg-social-tabs" role="tablist">
+          <button class="rpg-filter-pill active" data-social-tab="party" type="button">Grupo <span id="rpg-social-cnt-party" class="rpg-tab-cnt">0</span></button>
+          <button class="rpg-filter-pill" data-social-tab="friends" type="button">Amigos <span id="rpg-social-cnt-friends" class="rpg-tab-cnt">0</span></button>
+          <button class="rpg-filter-pill" data-social-tab="blocked" type="button">Bloqueados <span id="rpg-social-cnt-blocked" class="rpg-tab-cnt">0</span></button>
+        </div>
+        <form id="rpg-social-form" class="rpg-social-actionbar" autocomplete="off">
+          <input id="rpg-social-input" class="rpg-social-input" type="text" maxlength="24" placeholder="Nome do jogador..." aria-label="Nome do jogador" />
+          <button id="btn-social-party-invite" class="btn btn-primary btn-xs" type="button">+ Grupo</button>
+          <button id="btn-social-friend-add" class="btn btn-brass btn-xs" type="button">+ Amigo</button>
+        </form>
+        <div id="rpg-social-target-bar" class="rpg-social-target-bar hidden"></div>
+        <div id="rpg-social-list" class="rpg-social-list"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="friends" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Social"></div>
+    </section>
+
+    <!-- Window 6: Guilda (Modern Obsidian-Gold Guild Window!) -->
+    <section id="win-guild" class="rpg-float-win rpg-win-guild hidden" data-rpg-win="guild" role="dialog" aria-label="Guilda">
+      <header class="rpg-win-header" data-win-drag="guild">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>
+          <h3 id="rpg-guild-title">Guilda</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="guild" type="button" aria-label="Fechar Guilda"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </header>
+      <div class="rpg-win-body rpg-guild-body">
+        <div id="rpg-guild-content" class="rpg-guild-content"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="guild" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Guilda"></div>
     </section>
   </div>
 
@@ -1035,6 +1076,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261211f"></script>
+  <script type="module" src="./runner.js?v=20261211h"></script>
 </body>
 </html>

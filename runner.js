@@ -146,6 +146,8 @@ const dom = {
   winStatus: document.getElementById('win-status'),
   winSkills: document.getElementById('win-skills'),
   winQuests: document.getElementById('win-quests'),
+  winSocial: document.getElementById('win-social'),
+  winGuild: document.getElementById('win-guild'),
   rpgBagLockBadge: document.getElementById('rpg-bag-lock-badge'),
   bagCharName: document.getElementById('bag-char-name'),
   bagCharMeta: document.getElementById('bag-char-meta'),
@@ -169,6 +171,16 @@ const dom = {
   rpgSkillsList: document.getElementById('rpg-skills-list'),
   rpgQuestsList: document.getElementById('rpg-quests-list'),
   rpgQuestDetail: document.getElementById('rpg-quest-detail'),
+  rpgSocialList: document.getElementById('rpg-social-list'),
+  rpgSocialInput: document.getElementById('rpg-social-input'),
+  rpgSocialTargetBar: document.getElementById('rpg-social-target-bar'),
+  rpgSocialCntParty: document.getElementById('rpg-social-cnt-party'),
+  rpgSocialCntFriends: document.getElementById('rpg-social-cnt-friends'),
+  rpgSocialCntBlocked: document.getElementById('rpg-social-cnt-blocked'),
+  btnSocialPartyInvite: document.getElementById('btn-social-party-invite'),
+  btnSocialFriendAdd: document.getElementById('btn-social-friend-add'),
+  rpgGuildTitle: document.getElementById('rpg-guild-title'),
+  rpgGuildContent: document.getElementById('rpg-guild-content'),
   hudEditorOverlay: document.getElementById('hud-editor-overlay'),
   hudEditorLayer: document.getElementById('hud-editor-layer'),
   hudEditorToolbar: document.getElementById('hud-editor-toolbar'),
@@ -1803,6 +1815,38 @@ function bindWasmExports(mod) {
       } catch {}
       return null;
     },
+    getSocialState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_social_json', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    socialAction: (action, arg = '', numArg = 0) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_social_action', 'number', ['string', 'string', 'number'], [String(action || ''), String(arg || ''), Number(numArg) || 0]);
+        }
+      } catch {}
+      return 0;
+    },
+    getGuildState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_guild_json', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    guildAction: (action, arg = '', numArg = 0) => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_guild_action', 'number', ['string', 'string', 'number'], [String(action || ''), String(arg || ''), Number(numArg) || 0]);
+        }
+      } catch {}
+      return 0;
+    },
     setFpsCap: fn('_topcompat_set_fps_cap'),
     setRenderScale: fn('_topcompat_set_render_scale'),
     applySettings: fn('_topcompat_apply_settings'),
@@ -3223,8 +3267,11 @@ function installInputBridge() {
       if (!key || !state.running) return;
       dom.mobExtraTray?.classList.add('hidden');
       dom.btnMobExtraFan?.classList.remove('active');
-      if (key === 'bag' || key === 'status' || key === 'skills' || key === 'quests') {
-        if (state.settings?.modernMenus) {
+      dom.mobSocialPopover?.classList.add('hidden');
+      dom.btnMobSocialHub?.classList.remove('active');
+      dom.btnMobSocialHub?.setAttribute('aria-expanded', 'false');
+      if (key === 'bag' || key === 'status' || key === 'skills' || key === 'quests' || key === 'friends' || key === 'guild') {
+        if (state.settings?.modernMenus || state.touchEnabled) {
           toggleRpgWindow(key);
           return;
         }
@@ -3659,7 +3706,7 @@ const MOB_SVG = {
   loot: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
   talk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   player: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-  sit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.2"/><path d="M9.5 10.5h5l1.5 4.5H19"/><path d="M9.5 10.5l-2 4.5h6.5"/><path d="M6 19.5h12"/></svg>',
+  sit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5.5" r="2.2" fill="currentColor" stroke="none"/><path d="M8.5 9.5v5.5h6.5l2 4.5"/><path d="M8.5 11.5l3.5 1.5"/><path d="M5 17.5h7.5"/></svg>',
   ship: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>',
 };
 
@@ -5206,6 +5253,9 @@ const openRpgOrder = [];          // z-index stacking order (most recent last)
 let rpgZTop = 46;
 let mobRpgSkillFilter = 'all';
 let mobRpgBagFilter = 'all';
+let mobRpgSocialTab = 'party';    // 'party' | 'friends' | 'blocked'
+let mobRpgGuildTab = 'members';   // 'members' | 'recruits'
+let mobRpgGuildLeaveArmed = false;
 let bagStorageTab = 'main';       // 'main' | 'temp'
 let mobRpgSelectedBagKey = null;  // 'bag:<slot>' | 'eq:<link>' | 'temp:<slot>'
 let mobRpgThrowArmedSlot = -1;
@@ -5220,6 +5270,8 @@ function getRpgWinEl(winName) {
   if (winName === 'status') return dom.winStatus;
   if (winName === 'skills') return dom.winSkills;
   if (winName === 'quests') return dom.winQuests;
+  if (winName === 'friends') return dom.winSocial;
+  if (winName === 'guild') return dom.winGuild;
   return null;
 }
 
@@ -5245,6 +5297,8 @@ function ensureRpgRefreshLoops() {
       if (openRpgWindows.has('status')) renderRpgStatus();
       if (openRpgWindows.has('skills')) renderRpgSkills();
       if (openRpgWindows.has('quests')) renderRpgQuests();
+      if (openRpgWindows.has('friends')) renderRpgSocial();
+      if (openRpgWindows.has('guild')) renderRpgGuild();
     }, 950);
   } else if (openRpgWindows.size === 0 && mobRpgRefreshTimer) {
     window.clearInterval(mobRpgRefreshTimer);
@@ -5294,6 +5348,11 @@ function openRpgWindow(winName) {
     renderRpgSkills();
   } else if (winName === 'quests') {
     renderRpgQuests();
+  } else if (winName === 'friends') {
+    renderRpgSocial();
+  } else if (winName === 'guild') {
+    mobRpgGuildLeaveArmed = false;
+    renderRpgGuild();
   }
   ensureRpgRefreshLoops();
   syncActiveWindowHighlights();
@@ -6161,6 +6220,361 @@ function renderRpgQuests() {
   });
 }
 
+let hudToastTimer = 0;
+function showToast(msg) {
+  if (!msg) return;
+  let el = document.getElementById('hud-action-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'hud-action-toast';
+    el.style.cssText = 'position:fixed;top:calc(58px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:95;padding:7px 14px;border-radius:999px;background:rgba(15,16,20,0.94);border:1.2px solid rgba(226,188,102,0.78);color:#f8ecd2;font-size:0.78rem;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.75);pointer-events:none;transition:opacity .2s ease;';
+    document.body.appendChild(el);
+  }
+  el.textContent = String(msg);
+  el.style.opacity = '1';
+  if (hudToastTimer) window.clearTimeout(hudToastTimer);
+  hudToastTimer = window.setTimeout(() => {
+    if (el) el.style.opacity = '0';
+  }, 2200);
+}
+
+function openChatPrefilled(prefix) {
+  if (state.touchEnabled && dom.btnMobChatOrb) {
+    dom.btnMobChatOrb.click();
+    if (dom.mobileKbdInput) {
+      dom.mobileKbdInput.value = prefix;
+      dom.mobileKbdInput.focus();
+      dom.mobileKbdInput.setSelectionRange(prefix.length, prefix.length);
+    }
+  } else {
+    state.wasmApi?.focusChatInput?.();
+    showToast(`No chat, digite: ${prefix}`);
+  }
+}
+
+function renderRpgSocial() {
+  if (!dom.rpgSocialList) return;
+  const data = state.wasmApi?.getSocialState?.();
+  const party = Array.isArray(data?.party) ? data.party : [];
+  const friends = Array.isArray(data?.friends) ? data.friends : [];
+  const blocked = Array.isArray(data?.blocked) ? data.blocked : [];
+
+  if (dom.rpgSocialCntParty) dom.rpgSocialCntParty.textContent = String(party.length);
+  if (dom.rpgSocialCntFriends) dom.rpgSocialCntFriends.textContent = String(friends.length);
+  if (dom.rpgSocialCntBlocked) dom.rpgSocialCntBlocked.textContent = String(blocked.length);
+
+  document.querySelectorAll('[data-social-tab]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-social-tab') === mobRpgSocialTab);
+  });
+
+  if (dom.rpgSocialTargetBar) {
+    const tp = (data?.targetPlayer || '').trim();
+    if (tp) {
+      dom.rpgSocialTargetBar.classList.remove('hidden');
+      dom.rpgSocialTargetBar.innerHTML = `
+        <span>Alvo: <strong>${escapeHtml(tp)}</strong></span>
+        <div class="rpg-social-target-actions">
+          <button class="rpg-mini-act" data-quick-party="${escapeHtml(tp)}" type="button">+ Grupo</button>
+          <button class="rpg-mini-act" data-quick-friend="${escapeHtml(tp)}" type="button">+ Amigo</button>
+          <button class="rpg-mini-act" data-quick-whisper="${escapeHtml(tp)}" type="button">Sussurrar</button>
+        </div>
+      `;
+      dom.rpgSocialTargetBar.querySelector('[data-quick-party]')?.addEventListener('click', () => {
+        state.wasmApi?.socialAction?.('party_invite', tp, 0);
+        showToast(`Convite de grupo enviado para ${tp}`);
+      });
+      dom.rpgSocialTargetBar.querySelector('[data-quick-friend]')?.addEventListener('click', () => {
+        state.wasmApi?.socialAction?.('friend_add', tp, 0);
+        showToast(`Pedido de amizade enviado para ${tp}`);
+      });
+      dom.rpgSocialTargetBar.querySelector('[data-quick-whisper]')?.addEventListener('click', () => {
+        closeRpgWindow('friends');
+        openChatPrefilled(`@${tp} `);
+      });
+    } else {
+      dom.rpgSocialTargetBar.classList.add('hidden');
+    }
+  }
+
+  dom.rpgSocialList.innerHTML = '';
+
+  if (mobRpgSocialTab === 'party') {
+    if (party.length === 0) {
+      dom.rpgSocialList.innerHTML = '<div class="rpg-empty">Você não está em um grupo no momento.<br/>Digite o nome de um jogador acima ou selecione alguém no mapa para convidar!</div>';
+      return;
+    }
+    for (const m of party) {
+      const hpPct = m.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((m.hp / m.maxHp) * 100))) : 0;
+      const spPct = m.maxSp > 0 ? Math.max(0, Math.min(100, Math.round((m.sp / m.maxSp) * 100))) : 0;
+      const row = document.createElement('div');
+      row.className = 'rpg-member-row';
+      row.innerHTML = `
+        <div class="rpg-member-main">
+          <div class="rpg-member-head">
+            <span class="rpg-status-dot${m.online ? ' online' : ''}"></span>
+            <span class="rpg-member-name">${escapeHtml(m.name)}</span>
+            ${m.lv > 0 ? `<span class="rpg-role-tag">Nv.${m.lv}</span>` : ''}
+          </div>
+          <div class="rpg-member-meta">${escapeHtml(m.job || 'Aventureiro')}${m.maxHp > 0 ? ` · HP ${m.hp}/${m.maxHp}` : ''}</div>
+          ${m.maxHp > 0 ? `<div class="rpg-member-bars"><div class="rpg-mini-bar hp"><span style="width:${hpPct}%"></span></div><div class="rpg-mini-bar sp"><span style="width:${spPct}%"></span></div></div>` : ''}
+        </div>
+        <div class="rpg-member-actions">
+          <button class="rpg-mini-act" data-act="whisper" type="button" title="Sussurrar">@</button>
+          ${data?.isLeader && m.id !== data?.selfId ? '<button class="rpg-mini-act danger" data-act="kick" type="button">Expulsar</button>' : ''}
+        </div>
+      `;
+      row.querySelector('[data-act="whisper"]')?.addEventListener('click', () => {
+        closeRpgWindow('friends');
+        openChatPrefilled(`@${m.name} `);
+      });
+      row.querySelector('[data-act="kick"]')?.addEventListener('click', () => {
+        state.wasmApi?.socialAction?.('party_kick', '', m.id);
+        window.setTimeout(renderRpgSocial, 300);
+      });
+      dom.rpgSocialList.appendChild(row);
+    }
+    const foot = document.createElement('div');
+    foot.className = 'rpg-social-footer';
+    foot.innerHTML = `
+      <span class="rpg-member-meta">${party.length} membro(s) no grupo</span>
+      <button id="btn-social-leave-party" class="rpg-mini-act danger" type="button">Sair do Grupo</button>
+    `;
+    foot.querySelector('#btn-social-leave-party')?.addEventListener('click', () => {
+      state.wasmApi?.socialAction?.('party_leave', '', 0);
+      showToast('Você saiu do grupo.');
+      window.setTimeout(renderRpgSocial, 350);
+    });
+    dom.rpgSocialList.appendChild(foot);
+    return;
+  }
+
+  if (mobRpgSocialTab === 'friends') {
+    if (friends.length === 0) {
+      dom.rpgSocialList.innerHTML = '<div class="rpg-empty">Sua lista de amigos está vazia.<br/>Use o campo acima para adicionar amigos pelo nome!</div>';
+      return;
+    }
+    const sorted = [...friends].sort((a, b) => Number(b.online) - Number(a.online));
+    for (const f of sorted) {
+      const row = document.createElement('div');
+      row.className = 'rpg-member-row';
+      row.innerHTML = `
+        <div class="rpg-member-main">
+          <div class="rpg-member-head">
+            <span class="rpg-status-dot${f.online ? ' online' : ''}"></span>
+            <span class="rpg-member-name">${escapeHtml(f.name)}</span>
+            ${f.lv > 0 ? `<span class="rpg-role-tag">Nv.${f.lv}</span>` : ''}
+          </div>
+          <div class="rpg-member-meta">${f.online ? 'Online' : 'Offline'}${f.job ? ` · ${escapeHtml(f.job)}` : ''}${f.guild ? ` · [${escapeHtml(f.guild)}]` : ''}${f.motto ? ` · "${escapeHtml(f.motto)}"` : ''}</div>
+        </div>
+        <div class="rpg-member-actions">
+          <button class="rpg-mini-act" data-act="whisper" type="button" title="Sussurrar">@</button>
+          <button class="rpg-mini-act" data-act="party" type="button" title="Convidar para Grupo">+Grp</button>
+          <button class="rpg-mini-act danger" data-act="del" type="button" title="Remover amigo">×</button>
+        </div>
+      `;
+      row.querySelector('[data-act="whisper"]')?.addEventListener('click', () => {
+        closeRpgWindow('friends');
+        openChatPrefilled(`@${f.name} `);
+      });
+      row.querySelector('[data-act="party"]')?.addEventListener('click', () => {
+        state.wasmApi?.socialAction?.('party_invite', f.name, 0);
+        showToast(`Convite de grupo enviado para ${f.name}`);
+      });
+      row.querySelector('[data-act="del"]')?.addEventListener('click', () => {
+        state.wasmApi?.socialAction?.('friend_del', f.name, f.id);
+        window.setTimeout(renderRpgSocial, 350);
+      });
+      dom.rpgSocialList.appendChild(row);
+    }
+    return;
+  }
+
+  // Blocked tab
+  if (blocked.length === 0) {
+    dom.rpgSocialList.innerHTML = '<div class="rpg-empty">Nenhum jogador bloqueado.</div>';
+    return;
+  }
+  for (const b of blocked) {
+    const row = document.createElement('div');
+    row.className = 'rpg-member-row';
+    row.innerHTML = `
+      <div class="rpg-member-main">
+        <div class="rpg-member-head">
+          <span class="rpg-status-dot"></span>
+          <span class="rpg-member-name">${escapeHtml(b.name)}</span>
+        </div>
+      </div>
+    `;
+    dom.rpgSocialList.appendChild(row);
+  }
+}
+
+function renderRpgGuild() {
+  if (!dom.rpgGuildContent) return;
+  const g = state.wasmApi?.getGuildState?.();
+  if (dom.rpgGuildTitle) {
+    dom.rpgGuildTitle.textContent = g?.inGuild && g.name ? `Guilda · ${g.name}` : 'Guilda';
+  }
+  if (!g || !g.inGuild) {
+    dom.rpgGuildContent.innerHTML = `
+      <div class="rpg-guild-empty">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e2bc66" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        <h4>Sem Guilda</h4>
+        <p>Você ainda não pertence a nenhuma guilda.<br/>Visite o Administrador de Guildas em Argent City, Shaitan ou Icicle para criar ou ingressar em uma guilda.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const members = Array.isArray(g.members) ? g.members : [];
+  const recruits = Array.isArray(g.recruits) ? g.recruits : [];
+  const onlineCount = members.filter((m) => m.online).length;
+  const totalCount = Math.max(members.length, Number(g.memberCount) || 0);
+  const maxMembers = Number(g.maxMembers) || 0;
+
+  dom.rpgGuildContent.innerHTML = `
+    <div class="rpg-guild-hero">
+      <div class="rpg-guild-stat">
+        <div class="rpg-guild-stat-lbl">Líder</div>
+        <div class="rpg-guild-stat-val">${escapeHtml(g.masterName || '—')}</div>
+      </div>
+      <div class="rpg-guild-stat">
+        <div class="rpg-guild-stat-lbl">Membros</div>
+        <div class="rpg-guild-stat-val">${onlineCount} on · ${totalCount}${maxMembers > 0 ? `/${maxMembers}` : ''}</div>
+      </div>
+      <div class="rpg-guild-stat">
+        <div class="rpg-guild-stat-lbl">Nível / EXP</div>
+        <div class="rpg-guild-stat-val">Nv.${g.level || 1} · ${Number(g.exp || 0).toLocaleString('pt-BR')}</div>
+      </div>
+    </div>
+    <div class="rpg-guild-motto-bar">
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>Lema:</strong> ${escapeHtml(g.motto || 'Sem lema definido')}</span>
+      ${g.isLeader ? '<button id="btn-guild-edit-motto" class="rpg-mini-act" type="button">Editar</button>' : ''}
+    </div>
+    <div class="rpg-social-tabs">
+      <button class="rpg-filter-pill${mobRpgGuildTab === 'members' ? ' active' : ''}" data-guild-tab="members" type="button">Membros <span class="rpg-tab-cnt">${members.length}</span></button>
+      ${g.isManager ? `<button class="rpg-filter-pill${mobRpgGuildTab === 'recruits' ? ' active' : ''}" data-guild-tab="recruits" type="button">Candidatos <span class="rpg-tab-cnt">${recruits.length}</span></button>` : ''}
+    </div>
+    <div id="rpg-guild-list" class="rpg-guild-members"></div>
+    <div class="rpg-guild-footer">
+      <button id="btn-guild-chat" class="rpg-mini-act" type="button">Chat da Guilda</button>
+      <button id="btn-guild-leave" class="rpg-mini-act danger" type="button">${mobRpgGuildLeaveArmed ? 'Confirmar Saída?' : 'Sair da Guilda'}</button>
+    </div>
+  `;
+
+  dom.rpgGuildContent.querySelectorAll('[data-guild-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mobRpgGuildTab = btn.getAttribute('data-guild-tab') || 'members';
+      if (mobRpgGuildTab === 'recruits') {
+        state.wasmApi?.guildAction?.('refresh_recruits', '', 0);
+      }
+      renderRpgGuild();
+    });
+  });
+
+  dom.rpgGuildContent.querySelector('#btn-guild-edit-motto')?.addEventListener('click', () => {
+    const next = window.prompt('Novo lema da guilda:', g.motto || '');
+    if (next !== null) {
+      state.wasmApi?.guildAction?.('motto', next.trim(), 0);
+      window.setTimeout(renderRpgGuild, 350);
+    }
+  });
+
+  dom.rpgGuildContent.querySelector('#btn-guild-chat')?.addEventListener('click', () => {
+    closeRpgWindow('guild');
+    openChatPrefilled('! ');
+  });
+
+  dom.rpgGuildContent.querySelector('#btn-guild-leave')?.addEventListener('click', () => {
+    if (!mobRpgGuildLeaveArmed) {
+      mobRpgGuildLeaveArmed = true;
+      renderRpgGuild();
+      return;
+    }
+    mobRpgGuildLeaveArmed = false;
+    state.wasmApi?.guildAction?.('leave', '', 0);
+    showToast('Solicitação para sair da guilda enviada.');
+    window.setTimeout(renderRpgGuild, 450);
+  });
+
+  const listEl = dom.rpgGuildContent.querySelector('#rpg-guild-list');
+  if (!listEl) return;
+
+  if (mobRpgGuildTab === 'recruits' && g.isManager) {
+    if (recruits.length === 0) {
+      listEl.innerHTML = '<div class="rpg-empty">Nenhum pedido de entrada pendente.</div>';
+      return;
+    }
+    for (const r of recruits) {
+      const row = document.createElement('div');
+      row.className = 'rpg-member-row';
+      row.innerHTML = `
+        <div class="rpg-member-main">
+          <div class="rpg-member-head">
+            <span class="rpg-member-name">${escapeHtml(r.name)}</span>
+            <span class="rpg-role-tag">Nv.${r.lv}</span>
+          </div>
+          <div class="rpg-member-meta">${escapeHtml(r.job || 'Aventureiro')}</div>
+        </div>
+        <div class="rpg-member-actions">
+          <button class="rpg-mini-act" data-act="approve" type="button">Aprovar</button>
+          <button class="rpg-mini-act danger" data-act="reject" type="button">Recusar</button>
+        </div>
+      `;
+      row.querySelector('[data-act="approve"]')?.addEventListener('click', () => {
+        state.wasmApi?.guildAction?.('approve', '', r.id);
+        window.setTimeout(renderRpgGuild, 350);
+      });
+      row.querySelector('[data-act="reject"]')?.addEventListener('click', () => {
+        state.wasmApi?.guildAction?.('reject', '', r.id);
+        window.setTimeout(renderRpgGuild, 350);
+      });
+      listEl.appendChild(row);
+    }
+    return;
+  }
+
+  if (members.length === 0) {
+    listEl.innerHTML = '<div class="rpg-empty">Lista de membros carregando...</div>';
+    return;
+  }
+  const sorted = [...members].sort((a, b) => Number(b.online) - Number(a.online) || Number(b.isLeader) - Number(a.isLeader));
+  for (const m of sorted) {
+    const roleTag = m.isLeader ? 'Líder' : (m.isManager ? 'Oficial' : '');
+    const row = document.createElement('div');
+    row.className = 'rpg-member-row';
+    row.innerHTML = `
+      <div class="rpg-member-main">
+        <div class="rpg-member-head">
+          <span class="rpg-status-dot${m.online ? ' online' : ''}"></span>
+          <span class="rpg-member-name">${escapeHtml(m.name)}</span>
+          ${roleTag ? `<span class="rpg-role-tag">${roleTag}</span>` : ''}
+          ${m.lv > 0 ? `<span class="rpg-role-tag">Nv.${m.lv}</span>` : ''}
+        </div>
+        <div class="rpg-member-meta">${m.online ? 'Online' : 'Offline'}${m.job ? ` · ${escapeHtml(m.job)}` : ''}${m.motto ? ` · "${escapeHtml(m.motto)}"` : ''}</div>
+      </div>
+      <div class="rpg-member-actions">
+        ${m.id !== g.selfId ? '<button class="rpg-mini-act" data-act="whisper" type="button" title="Sussurrar">@</button>' : ''}
+        ${m.id !== g.selfId ? '<button class="rpg-mini-act" data-act="party" type="button" title="Convidar Grupo">+Grp</button>' : ''}
+        ${g.isManager && !m.isLeader && m.id !== g.selfId ? '<button class="rpg-mini-act danger" data-act="kick" type="button">×</button>' : ''}
+      </div>
+    `;
+    row.querySelector('[data-act="whisper"]')?.addEventListener('click', () => {
+      closeRpgWindow('guild');
+      openChatPrefilled(`@${m.name} `);
+    });
+    row.querySelector('[data-act="party"]')?.addEventListener('click', () => {
+      state.wasmApi?.socialAction?.('party_invite', m.name, 0);
+      showToast(`Convite de grupo enviado para ${m.name}`);
+    });
+    row.querySelector('[data-act="kick"]')?.addEventListener('click', () => {
+      state.wasmApi?.guildAction?.('kick', '', m.id);
+      window.setTimeout(renderRpgGuild, 350);
+    });
+    listEl.appendChild(row);
+  }
+}
+
 function wireMobileRpgModal() {
   // Close buttons on each individual floating window
   document.querySelectorAll('[data-win-close]').forEach((btn) => {
@@ -6170,6 +6584,36 @@ function wireMobileRpgModal() {
       const winName = btn.getAttribute('data-win-close');
       if (winName) closeRpgWindow(winName);
     });
+  });
+
+  // Social window tabs & quick invite/add actions
+  document.querySelectorAll('[data-social-tab]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      mobRpgSocialTab = btn.getAttribute('data-social-tab') || 'party';
+      renderRpgSocial();
+    });
+  });
+  dom.btnSocialPartyInvite?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const name = (dom.rpgSocialInput?.value || '').trim();
+    if (!name) { dom.rpgSocialInput?.focus(); return; }
+    state.wasmApi?.socialAction?.('party_invite', name, 0);
+    showToast(`Convite de grupo enviado para ${name}`);
+    dom.rpgSocialInput.value = '';
+  });
+  dom.btnSocialFriendAdd?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const name = (dom.rpgSocialInput?.value || '').trim();
+    if (!name) { dom.rpgSocialInput?.focus(); return; }
+    state.wasmApi?.socialAction?.('friend_add', name, 0);
+    showToast(`Pedido de amizade enviado para ${name}`);
+    dom.rpgSocialInput.value = '';
+  });
+  document.getElementById('rpg-social-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    if (mobRpgSocialTab === 'friends') dom.btnSocialFriendAdd?.click();
+    else dom.btnSocialPartyInvite?.click();
   });
 
   // Bring floating window to front when interacted with + draggable title bars!
@@ -6329,6 +6773,8 @@ const MODERN_MENU_BOUNDS = {
   status:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winStatus },
   skills:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winSkills },
   quests:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winQuests },
+  friends:  { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winSocial },
+  guild:    { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winGuild },
   settings: { mode: 'scale', minScale: 0.62, maxScale: 1.35, modal: true,  getEl: () => dom.settingsCard },
   fullmap:  { mode: 'box',   minW: 320, minH: 220, modal: true,  getEl: () => dom.fullmapCard },
 };
