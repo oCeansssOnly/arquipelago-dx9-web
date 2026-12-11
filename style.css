@@ -5455,15 +5455,15 @@ body.is-mobile .modern-minimap .mm-mini-btn {
 /* Compact subtle telemetry pill tucked right beneath the minimap on mobile */
 body.is-mobile .hud-stats {
   position: fixed !important;
-  top: calc(174px + var(--safe-top)) !important;
+  top: calc(209px + var(--safe-top)) !important;
   right: calc(10px + var(--safe-right)) !important;
   left: auto !important;
   bottom: auto !important;
-  z-index: 28;
+  z-index: 31;
   border-radius: 999px !important;
   padding: 2px 8px !important;
   font-size: 0.62rem !important;
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 /* 3. Top-Right Circular Icon-Only Medallion Dock (Left of Minimap!) */
