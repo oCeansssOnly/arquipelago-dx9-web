@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../style.css?v=20261211j" />
+  <link rel="stylesheet" href="../style.css?v=20261211k" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v21</span>
+      <span style="opacity:.55;font-size:.6rem">v22</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -874,6 +874,21 @@
       </div>
       <div class="modern-resize-handle" data-resize-win="guild" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Guilda"></div>
     </section>
+
+    <!-- Window 7: NPC Talk & NPC Mission (Modern Obsidian-Gold Dialog replacing frmNPCchat & frmNPCMission!) -->
+    <section id="win-npctalk" class="rpg-float-win rpg-win-npctalk hidden" data-rpg-win="npctalk" role="dialog" aria-label="Diálogo com NPC">
+      <header class="rpg-win-header" data-win-drag="npctalk">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <h3 id="rpg-npctalk-title">NPC</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="npctalk" type="button" aria-label="Fechar Diálogo"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </header>
+      <div class="rpg-win-body rpg-npctalk-body">
+        <div id="rpg-npctalk-content" class="rpg-npctalk-content"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="npctalk" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Diálogo"></div>
+    </section>
   </div>
 
   <!-- Modern Interactive Full Map Modal (Click/Tap Instant Auto-Walk, Drag Pan, 2-Finger Pinch Zoom — PC & Mobile!) -->
@@ -1076,6 +1091,6 @@
     </main>
   </div>
 
-  <script type="module" src="../runner.js?v=20261211j"></script>
+  <script type="module" src="../runner.js?v=20261211k"></script>
 </body>
 </html>

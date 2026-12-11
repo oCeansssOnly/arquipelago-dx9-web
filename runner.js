@@ -148,6 +148,7 @@ const dom = {
   winQuests: document.getElementById('win-quests'),
   winSocial: document.getElementById('win-social'),
   winGuild: document.getElementById('win-guild'),
+  winNpcTalk: document.getElementById('win-npctalk'),
   rpgBagLockBadge: document.getElementById('rpg-bag-lock-badge'),
   bagCharName: document.getElementById('bag-char-name'),
   bagCharMeta: document.getElementById('bag-char-meta'),
@@ -181,6 +182,8 @@ const dom = {
   btnSocialFriendAdd: document.getElementById('btn-social-friend-add'),
   rpgGuildTitle: document.getElementById('rpg-guild-title'),
   rpgGuildContent: document.getElementById('rpg-guild-content'),
+  rpgNpcTalkTitle: document.getElementById('rpg-npctalk-title'),
+  rpgNpcTalkContent: document.getElementById('rpg-npctalk-content'),
   hudEditorOverlay: document.getElementById('hud-editor-overlay'),
   hudEditorLayer: document.getElementById('hud-editor-layer'),
   hudEditorToolbar: document.getElementById('hud-editor-toolbar'),
@@ -1847,6 +1850,19 @@ function bindWasmExports(mod) {
       } catch {}
       return 0;
     },
+    getNpcDialogSeq: fn('_topcompat_get_npc_dialog_seq'),
+    getNpcDialogState: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_npc_dialog_json', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
+    npcSelectFunc: fn('_topcompat_npc_select_func'),
+    npcSelectMission: fn('_topcompat_npc_select_mission'),
+    npcMissionSubmit: fn('_topcompat_npc_mission_submit'),
+    npcDialogClose: fn('_topcompat_npc_dialog_close'),
     setFpsCap: fn('_topcompat_set_fps_cap'),
     setRenderScale: fn('_topcompat_set_render_scale'),
     applySettings: fn('_topcompat_apply_settings'),
@@ -3790,6 +3806,7 @@ function startMetricsLoop() {
     if (state.touchEnabled) {
       refreshMobileDynamicButtons();
     }
+    pollModernNpcDialog();
   }, 140);
 }
 
@@ -5369,6 +5386,7 @@ function getRpgWinEl(winName) {
   if (winName === 'quests') return dom.winQuests;
   if (winName === 'friends') return dom.winSocial;
   if (winName === 'guild') return dom.winGuild;
+  if (winName === 'npctalk') return dom.winNpcTalk;
   return null;
 }
 
@@ -5466,6 +5484,10 @@ function closeRpgWindow(winName) {
     cancelBagDrag();
   }
   if (winName === 'quests') mobRpgAbandonArmedId = -1;
+  if (winName === 'npctalk') {
+    state.wasmApi?.npcDialogClose?.();
+    lastNpcDialogSeq = Number(state.wasmApi?.getNpcDialogSeq?.() || lastNpcDialogSeq);
+  }
   ensureRpgRefreshLoops();
   syncActiveWindowHighlights();
 }
@@ -6506,6 +6528,198 @@ function renderRpgSocial() {
   }
 }
 
+let lastNpcDialogSeq = -1;
+let npcSelectedPrizeIdx = -1;
+
+function formatNpcRichText(raw) {
+  let s = String(raw || '');
+  s = s.replace(/\r\n/g, '\n').replace(/<n>/gi, '\n').replace(/<t>/gi, '  ');
+  // Escape HTML first, then restore ToP color tags (<r...>, <b...>, <g...>, <y...>, <p...>, <c...>) safely
+  s = escapeHtml(s);
+  s = s.replace(/&lt;([rbgypc])([^&]*?)&gt;/gi, (_, code, inner) => {
+    return `<span class="npc-clr-${code.toLowerCase()}">${inner}</span>`;
+  });
+  return s;
+}
+
+function pollModernNpcDialog() {
+  if (!state.running || !state.wasmApi?.getNpcDialogSeq) return;
+  const seq = Number(state.wasmApi.getNpcDialogSeq() || 0);
+  if (seq === lastNpcDialogSeq) return;
+  lastNpcDialogSeq = seq;
+  const d = state.wasmApi.getNpcDialogState?.();
+  if (!d || !d.open) {
+    if (openRpgWindows.has('npctalk')) {
+      openRpgWindows.delete('npctalk');
+      const idx = openRpgOrder.indexOf('npctalk');
+      if (idx >= 0) openRpgOrder.splice(idx, 1);
+      dom.winNpcTalk?.classList.add('hidden');
+      ensureRpgRefreshLoops();
+      syncActiveWindowHighlights();
+    }
+    return;
+  }
+  npcSelectedPrizeIdx = -1;
+  renderModernNpcDialog(d);
+  if (!openRpgWindows.has('npctalk')) {
+    openRpgWindow('npctalk');
+  } else {
+    applyModernMenuSize('npctalk');
+    bringRpgWindowToFront('npctalk');
+  }
+}
+
+function renderModernNpcDialog(d) {
+  if (!dom.rpgNpcTalkContent || !d) return;
+  if (dom.rpgNpcTalkTitle) {
+    dom.rpgNpcTalkTitle.textContent = d.npcName || 'NPC';
+  }
+
+  // Mode 1: NPC Mission Accept / Delivery / Pending Page
+  if (d.mode === 'mission' && d.mission) {
+    const m = d.mission;
+    const needs = Array.isArray(m.needs) ? m.needs : [];
+    const prizes = Array.isArray(m.prizes) ? m.prizes : [];
+    const canChoose = Boolean(m.prizeSelOne && m.cmd === 'delivery' && prizes.length > 0);
+    if (canChoose && npcSelectedPrizeIdx < 0) npcSelectedPrizeIdx = 0;
+
+    const btnLabel = m.cmd === 'accept'
+      ? 'Aceitar Missão'
+      : (m.cmd === 'delivery' ? 'Concluir Missão' : 'Em andamento');
+
+    dom.rpgNpcTalkContent.innerHTML = `
+      <h4 class="npc-mis-title">${escapeHtml(m.name || 'Missão')}</h4>
+      <div class="npc-speech-box">${formatNpcRichText(m.desp || '')}</div>
+      ${needs.length > 0 ? `
+        <div class="npc-sec-label">Objetivos</div>
+        <div class="rpg-qd-needs">
+          ${needs.map((nd) => `
+            <div class="rpg-need-row${nd.max > 0 && nd.cur >= nd.max ? ' done' : ''}">
+              <span>${escapeHtml(nd.text)}</span>
+              ${nd.max > 0 ? `<span class="rpg-need-cnt">${nd.cur}/${nd.max}</span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${prizes.length > 0 ? `
+        <div class="npc-sec-label">${canChoose ? 'Escolha 1 Recompensa' : 'Recompensas'}</div>
+        <div class="npc-prize-grid">
+          ${prizes.map((pr, idx) => `
+            <button class="npc-prize-btn${canChoose ? ' selectable' : ''}${canChoose && idx === npcSelectedPrizeIdx ? ' selected' : ''}" data-npc-prize="${idx}" type="button">
+              ${pr.icon ? `<img alt="" data-npc-pr-ico="${idx}" />` : (pr.kind === 'gold' ? hudIco('coins', 13) : hudIco('gift', 13))}
+              <span>${escapeHtml(pr.name)}${pr.qty > 0 ? ` ×${pr.qty}` : ''}</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+      <div class="npc-dialog-footer">
+        <button id="btn-npc-mis-cancel" class="btn btn-ghost btn-xs" type="button">Fechar</button>
+        <button id="btn-npc-mis-submit" class="btn btn-primary btn-xs" type="button"${m.cmd === 'pending' ? ' disabled' : ''}>${btnLabel}</button>
+      </div>
+    `;
+
+    prizes.forEach((pr, idx) => {
+      if (!pr.icon) return;
+      const img = dom.rpgNpcTalkContent.querySelector(`img[data-npc-pr-ico="${idx}"]`);
+      if (img) {
+        requestGameIconUrl(pr.icon, (url) => {
+          if (url) img.src = url;
+        });
+      }
+    });
+
+    if (canChoose) {
+      dom.rpgNpcTalkContent.querySelectorAll('[data-npc-prize]').forEach((b) => {
+        b.addEventListener('click', () => {
+          npcSelectedPrizeIdx = Number(b.getAttribute('data-npc-prize') || 0);
+          dom.rpgNpcTalkContent.querySelectorAll('[data-npc-prize]').forEach((x, i) => {
+            x.classList.toggle('selected', i === npcSelectedPrizeIdx);
+          });
+        });
+      });
+    }
+
+    dom.rpgNpcTalkContent.querySelector('#btn-npc-mis-cancel')?.addEventListener('click', () => {
+      closeRpgWindow('npctalk');
+    });
+    dom.rpgNpcTalkContent.querySelector('#btn-npc-mis-submit')?.addEventListener('click', () => {
+      if (m.cmd === 'pending') return;
+      const sel = canChoose ? Math.max(0, npcSelectedPrizeIdx) : 0;
+      state.wasmApi?.npcMissionSubmit?.(sel);
+    });
+    return;
+  }
+
+  // Mode 2: NPC Talk / Function Page (options + missions)
+  const opts = Array.isArray(d.options) ? d.options : [];
+  const missions = Array.isArray(d.missions) ? d.missions : [];
+  const hasAny = opts.length > 0 || missions.length > 0;
+
+  dom.rpgNpcTalkContent.innerHTML = `
+    ${d.text ? `<div class="npc-speech-box">${formatNpcRichText(d.text)}</div>` : ''}
+    ${missions.length > 0 ? `
+      <div class="npc-sec-label">Missões</div>
+      <div class="npc-option-list">
+        ${missions.map((m) => {
+          const isDeliver = (m.state & 2) !== 0 || m.state === 2 || m.state === 3;
+          const isAccept = (m.state & 1) !== 0 || m.state === 1;
+          const cls = isDeliver ? ' done' : (isAccept ? '' : ' pending');
+          const sym = isDeliver ? '?' : (isAccept ? '!' : '?');
+          return `
+            <button class="npc-opt-btn" data-npc-mis="${m.idx}" type="button">
+              <span class="npc-opt-left">
+                <span class="npc-mis-badge${cls}">${sym}</span>
+                <span>${formatNpcRichText(m.text)}</span>
+              </span>
+              <span class="npc-opt-chev">›</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    ` : ''}
+    ${opts.length > 0 ? `
+      ${missions.length > 0 ? '<div class="npc-sec-label">Opções</div>' : ''}
+      <div class="npc-option-list">
+        ${opts.map((o) => `
+          <button class="npc-opt-btn" data-npc-opt="${o.idx}" data-npc-url="${escapeHtml(o.url || '')}" type="button">
+            <span class="npc-opt-left"><span>${formatNpcRichText(o.text)}</span></span>
+            <span class="npc-opt-chev">›</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : ''}
+    ${!hasAny ? `
+      <div class="npc-dialog-footer">
+        <button id="btn-npc-talk-ok" class="btn btn-primary btn-xs" type="button">Continuar</button>
+      </div>
+    ` : ''}
+  `;
+
+  dom.rpgNpcTalkContent.querySelectorAll('[data-npc-mis]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-npc-mis'));
+      state.wasmApi?.npcSelectMission?.(idx);
+    });
+  });
+
+  dom.rpgNpcTalkContent.querySelectorAll('[data-npc-opt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const url = btn.getAttribute('data-npc-url') || '';
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        closeRpgWindow('npctalk');
+        return;
+      }
+      const idx = Number(btn.getAttribute('data-npc-opt'));
+      state.wasmApi?.npcSelectFunc?.(idx);
+    });
+  });
+
+  dom.rpgNpcTalkContent.querySelector('#btn-npc-talk-ok')?.addEventListener('click', () => {
+    closeRpgWindow('npctalk');
+  });
+}
+
 function renderRpgGuild() {
   if (!dom.rpgGuildContent) return;
   const g = state.wasmApi?.getGuildState?.();
@@ -6872,6 +7086,7 @@ const MODERN_MENU_BOUNDS = {
   quests:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winQuests },
   friends:  { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winSocial },
   guild:    { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winGuild },
+  npctalk:  { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winNpcTalk },
   settings: { mode: 'scale', minScale: 0.62, maxScale: 1.35, modal: true,  getEl: () => dom.settingsCard },
   fullmap:  { mode: 'box',   minW: 320, minH: 220, modal: true,  getEl: () => dom.fullmapCard },
 };
