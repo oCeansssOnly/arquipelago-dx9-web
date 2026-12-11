@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -9,9 +9,9 @@
   <meta name="theme-color" content="#121110" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ArquipÃ©lago DX9" />
+  <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>ArquipÃ©lago DX9 â€” Tales of Pirates WebGL</title>
+  <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -45,9 +45,9 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="EstatÃ­sticas do cliente (build v20)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v20)">
       <span><strong id="hud-fps">--</strong> FPS</span>
-      <span id="hud-frame-ms" title="Tempo mÃ©dio por frame">--ms</span>
+      <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
       <span id="hud-vfs" title="Assets carregados sob demanda">
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
@@ -56,11 +56,11 @@
       <span style="opacity:.55;font-size:.6rem">v20</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
-      <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">â† Portal</button>
-      <button id="btn-open-settings" class="hud-icon-btn" type="button" title="ConfiguraÃ§Ãµes (GrÃ¡ficos, FPS, HUD, Controles)" aria-label="ConfiguraÃ§Ãµes">
+      <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
+      <button id="btn-open-settings" class="hud-icon-btn" type="button" title="Configurações (Gráficos, FPS, HUD, Controles)" aria-label="Configurações">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
-      <button id="btn-toggle-audio" class="hud-icon-btn active" type="button" title="Ativar/silenciar Ã¡udio" aria-label="Ãudio">
+      <button id="btn-toggle-audio" class="hud-icon-btn active" type="button" title="Ativar/silenciar áudio" aria-label="Áudio">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </button>
       <button id="btn-toggle-fullscreen" class="hud-icon-btn" type="button" title="Tela cheia" aria-label="Tela cheia">
@@ -71,26 +71,26 @@
     </div>
   </div>
 
-  <!-- Unified In-Game Settings & System Modal (PC & Mobile â€” Reorganized into 4 Clear RPG Tabs!) -->
-  <div id="settings-modal" class="settings-backdrop hidden" role="dialog" aria-modal="true" aria-label="ConfiguraÃ§Ãµes do Jogo">
+  <!-- Unified In-Game Settings & System Modal (PC & Mobile — Reorganized into 4 Clear RPG Tabs!) -->
+  <div id="settings-modal" class="settings-backdrop hidden" role="dialog" aria-modal="true" aria-label="Configurações do Jogo">
     <div class="settings-card">
       <div class="settings-header">
         <div class="settings-title-wrap">
           <span class="settings-ico" aria-hidden="true"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
-          <h2>ConfiguraÃ§Ãµes</h2>
+          <h2>Configurações</h2>
         </div>
         <button id="btn-close-settings" class="settings-close-btn" type="button" aria-label="Fechar"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="settings-tabs" role="tablist">
-        <button class="settings-tab active" data-settings-tab="video" type="button">VÃ­deo</button>
+        <button class="settings-tab active" data-settings-tab="video" type="button">Vídeo</button>
         <button class="settings-tab" data-settings-tab="game" type="button">Jogo</button>
-        <button class="settings-tab" data-settings-tab="audio" type="button">Ãudio</button>
+        <button class="settings-tab" data-settings-tab="audio" type="button">Áudio</button>
         <button class="settings-tab" data-settings-tab="hud" type="button">Interface &amp; HUD</button>
       </div>
 
       <div class="settings-body">
-        <!-- Tab 1: VÃ­deo (Display Settings + Performance + Visual Quality) -->
+        <!-- Tab 1: Vídeo (Display Settings + Performance + Visual Quality) -->
         <div class="settings-pane" data-settings-pane="video">
           <div class="setting-section-title">Desempenho &amp; Tela</div>
 
@@ -108,8 +108,8 @@
 
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">Escala de ResoluÃ§Ã£o</div>
-              <div class="setting-desc">Aplica ao vivo â€” reduza para mais FPS</div>
+              <div class="setting-label">Escala de Resolução</div>
+              <div class="setting-desc">Aplica ao vivo — reduza para mais FPS</div>
             </div>
             <div class="seg-group" id="set-scale-group">
               <button class="seg-btn" data-scale="0.75" type="button">75%</button>
@@ -122,11 +122,11 @@
           <div class="setting-row">
             <div class="setting-meta">
               <div class="setting-label">Qualidade de Texturas</div>
-              <div class="setting-desc">Detalhe de terreno, construÃ§Ãµes e personagens</div>
+              <div class="setting-desc">Detalhe de terreno, construções e personagens</div>
             </div>
             <div class="seg-group" id="set-tex-group">
               <button class="seg-btn active" data-tex="0" type="button">Alta</button>
-              <button class="seg-btn" data-tex="1" type="button">MÃ©dia</button>
+              <button class="seg-btn" data-tex="1" type="button">Média</button>
               <button class="seg-btn" data-tex="2" type="button">Baixa</button>
             </div>
           </div>
@@ -147,7 +147,7 @@
           <div class="setting-grid-2">
             <div class="setting-row compact">
               <div class="setting-meta">
-                <div class="setting-label">Sombras no ChÃ£o</div>
+                <div class="setting-label">Sombras no Chão</div>
                 <div class="setting-desc">Desligue para ganhar FPS</div>
               </div>
               <label class="toggle-switch">
@@ -159,7 +159,7 @@
             <div class="setting-row compact">
               <div class="setting-meta">
                 <div class="setting-label">Efeitos Visuais</div>
-                <div class="setting-desc">Skills, auras e partÃ­culas</div>
+                <div class="setting-desc">Skills, auras e partículas</div>
               </div>
               <label class="toggle-switch">
                 <input id="set-effects" type="checkbox" checked />
@@ -169,7 +169,7 @@
 
             <div class="setting-row compact">
               <div class="setting-meta">
-                <div class="setting-label">AparÃªncias (Apparels)</div>
+                <div class="setting-label">Aparências (Apparels)</div>
                 <div class="setting-desc">Visuais especiais de itens</div>
               </div>
               <label class="toggle-switch">
@@ -193,7 +193,7 @@
 
         <!-- Tab 2: Jogo (Game Settings + Controls + Chat) -->
         <div class="settings-pane hidden" data-settings-pane="game">
-          <div class="setting-section-title">Combate &amp; ExibiÃ§Ã£o no Mundo</div>
+          <div class="setting-section-title">Combate &amp; Exibição no Mundo</div>
 
           <div class="setting-grid-2">
             <div class="setting-row compact">
@@ -243,7 +243,7 @@
             <div class="setting-row compact">
               <div class="setting-meta">
                 <div class="setting-label">Estados e Buffs</div>
-                <div class="setting-desc">Ãcones de buff/debuff ativos</div>
+                <div class="setting-desc">Ícones de buff/debuff ativos</div>
               </div>
               <label class="toggle-switch">
                 <input id="set-state-mode" type="checkbox" checked />
@@ -253,8 +253,8 @@
 
             <div class="setting-row compact">
               <div class="setting-meta">
-                <div class="setting-label">RotaÃ§Ã£o Livre da CÃ¢mera</div>
-                <div class="setting-desc">Girar cÃ¢mera em 360Â°</div>
+                <div class="setting-label">Rotação Livre da Câmera</div>
+                <div class="setting-desc">Girar câmera em 360°</div>
               </div>
               <label class="toggle-switch">
                 <input id="set-camera-rotate" type="checkbox" checked />
@@ -264,8 +264,8 @@
 
             <div class="setting-row compact">
               <div class="setting-meta">
-                <div class="setting-label">CÃ¢mera Livre</div>
-                <div class="setting-desc">InclinaÃ§Ã£o e alcance amplo</div>
+                <div class="setting-label">Câmera Livre</div>
+                <div class="setting-desc">Inclinação e alcance amplo</div>
               </div>
               <label class="toggle-switch">
                 <input id="set-camera-mode" type="checkbox" checked />
@@ -276,7 +276,7 @@
             <div class="setting-row compact">
               <div class="setting-meta">
                 <div class="setting-label">Dicas de Ajuda</div>
-                <div class="setting-desc">Mensagens de auxÃ­lio no jogo</div>
+                <div class="setting-desc">Mensagens de auxílio no jogo</div>
               </div>
               <label class="toggle-switch">
                 <input id="set-help-mode" type="checkbox" checked />
@@ -290,18 +290,18 @@
           <div class="setting-row pc-only-setting">
             <div class="setting-meta">
               <div class="setting-label">Movimento no PC</div>
-              <div class="setting-desc">Moderno usa WASD + Enter p/ chat; ClÃ¡ssico usa sÃ³ clique</div>
+              <div class="setting-desc">Moderno usa WASD + Enter p/ chat; Clássico usa só clique</div>
             </div>
             <div class="seg-group" id="set-pc-ctrl-group">
               <button class="seg-btn active" data-pcctrl="wasd" type="button">Moderno (WASD)</button>
-              <button class="seg-btn" data-pcctrl="classic" type="button">ClÃ¡ssico</button>
+              <button class="seg-btn" data-pcctrl="classic" type="button">Clássico</button>
             </div>
           </div>
 
           <div class="setting-row mobile-only-setting">
             <div class="setting-meta">
               <div class="setting-label">Controles Touch na Tela</div>
-              <div class="setting-desc">Desligue para jogar apenas tocando no chÃ£o</div>
+              <div class="setting-desc">Desligue para jogar apenas tocando no chão</div>
             </div>
             <label class="toggle-switch">
               <input id="set-touch-hud" type="checkbox" checked />
@@ -311,25 +311,25 @@
 
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">VisualizaÃ§Ã£o do Chat</div>
-              <div class="setting-desc">Minimalista (limpo), PadrÃ£o ou Imersivo (sÃ³ botÃ£o)</div>
+              <div class="setting-label">Visualização do Chat</div>
+              <div class="setting-desc">Minimalista (limpo), Padrão ou Imersivo (só botão)</div>
             </div>
             <div class="seg-group" id="set-chat-mode-group">
               <button class="seg-btn active" data-chatmode="minimal" type="button">Minimalista</button>
-              <button class="seg-btn" data-chatmode="default" type="button">PadrÃ£o</button>
+              <button class="seg-btn" data-chatmode="default" type="button">Padrão</button>
               <button class="seg-btn" data-chatmode="immersive" type="button">Imersivo</button>
             </div>
           </div>
         </div>
 
-        <!-- Tab 3: Ãudio (Volume Settings) -->
+        <!-- Tab 3: Áudio (Volume Settings) -->
         <div class="settings-pane hidden" data-settings-pane="audio">
           <div class="setting-section-title">Controle de Volume</div>
 
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">Silenciar Ãudio</div>
-              <div class="setting-desc">Desativa instantaneamente mÃºsica e efeitos sonoros</div>
+              <div class="setting-label">Silenciar Áudio</div>
+              <div class="setting-desc">Desativa instantaneamente música e efeitos sonoros</div>
             </div>
             <label class="toggle-switch">
               <input id="set-audio-mute" type="checkbox" />
@@ -339,7 +339,7 @@
 
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">Volume da MÃºsica (BGM)</div>
+              <div class="setting-label">Volume da Música (BGM)</div>
               <div class="setting-desc"><span id="set-music-val">6</span> / 10</div>
             </div>
             <input id="set-music-vol" class="setting-slider" type="range" min="0" max="10" step="1" value="6" />
@@ -356,7 +356,7 @@
 
         <!-- Tab 4: Interface & HUD -->
         <div class="settings-pane hidden" data-settings-pane="hud">
-          <div class="setting-section-title">Layout &amp; PersonalizaÃ§Ã£o</div>
+          <div class="setting-section-title">Layout &amp; Personalização</div>
 
           <div class="setting-row">
             <div class="setting-meta">
@@ -369,14 +369,14 @@
           <div class="setting-row">
             <div class="setting-meta">
               <div class="setting-label">Opacidade Global do HUD</div>
-              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span> â€” padrÃ£o para todos os elementos</div>
+              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span> — padrão para todos os elementos</div>
             </div>
             <input id="set-hud-opacity" class="setting-slider" type="range" min="20" max="100" step="5" value="90" />
           </div>
 
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">EstatÃ­sticas de Desempenho</div>
+              <div class="setting-label">Estatísticas de Desempenho</div>
               <div class="setting-desc">Contador de FPS, tempo de frame e Ping na tela</div>
             </div>
             <label class="toggle-switch">
@@ -392,12 +392,12 @@
             </div>
             <div class="seg-group" id="set-mob-ui-group">
               <button class="seg-btn" data-mobui="large" type="button">Grande</button>
-              <button class="seg-btn active" data-mobui="comfort" type="button">ConfortÃ¡vel</button>
+              <button class="seg-btn active" data-mobui="comfort" type="button">Confortável</button>
               <button class="seg-btn" data-mobui="compact" type="button">Compacto</button>
             </div>
           </div>
 
-          <div class="setting-section-title">MÃ³dulos do HUD Moderno</div>
+          <div class="setting-section-title">Módulos do HUD Moderno</div>
 
           <div class="setting-grid-2">
             <div class="setting-row compact">
@@ -446,8 +446,8 @@
 
             <div class="setting-row compact" style="grid-column: 1 / -1">
               <div class="setting-meta">
-                <div class="setting-label">HUD Original em Alta DefiniÃ§Ã£o (HD)</div>
-                <div class="setting-desc">Fontes TrueType 2x nÃ­tidas nas janelas clÃ¡ssicas do jogo</div>
+                <div class="setting-label">HUD Original em Alta Definição (HD)</div>
+                <div class="setting-desc">Fontes TrueType 2x nítidas nas janelas clássicas do jogo</div>
               </div>
               <label class="toggle-switch">
                 <input id="set-hd-original-hud" type="checkbox" checked />
@@ -459,36 +459,36 @@
       </div>
 
       <div id="settings-reload-banner" class="settings-reload-banner hidden">
-        <span>Algumas alteraÃ§Ãµes (MSAA / Tamanho da UI) aplicam ao recarregar.</span>
+        <span>Algumas alterações (MSAA / Tamanho da UI) aplicam ao recarregar.</span>
         <button id="btn-settings-reload" class="btn btn-primary btn-xs" type="button">Recarregar agora</button>
       </div>
 
       <div class="settings-footer">
         <div class="settings-footer-left">
-          <button id="btn-switch-char" class="btn btn-brass btn-sm hidden" type="button" title="Voltar para a tela de seleÃ§Ã£o de personagem">
+          <button id="btn-switch-char" class="btn btn-brass btn-sm hidden" type="button" title="Voltar para a tela de seleção de personagem">
             <svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
             Trocar Personagem
           </button>
-          <button id="btn-return-portal" class="btn btn-danger-soft btn-sm" type="button" title="Sair do jogo e voltar para a pÃ¡gina inicial do site">
+          <button id="btn-return-portal" class="btn btn-danger-soft btn-sm" type="button" title="Sair do jogo e voltar para a página inicial do site">
             <svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Sair para o Portal
           </button>
         </div>
         <div class="settings-footer-right">
-          <button id="btn-settings-reset" class="btn btn-ghost btn-sm" type="button">PadrÃµes</button>
+          <button id="btn-settings-reset" class="btn btn-ghost btn-sm" type="button">Padrões</button>
           <button id="btn-settings-done" class="btn btn-primary btn-sm" type="button">Concluir</button>
         </div>
       </div>
-      <div class="modern-resize-handle" data-resize-win="settings" title="Arraste para redimensionar Â· Duplo toque/clique para padrÃ£o" aria-label="Redimensionar ConfiguraÃ§Ãµes"></div>
+      <div class="modern-resize-handle" data-resize-win="settings" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Configurações"></div>
     </div>
   </div>
 
   <!-- Portrait Orientation Lock Overlay (Mobile Landscape-Only Enforcement) -->
-  <div id="portrait-lock-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Modo Paisagem ObrigatÃ³rio">
+  <div id="portrait-lock-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Modo Paisagem Obrigatório">
     <div class="portrait-lock-card">
       <div class="portrait-phone-icon" aria-hidden="true"><svg class="ui-ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
       <h2>Gire o celular para a horizontal</h2>
-      <p>ArquipÃ©lago DX9 foi feito para jogar em tela cheia no modo paisagem.</p>
+      <p>Arquipélago DX9 foi feito para jogar em tela cheia no modo paisagem.</p>
       <button id="btn-force-landscape" class="btn btn-primary" type="button">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
@@ -498,13 +498,13 @@
     </div>
   </div>
 
-  <!-- Clean Floating Chat Overlay (Minimalist Auto-Fade Feed & Immersive Pill â€” PC & Mobile) -->
-  <div id="minimal-chat-feed" class="minimal-chat-feed hidden" role="button" tabindex="0" title="Toque para abrir o histÃ³rico completo do chat"></div>
+  <!-- Clean Floating Chat Overlay (Minimalist Auto-Fade Feed & Immersive Pill — PC & Mobile) -->
+  <div id="minimal-chat-feed" class="minimal-chat-feed hidden" role="button" tabindex="0" title="Toque para abrir o histórico completo do chat"></div>
   <button id="immersive-chat-pill" class="immersive-chat-pill hidden" type="button" title="Abrir Chat">
     <span><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
     <span id="chat-unread-badge" class="chat-unread-badge hidden">0</span>
   </button>
-  <button id="btn-collapse-chat" class="btn-collapse-chat hidden" type="button" title="Recolher histÃ³rico do chat">
+  <button id="btn-collapse-chat" class="btn-collapse-chat hidden" type="button" title="Recolher histórico do chat">
     <svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Recolher Chat
   </button>
 
@@ -541,15 +541,15 @@
     <div class="mm-top-bar">
       <span id="mm-map-name" class="mm-map-name">Ascaron</span>
     </div>
-    <div class="mm-radar-wrap" id="mm-radar-wrap" title="Toque ou clique para abrir o Mapa Completo Â· PinÃ§a para zoom">
+    <div class="mm-radar-wrap" id="mm-radar-wrap" title="Toque ou clique para abrir o Mapa Completo · Pinça para zoom">
       <canvas id="modern-minimap-canvas" width="164" height="164"></canvas>
       <span class="mm-compass-n" aria-hidden="true">N</span>
     </div>
     <div class="mm-bottom-bar">
       <span id="mm-coords" class="mm-coords">0, 0</span>
       <div class="mm-bottom-controls">
-        <button id="btn-mm-stop-nav" class="mm-stop-nav hidden" type="button" title="Parar caminhada automÃ¡tica"><svg class="ui-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg></button>
-        <button id="btn-mm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">âˆ’</button>
+        <button id="btn-mm-stop-nav" class="mm-stop-nav hidden" type="button" title="Parar caminhada automática"><svg class="ui-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg></button>
+        <button id="btn-mm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">−</button>
         <button id="btn-mm-zoom-in" class="mm-mini-btn" type="button" title="Aumentar zoom">+</button>
       </div>
     </div>
@@ -560,8 +560,8 @@
     <!-- Floating container for undocked individual shortcut buttons -->
     <div id="mob-floating-dock-layer" class="mob-floating-dock-layer"></div>
 
-    <!-- Bottom-Left: 360Â° Virtual Analog Joystick + Compact Chat Icon Orb -->
-    <div id="mobile-joystick" class="joy-zone" aria-label="Direcional analÃ³gico">
+    <!-- Bottom-Left: 360° Virtual Analog Joystick + Compact Chat Icon Orb -->
+    <div id="mobile-joystick" class="joy-zone" aria-label="Direcional analógico">
       <div class="joy-base">
         <div class="joy-ring"></div>
         <div id="joy-knob" class="joy-knob"></div>
@@ -590,7 +590,7 @@
       <button class="mob-rpg-tile" data-dock-item="quests" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests" aria-label="Quests">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
       </button>
-      <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="ConfiguraÃ§Ãµes" aria-label="ConfiguraÃ§Ãµes">
+      <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="Configurações" aria-label="Configurações">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
@@ -616,13 +616,13 @@
       </div>
 
       <div id="mob-skill-bar-wrap" class="mob-skill-bar-wrap">
-        <div id="mob-skill-pages" class="mob-skill-pages" role="tablist" aria-label="PÃ¡ginas de habilidades">
-          <button class="mob-page-dot active" data-skill-page="0" type="button" title="PÃ¡gina 1 (F1â€“F5)">1</button>
-          <button class="mob-page-dot" data-skill-page="1" type="button" title="PÃ¡gina 2 (F6â€“F10)">2</button>
-          <button class="mob-page-dot" data-skill-page="2" type="button" title="PÃ¡gina 3 (Extras)">3</button>
+        <div id="mob-skill-pages" class="mob-skill-pages" role="tablist" aria-label="Páginas de habilidades">
+          <button class="mob-page-dot active" data-skill-page="0" type="button" title="Página 1 (F1–F5)">1</button>
+          <button class="mob-page-dot" data-skill-page="1" type="button" title="Página 2 (F6–F10)">2</button>
+          <button class="mob-page-dot" data-skill-page="2" type="button" title="Página 3 (Extras)">3</button>
         </div>
         <div id="mob-skill-pill" class="mob-skill-pill">
-          <button id="btn-mob-page-prev" class="mob-pill-nav" type="button" title="PÃ¡gina anterior" aria-label="PÃ¡gina anterior">
+          <button id="btn-mob-page-prev" class="mob-pill-nav" type="button" title="Página anterior" aria-label="Página anterior">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
           <button class="mob-slot-btn mob-bar-slot" data-bar-pos="0" data-fast-slot="0" data-slot-role="skill" type="button" aria-label="Atalho 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
@@ -630,7 +630,7 @@
           <button class="mob-slot-btn mob-bar-slot" data-bar-pos="2" data-fast-slot="2" data-slot-role="skill" type="button" aria-label="Atalho 3"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
           <button class="mob-slot-btn mob-bar-slot" data-bar-pos="3" data-fast-slot="3" data-slot-role="skill" type="button" aria-label="Atalho 4"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
           <button class="mob-slot-btn mob-bar-slot" data-bar-pos="4" data-fast-slot="4" data-slot-role="skill" type="button" aria-label="Atalho 5"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-          <button id="btn-mob-page-next" class="mob-pill-nav" type="button" title="PrÃ³xima pÃ¡gina" aria-label="PrÃ³xima pÃ¡gina">
+          <button id="btn-mob-page-next" class="mob-pill-nav" type="button" title="Próxima página" aria-label="Próxima página">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </div>
@@ -638,39 +638,39 @@
     </div>
 
     <!-- Bottom-Right: Radiant Gold Attack Orb + 4 Iconic Action Orbs (Icon-Only, Dynamic Context) -->
-    <div id="mobile-action-pad" class="mob-action-pad" aria-label="Combate e aÃ§Ãµes">
-      <!-- Expandable Buffs & Quick-Potions Tray (real slots 15-20 â€” zero conflict with pages 1-3!) -->
+    <div id="mobile-action-pad" class="mob-action-pad" aria-label="Combate e ações">
+      <!-- Expandable Buffs & Quick-Potions Tray (real slots 15-20 — zero conflict with pages 1-3!) -->
       <div id="mob-extra-tray" class="mob-extra-tray hidden" role="group" aria-label="Buffs e utilidades">
         <button class="mob-slot-btn mob-extra-slot" data-fast-slot="15" data-slot-role="buff" type="button" aria-label="Buff 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
         <button class="mob-slot-btn mob-extra-slot" data-fast-slot="16" data-slot-role="buff" type="button" aria-label="Buff 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
         <button class="mob-slot-btn mob-extra-slot" data-fast-slot="17" data-slot-role="buff" type="button" aria-label="Buff 3"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
         <button class="mob-slot-btn mob-extra-slot" data-fast-slot="18" data-slot-role="buff" type="button" aria-label="Buff 4"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="19" data-slot-role="potion" type="button" aria-label="PoÃ§Ã£o 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-hp">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="20" data-slot-role="potion" type="button" aria-label="PoÃ§Ã£o 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-sp">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="19" data-slot-role="potion" type="button" aria-label="Poção 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-hp">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="20" data-slot-role="potion" type="button" aria-label="Poção 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-sp">+</span><span class="sk-qty"></span></button>
       </div>
 
       <!-- Arc Top: Buffs / Quick-Extras Sparkle Orb (Icon-Only!) -->
-      <button id="btn-mob-extra-fan" class="mob-extra-trigger mob-arc-orb mob-arc-buffs" type="button" title="Buffs e PoÃ§Ãµes RÃ¡pidas" aria-label="Buffs" aria-expanded="false">
+      <button id="btn-mob-extra-fan" class="mob-extra-trigger mob-arc-orb mob-arc-buffs" type="button" title="Buffs e Poções Rápidas" aria-label="Buffs" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
         <span id="mob-extra-count" class="mob-dyn-badge hidden">0</span>
       </button>
 
       <!-- Arc Upper-Right: Dynamic Contextual Focus / Loot / Talk / Player Orb (Icon-Only!) -->
-      <button id="btn-mob-context" class="mob-dyn-btn mob-arc-orb mob-arc-context dyn-inactive" type="button" title="Interagir / Pegar / Falar / Focar" aria-label="AÃ§Ã£o Contextual">
+      <button id="btn-mob-context" class="mob-dyn-btn mob-arc-orb mob-arc-context dyn-inactive" type="button" title="Interagir / Pegar / Falar / Focar" aria-label="Ação Contextual">
         <span id="mob-context-ico" class="mob-orb-ico" aria-hidden="true">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="2.2"/></svg>
         </span>
         <span id="mob-context-badge" class="mob-dyn-badge hidden">1</span>
       </button>
 
-      <!-- Arc Mid-Right: Sit / Stand (morphs to Ship Info icon when sailing â€” Icon-Only!) -->
+      <!-- Arc Mid-Right: Sit / Stand (morphs to Ship Info icon when sailing — Icon-Only!) -->
       <button id="btn-mob-sit" class="mob-util-orb mob-arc-orb mob-arc-sit" type="button" title="Sentar / Levantar" aria-label="Sentar ou Levantar">
         <span id="mob-sit-ico" class="mob-orb-ico" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.2"/><path d="M9.5 10.5h5l1.5 4.5H19"/><path d="M9.5 10.5l-2 4.5h6.5"/><path d="M6 19.5h12"/></svg>
         </span>
       </button>
 
-      <!-- Arc Bottom-Right: Dynamic Switch Target Orb (ONLY visible when player has an active target â€” Icon-Only!) -->
+      <!-- Arc Bottom-Right: Dynamic Switch Target Orb (ONLY visible when player has an active target — Icon-Only!) -->
       <button id="btn-mob-cycle-target" class="mob-dyn-btn mob-arc-orb mob-arc-target dyn-inactive" type="button" title="Trocar Alvo" aria-label="Trocar Alvo">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
       </button>
@@ -696,11 +696,11 @@
       </div>
       <div class="settings-tabs" role="tablist">
         <button class="settings-tab active" data-picker-tab="skills" type="button"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg> Habilidades</button>
-        <button class="settings-tab" data-picker-tab="items" type="button"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg> Itens &amp; PoÃ§Ãµes</button>
+        <button class="settings-tab" data-picker-tab="items" type="button"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/></svg> Itens &amp; Poções</button>
       </div>
       <div id="picker-grid" class="picker-grid"></div>
       <div class="picker-footer">
-        <span class="picker-hint">Dica: segure qualquer botÃ£o equipado para trocar</span>
+        <span class="picker-hint">Dica: segure qualquer botão equipado para trocar</span>
         <button id="btn-picker-clear" class="btn btn-ghost btn-xs hidden" type="button">Remover Atalho</button>
       </div>
     </div>
@@ -734,10 +734,10 @@
           </div>
           <div class="bag-doll-stage">
             <div id="rpg-equip-left" class="bag-eq-col"></div>
-            <div id="bag-char-viewport" class="bag-char-viewport" title="Arraste para girar o personagem Â· Solte um equipamento aqui para equipar">
+            <div id="bag-char-viewport" class="bag-char-viewport" title="Arraste para girar o personagem · Solte um equipamento aqui para equipar">
               <canvas id="bag-char-canvas" width="240" height="360"></canvas>
               <div class="bag-char-pedestal" aria-hidden="true"></div>
-              <span class="bag-char-rotate-hint">âŸ² 360Â°</span>
+              <span class="bag-char-rotate-hint">⟲ 360°</span>
             </div>
             <div id="rpg-equip-right" class="bag-eq-col"></div>
           </div>
@@ -763,7 +763,7 @@
             <div class="rpg-subtabs compact" id="rpg-bag-filters">
               <button class="rpg-subtab active" data-bag-cat="all" type="button">Todos</button>
               <button class="rpg-subtab" data-bag-cat="equip" type="button">Equip.</button>
-              <button class="rpg-subtab" data-bag-cat="consumable" type="button">PoÃ§Ãµes</button>
+              <button class="rpg-subtab" data-bag-cat="consumable" type="button">Poções</button>
               <button class="rpg-subtab" data-bag-cat="other" type="button">Outros</button>
             </div>
           </div>
@@ -772,11 +772,11 @@
           <div id="rpg-temp-grid" class="rpg-slot-grid hidden"></div>
 
           <div id="rpg-bag-detail" class="rpg-bag-actionbar">
-            <div class="rpg-empty-inline">Arraste itens para organizar ou equipar Â· Duplo toque/clique para usar</div>
+            <div class="rpg-empty-inline">Arraste itens para organizar ou equipar · Duplo toque/clique para usar</div>
           </div>
         </div>
       </div>
-      <div class="modern-resize-handle" data-resize-win="bag" title="Arraste para redimensionar Â· Duplo toque/clique para padrÃ£o" aria-label="Redimensionar Bolsa"></div>
+      <div class="modern-resize-handle" data-resize-win="bag" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Bolsa"></div>
     </section>
 
     <!-- Window 2: Status & Atributos (Independent Floating Window) -->
@@ -789,7 +789,7 @@
         <button class="rpg-win-close" data-win-close="status" type="button" aria-label="Fechar Status"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </header>
       <div id="rpg-pane-status" class="rpg-win-body"></div>
-      <div class="modern-resize-handle" data-resize-win="status" title="Arraste para redimensionar Â· Duplo toque/clique para padrÃ£o" aria-label="Redimensionar Status"></div>
+      <div class="modern-resize-handle" data-resize-win="status" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Status"></div>
     </section>
 
     <!-- Window 3: Habilidades / Skills (Independent Floating Window) -->
@@ -809,21 +809,21 @@
           <button class="rpg-subtab active" data-sk-tab="all" type="button">Todas</button>
           <button class="rpg-subtab" data-sk-tab="fight" type="button"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg> Combate</button>
           <button class="rpg-subtab" data-sk-tab="life" type="button"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg> Vida</button>
-          <button class="rpg-subtab" data-sk-tab="sail" type="button"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg> NavegaÃ§Ã£o</button>
+          <button class="rpg-subtab" data-sk-tab="sail" type="button"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg> Navegação</button>
         </div>
         <div id="rpg-skills-list" class="rpg-skills-grid"></div>
       </div>
-      <div class="modern-resize-handle" data-resize-win="skills" title="Arraste para redimensionar Â· Duplo toque/clique para padrÃ£o" aria-label="Redimensionar Habilidades"></div>
+      <div class="modern-resize-handle" data-resize-win="skills" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Habilidades"></div>
     </section>
 
-    <!-- Window 4: Quests / MissÃµes (Independent Floating Window â€” Adventure Journal Style) -->
-    <section id="win-quests" class="rpg-float-win rpg-win-quests hidden" data-rpg-win="quests" role="dialog" aria-label="DiÃ¡rio de MissÃµes">
+    <!-- Window 4: Quests / Missões (Independent Floating Window — Adventure Journal Style) -->
+    <section id="win-quests" class="rpg-float-win rpg-win-quests hidden" data-rpg-win="quests" role="dialog" aria-label="Diário de Missões">
       <header class="rpg-win-header" data-win-drag="quests">
         <div class="rpg-win-title">
           <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg></span>
-          <h3>DiÃ¡rio de MissÃµes</h3>
+          <h3>Diário de Missões</h3>
         </div>
-        <button class="rpg-win-close" data-win-close="quests" type="button" aria-label="Fechar MissÃµes"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <button class="rpg-win-close" data-win-close="quests" type="button" aria-label="Fechar Missões"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </header>
       <div class="rpg-win-body rpg-quests-body">
         <div class="rpg-quests-split">
@@ -831,11 +831,11 @@
           <div id="rpg-quest-detail" class="rpg-quest-detail"></div>
         </div>
       </div>
-      <div class="modern-resize-handle" data-resize-win="quests" title="Arraste para redimensionar Â· Duplo toque/clique para padrÃ£o" aria-label="Redimensionar MissÃµes"></div>
+      <div class="modern-resize-handle" data-resize-win="quests" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Missões"></div>
     </section>
   </div>
 
-  <!-- Modern Interactive Full Map Modal (Click/Tap Instant Auto-Walk, Drag Pan, 2-Finger Pinch Zoom â€” PC & Mobile!) -->
+  <!-- Modern Interactive Full Map Modal (Click/Tap Instant Auto-Walk, Drag Pan, 2-Finger Pinch Zoom — PC & Mobile!) -->
   <div id="modern-fullmap-modal" class="rpg-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mapa Completo">
     <div class="fullmap-card">
       <div class="fullmap-header">
@@ -843,7 +843,7 @@
           <span class="fullmap-ico" aria-hidden="true"><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></span>
           <div>
             <h2 id="fullmap-title">Mapa</h2>
-            <span id="fullmap-player-pos" class="fullmap-sub">VocÃª: (0, 0)</span>
+            <span id="fullmap-player-pos" class="fullmap-sub">Você: (0, 0)</span>
           </div>
         </div>
         <form id="fullmap-goto-form" class="fullmap-goto-form" autocomplete="off">
@@ -852,9 +852,9 @@
           <button class="btn btn-primary btn-xs" type="submit" style="width:auto"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Ir</button>
         </form>
         <div class="fullmap-controls">
-          <button id="btn-fm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">âˆ’</button>
+          <button id="btn-fm-zoom-out" class="mm-mini-btn" type="button" title="Diminuir zoom">−</button>
           <button id="btn-fm-zoom-in" class="mm-mini-btn" type="button" title="Aumentar zoom">+</button>
-          <button id="btn-fm-center" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Centralizar no personagem">â—Ž Eu</button>
+          <button id="btn-fm-center" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Centralizar no personagem">◎ Eu</button>
           <button id="btn-fm-sidebar" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Mostrar/ocultar lista de pontos"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> NPCs</button>
           <button id="btn-close-fullmap" class="settings-close-btn rpg-close-btn" type="button" aria-label="Fechar"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
@@ -863,7 +863,7 @@
         <div class="fullmap-canvas-wrap" id="fullmap-canvas-wrap">
           <canvas id="fullmap-canvas"></canvas>
           <div class="fullmap-legend">
-            <span><i class="lg-dot player"></i>VocÃª</span>
+            <span><i class="lg-dot player"></i>Você</span>
             <span><i class="lg-dot npc"></i>NPC</span>
             <span><i class="lg-dot party"></i>Grupo</span>
             <span><i class="lg-dot monster"></i>Monstro</span>
@@ -871,21 +871,21 @@
           </div>
         </div>
         <aside id="fullmap-sidebar" class="fullmap-sidebar">
-          <div class="fullmap-sb-title">Entidades &amp; Pontos PrÃ³ximos</div>
+          <div class="fullmap-sb-title">Entidades &amp; Pontos Próximos</div>
           <div id="fullmap-poi-list" class="fullmap-poi-list"></div>
         </aside>
       </div>
       <div class="fullmap-footer">
-        <span id="fullmap-cursor-info" class="fullmap-cursor-info">Clique ou toque no mapa para caminhar atÃ© o ponto Â· PinÃ§a para zoom</span>
+        <span id="fullmap-cursor-info" class="fullmap-cursor-info">Clique ou toque no mapa para caminhar até o ponto · Pinça para zoom</span>
         <div class="fullmap-footer-actions">
           <button id="btn-fm-stop-walk" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto"><svg class="ui-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg> Parar Caminhada</button>
         </div>
       </div>
-      <div class="modern-resize-handle" data-resize-win="fullmap" title="Arraste para redimensionar Â· Duplo toque/clique para padrÃ£o" aria-label="Redimensionar Mapa"></div>
+      <div class="modern-resize-handle" data-resize-win="fullmap" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Mapa"></div>
     </div>
   </div>
 
-  <!-- Interactive HUD Layout Editor Overlay (Drag, Resize, Reorder/Undock Buttons, Hide/Show, Individual + Global Opacity â€” PC & Mobile!) -->
+  <!-- Interactive HUD Layout Editor Overlay (Drag, Resize, Reorder/Undock Buttons, Hide/Show, Individual + Global Opacity — PC & Mobile!) -->
   <div id="hud-editor-overlay" class="hud-editor-overlay hidden" role="dialog" aria-label="Editor de Layout do HUD">
     <div id="hud-editor-layer" class="hud-editor-layer"></div>
     <div id="hud-editor-toolbar" class="hud-editor-toolbar">
@@ -897,7 +897,7 @@
         </svg>
       </div>
       <div class="hud-ed-info">
-        <span class="hud-ed-badge">Modo EdiÃ§Ã£o</span>
+        <span class="hud-ed-badge">Modo Edição</span>
         <strong id="hud-ed-selected-name">Toque ou arraste um elemento</strong>
       </div>
       <div id="hud-ed-scale-wrap" class="hud-ed-scale-wrap hidden">
@@ -908,10 +908,10 @@
         <label for="hud-ed-opacity" style="margin-left:4px">Opac</label>
         <input id="hud-ed-opacity" type="range" min="20" max="100" step="5" value="100" />
         <span id="hud-ed-opacity-val">Global</span>
-        <button id="btn-hud-ed-op-global" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Voltar para opacidade global">â†º Global</button>
+        <button id="btn-hud-ed-op-global" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Voltar para opacidade global">↺ Global</button>
 
-        <button id="btn-hud-ed-flip" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Alternar entre Horizontal e Vertical">â†» Vertical</button>
-        <button id="btn-hud-ed-dock" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Encaixar ou soltar botÃ£o da barra"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg> Soltar</button>
+        <button id="btn-hud-ed-flip" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Alternar entre Horizontal e Vertical">↻ Vertical</button>
+        <button id="btn-hud-ed-dock" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Encaixar ou soltar botão da barra"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg> Soltar</button>
         <button id="btn-hud-ed-hide" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Ocultar ou exibir este elemento"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg> Ocultar</button>
       </div>
       <div class="hud-ed-actions">
@@ -947,8 +947,8 @@
     <main class="boot-card">
       <header class="boot-header">
         <div class="boot-crest" aria-hidden="true"><svg class="ui-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg></div>
-        <h1 id="server-title" class="boot-title">ArquipÃ©lago DX9</h1>
-        <p class="boot-subtitle">Tales of Pirates â€” Cliente Nativo WebAssembly &amp; WebGL 2</p>
+        <h1 id="server-title" class="boot-title">Arquipélago DX9</h1>
+        <p class="boot-subtitle">Tales of Pirates — Cliente Nativo WebAssembly &amp; WebGL 2</p>
       </header>
 
       <!-- Live Gateway Health -->
@@ -969,13 +969,13 @@
         <div id="session-card" class="session-card hidden">
           <div class="session-info">
             <div id="session-name" class="session-name">Navegador</div>
-            <div id="session-meta" class="session-meta">SessÃ£o ativa</div>
+            <div id="session-meta" class="session-meta">Sessão ativa</div>
           </div>
           <button id="btn-logout" class="btn btn-ghost btn-small" type="button">Sair</button>
         </div>
 
         <button id="btn-play-session" class="btn btn-primary hidden" type="button">
-          <svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg> Entrar no ArquipÃ©lago
+          <svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg> Entrar no Arquipélago
         </button>
 
         <!-- OAuth Buttons -->
@@ -993,7 +993,7 @@
         <div id="dev-box" class="dev-box hidden">
           <div class="dev-box-label">Modo Local / Dev</div>
           <div class="dev-inputs">
-            <input id="dev-user" class="text-input" type="text" placeholder="UsuÃ¡rio (opcional)" />
+            <input id="dev-user" class="text-input" type="text" placeholder="Usuário (opcional)" />
             <input id="dev-pass" class="text-input" type="password" placeholder="Senha (opcional)" />
           </div>
           <button id="btn-dev-skip" class="btn btn-ghost" type="button">
@@ -1005,7 +1005,7 @@
       <!-- Step 2: Asset Prefetch & Engine Boot Progress (Visible immediately to avoid login flash!) -->
       <section id="loading-section" class="loading-section">
         <div class="progress-header">
-          <span id="load-stage">Conectando ao ArquipÃ©lago...</span>
+          <span id="load-stage">Conectando ao Arquipélago...</span>
           <span id="load-percent">0%</span>
         </div>
         <div class="progress-track">
@@ -1016,14 +1016,14 @@
           <span id="load-bytes">0.0 MB</span>
         </div>
         <button id="btn-retry" class="btn btn-primary hidden" type="button">
-          â†» Tentar Novamente
+          ↻ Tentar Novamente
         </button>
       </section>
 
       <!-- Collapsible Diagnostic Console -->
       <div class="boot-log-wrap">
         <button id="btn-toggle-log" class="boot-log-toggle" type="button">
-          Mostrar logs â–¾
+          Mostrar logs ▾
         </button>
         <pre id="boot-log" class="hidden"></pre>
       </div>
