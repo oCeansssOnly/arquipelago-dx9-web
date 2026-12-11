@@ -6534,6 +6534,8 @@ let npcSelectedPrizeIdx = -1;
 function formatNpcRichText(raw) {
   let s = String(raw || '');
   s = s.replace(/\r\n/g, '\n').replace(/<n>/gi, '\n').replace(/<t>/gi, '  ');
+  // In Tales of Pirates CMemo scripts, '_' is used as a soft line-break marker
+  s = s.replace(/__+/g, '\n').replace(/_/g, ' ');
   // Escape HTML first, then restore ToP color tags (<r...>, <b...>, <g...>, <y...>, <p...>, <c...>) safely
   s = escapeHtml(s);
   s = s.replace(/&lt;([rbgypc])([^&]*?)&gt;/gi, (_, code, inner) => {
