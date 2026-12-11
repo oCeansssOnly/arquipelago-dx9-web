@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../style.css?v=20261211b" />
+  <link rel="stylesheet" href="../style.css?v=20261211c" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -45,7 +45,7 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v18)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v19)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v18</span>
+      <span style="opacity:.55;font-size:.6rem">v19</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -479,6 +479,7 @@
           <button id="btn-settings-done" class="btn btn-primary btn-sm" type="button">Concluir</button>
         </div>
       </div>
+      <div class="modern-resize-handle" data-resize-win="settings" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Configurações"></div>
     </div>
   </div>
 
@@ -589,6 +590,14 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
         <span>Quests</span>
       </button>
+      <button class="mob-rpg-tile" data-dock-item="friends" data-win-toggle="friends" data-win-bit="64" type="button" title="Amigos / Grupo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Social</span>
+      </button>
+      <button class="mob-rpg-tile" data-dock-item="guild" data-win-toggle="guild" data-win-bit="128" type="button" title="Guilda">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        <span>Guilda</span>
+      </button>
       <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="Configurações">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Config</span>
@@ -632,10 +641,43 @@
       <button class="mob-slot-btn mob-skill-btn mob-c3" data-fast-slot="2" data-slot-role="skill" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
       <button class="mob-slot-btn mob-skill-btn mob-c4" data-fast-slot="3" data-slot-role="skill" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
 
+      <!-- Always-Available Utility Action on Land: Sit / Stand (Insert) -->
+      <button id="btn-mob-sit" class="mob-util-orb mob-sit-btn" type="button" title="Sentar / Levantar (Regenerar HP/SP)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M9 10h6l1.5 5H19"/><path d="M9 10l-2 5h7"/><path d="M6 20h12"/></svg>
+        <span class="mob-util-lbl">Sentar</span>
+      </button>
+
+      <!-- Dynamic Contextual Buttons (ONLY appear when the occasion occurs — customizable in HUD Editor!) -->
+      <button id="btn-mob-cycle-target" class="mob-dyn-btn mob-dyn-target dyn-inactive" type="button" title="Trocar Alvo (próximo inimigo)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        <span class="mob-dyn-lbl">Alvo</span>
+      </button>
+
+      <button id="btn-mob-loot" class="mob-dyn-btn mob-dyn-loot dyn-inactive" type="button" title="Pegar item do chão">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        <span class="mob-dyn-lbl">Pegar</span>
+        <span id="mob-loot-badge" class="mob-dyn-badge hidden">1</span>
+      </button>
+
+      <button id="btn-mob-talk" class="mob-dyn-btn mob-dyn-talk dyn-inactive" type="button" title="Conversar com NPC próximo">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="mob-dyn-lbl">Falar</span>
+      </button>
+
+      <button id="btn-mob-player-menu" class="mob-dyn-btn mob-dyn-player dyn-inactive" type="button" title="Opções do jogador (Trocar, Grupo, Seguir, Amigo)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="mob-dyn-lbl">Jogador</span>
+      </button>
+
+      <button id="btn-mob-ship" class="mob-dyn-btn mob-dyn-ship dyn-inactive" type="button" title="Informações do Barco (Combustível / Durabilidade)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>
+        <span class="mob-dyn-lbl">Barco</span>
+      </button>
+
       <!-- Primary Action / Attack / Interact Button -->
       <button id="btn-mobile-attack" class="mob-attack-btn" type="button" title="Atacar / Interagir">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>
-        <span class="mob-attack-lbl">Ação</span>
+        <span id="mob-attack-lbl" class="mob-attack-lbl">Ação</span>
       </button>
     </div>
   </div>
@@ -691,7 +733,7 @@
           <div class="bag-doll-stage">
             <div id="rpg-equip-left" class="bag-eq-col"></div>
             <div id="bag-char-viewport" class="bag-char-viewport" title="Arraste para girar o personagem · Solte um equipamento aqui para equipar">
-              <canvas id="bag-char-canvas" width="192" height="240"></canvas>
+              <canvas id="bag-char-canvas" width="240" height="360"></canvas>
               <div class="bag-char-pedestal" aria-hidden="true"></div>
               <span class="bag-char-rotate-hint">⟲ 360°</span>
             </div>
@@ -732,6 +774,7 @@
           </div>
         </div>
       </div>
+      <div class="modern-resize-handle" data-resize-win="bag" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Bolsa"></div>
     </section>
 
     <!-- Window 2: Status & Atributos (Independent Floating Window) -->
@@ -744,6 +787,7 @@
         <button class="rpg-win-close" data-win-close="status" type="button" aria-label="Fechar Status"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </header>
       <div id="rpg-pane-status" class="rpg-win-body"></div>
+      <div class="modern-resize-handle" data-resize-win="status" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Status"></div>
     </section>
 
     <!-- Window 3: Habilidades / Skills (Independent Floating Window) -->
@@ -767,6 +811,7 @@
         </div>
         <div id="rpg-skills-list" class="rpg-skills-grid"></div>
       </div>
+      <div class="modern-resize-handle" data-resize-win="skills" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Habilidades"></div>
     </section>
 
     <!-- Window 4: Quests / Missões (Independent Floating Window — Adventure Journal Style) -->
@@ -784,6 +829,7 @@
           <div id="rpg-quest-detail" class="rpg-quest-detail"></div>
         </div>
       </div>
+      <div class="modern-resize-handle" data-resize-win="quests" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Missões"></div>
     </section>
   </div>
 
@@ -833,6 +879,7 @@
           <button id="btn-fm-stop-walk" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto"><svg class="ui-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg> Parar Caminhada</button>
         </div>
       </div>
+      <div class="modern-resize-handle" data-resize-win="fullmap" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Mapa"></div>
     </div>
   </div>
 
@@ -986,6 +1033,6 @@
     </main>
   </div>
 
-  <script type="module" src="../runner.js?v=20261211a"></script>
+  <script type="module" src="../runner.js?v=20261211c"></script>
 </body>
 </html>

@@ -199,6 +199,16 @@ const dom = {
   mobileJoystick: document.getElementById('mobile-joystick'),
   joyKnob: document.getElementById('joy-knob'),
   btnMobileAttack: document.getElementById('btn-mobile-attack'),
+  mobAttackLbl: document.getElementById('mob-attack-lbl'),
+  btnMobSit: document.getElementById('btn-mob-sit'),
+  btnMobCycleTarget: document.getElementById('btn-mob-cycle-target'),
+  btnMobLoot: document.getElementById('btn-mob-loot'),
+  mobLootBadge: document.getElementById('mob-loot-badge'),
+  btnMobTalk: document.getElementById('btn-mob-talk'),
+  btnMobPlayerMenu: document.getElementById('btn-mob-player-menu'),
+  btnMobShip: document.getElementById('btn-mob-ship'),
+  fullmapCard: document.querySelector('#modern-fullmap-modal .fullmap-card'),
+  settingsCard: document.querySelector('#settings-modal .settings-card'),
   settingsModal: document.getElementById('settings-modal'),
   btnCloseSettings: document.getElementById('btn-close-settings'),
   btnSettingsDone: document.getElementById('btn-settings-done'),
@@ -1768,6 +1778,20 @@ function bindWasmExports(mod) {
     onCameraDrag: fn('_topcompat_on_camera_drag'),
     onCameraZoom: fn('_topcompat_on_camera_zoom'),
     attackNearest: fn('_topcompat_attack_nearest'),
+    cycleTarget: fn('_topcompat_cycle_target'),
+    clearTarget: fn('_topcompat_clear_target'),
+    toggleSit: fn('_topcompat_toggle_sit'),
+    pickNearestItem: fn('_topcompat_pick_nearest_item'),
+    talkNearestNpc: fn('_topcompat_talk_nearest_npc'),
+    openTargetPlayerMenu: fn('_topcompat_open_target_player_menu'),
+    getMobileContext: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return JSON.parse(mod.ccall('topcompat_get_mobile_context', 'string', [], []));
+        }
+      } catch {}
+      return null;
+    },
     setFpsCap: fn('_topcompat_set_fps_cap'),
     setRenderScale: fn('_topcompat_set_render_scale'),
     applySettings: fn('_topcompat_apply_settings'),
@@ -1858,7 +1882,7 @@ function bindWasmExports(mod) {
         const ptr = ptrFn();
         const heap = mod.HEAPU8 || (typeof HEAPU8 !== 'undefined' ? HEAPU8 : null);
         if (!heap || !ptr) return null;
-        return new Uint8ClampedArray(heap.buffer, ptr, 192 * 240 * 4);
+        return new Uint8ClampedArray(heap.buffer, ptr, 240 * 360 * 4);
       } catch {}
       return null;
     },
@@ -2754,7 +2778,56 @@ function installInputBridge() {
     ev.preventDefault();
     ev.stopPropagation();
     if (!state.running) return;
-    state.wasmApi?.attackNearest?.();
+    const acted = state.wasmApi?.attackNearest?.() || 0;
+    if (!acted) {
+      state.wasmApi?.pickNearestItem?.();
+    }
+  });
+
+  // --- Always-Available Sit/Stand & Dynamic Contextual Mobile Buttons ---
+  dom.btnMobSit?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.toggleSit?.();
+    window.setTimeout(refreshMobileDynamicButtons, 90);
+  });
+
+  dom.btnMobCycleTarget?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.cycleTarget?.();
+    window.setTimeout(refreshMobileDynamicButtons, 70);
+  });
+
+  dom.btnMobLoot?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.pickNearestItem?.();
+    window.setTimeout(refreshMobileDynamicButtons, 110);
+  });
+
+  dom.btnMobTalk?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.talkNearestNpc?.();
+  });
+
+  dom.btnMobPlayerMenu?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.openTargetPlayerMenu?.();
+  });
+
+  dom.btnMobShip?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    state.wasmApi?.toggleWindow?.('ship');
   });
 
   // --- Force Landscape Fullscreen Button (inside Portrait Lock Overlay) ---
@@ -3448,16 +3521,16 @@ function startMetricsLoop() {
     }
   }, 15000);
 
+  let lastWorldMapFile = '';
   window.setInterval(() => {
     if (state.running && !document.hidden) {
       const ws = state.wasmApi?.getWorldState?.();
       const inWorld = Boolean(ws && ws.inWorld);
       if (inWorld) {
-        if (!hudLayoutAppliedForWorld) {
-          hudLayoutAppliedForWorld = true;
-          applySettingsLive();
-          applySavedHudLayout();
-        }
+        const curMapFile = String(ws.mapFile || '');
+        const mapChanged = Boolean(curMapFile && lastWorldMapFile && curMapFile !== lastWorldMapFile);
+        if (curMapFile) lastWorldMapFile = curMapFile;
+
         if (isMobileViewport()) {
           const wantTouch = state.settings?.touchHud !== false;
           if (state.touchEnabled !== wantTouch) {
@@ -3465,8 +3538,17 @@ function startMetricsLoop() {
             dom.btnRestoreTouchHud?.classList.toggle('hidden', wantTouch);
           }
         }
+        if (!hudLayoutAppliedForWorld || mapChanged) {
+          hudLayoutAppliedForWorld = true;
+          if (isMobileViewport()) {
+            state.wasmApi?.setMobileMode?.(1);
+          }
+          applySettingsLive();
+          applySavedHudLayout();
+        }
       } else {
         hudLayoutAppliedForWorld = false;
+        lastWorldMapFile = '';
         if (state.touchEnabled) {
           setTouchOverlayVisible(false);
         }
@@ -3483,7 +3565,7 @@ function startMetricsLoop() {
     }
   }, 650);
 
-  // Smooth ~8 Hz refresh for Modern Minimap, Modern Full Map & Modern Player HP/SP/EXP HUD
+  // Smooth ~8 Hz refresh for Modern Minimap, Modern Full Map, Modern Player HUD & Mobile Dynamic Buttons
   window.setInterval(() => {
     if (!state.running || document.hidden) return;
     if (state.settings?.modernMinimap && dom.modernMinimap && !dom.modernMinimap.classList.contains('hidden')) {
@@ -3495,7 +3577,72 @@ function startMetricsLoop() {
     if (fullMapOpen) {
       renderFullMap();
     }
-  }, 130);
+    if (state.touchEnabled) {
+      refreshMobileDynamicButtons();
+    }
+  }, 140);
+}
+
+function refreshMobileDynamicButtons() {
+  if (!state.touchEnabled || !state.running) return;
+  const ctx = state.wasmApi?.getMobileContext?.();
+  const inWorld = Boolean(ctx && ctx.inWorld);
+
+  // Sit / Stand: always available on land, auto-hidden on boat
+  if (dom.btnMobSit) {
+    const showSit = inWorld && !ctx.isBoat;
+    dom.btnMobSit.classList.toggle('dyn-inactive', !showSit);
+    dom.btnMobSit.classList.toggle('is-sitting', Boolean(ctx?.isSitting));
+    const lbl = dom.btnMobSit.querySelector('.mob-util-lbl');
+    if (lbl) lbl.textContent = ctx?.isSitting ? 'Levantar' : 'Sentar';
+  }
+
+  // Dynamic 1: Switch Target — ONLY visible when player currently has a locked/active target!
+  if (dom.btnMobCycleTarget) {
+    const showTarget = inWorld && Boolean(ctx.hasTarget);
+    dom.btnMobCycleTarget.classList.toggle('dyn-inactive', !showTarget);
+  }
+
+  // Dynamic 2: Loot / Pick Up — ONLY visible when pickable items are on ground nearby!
+  if (dom.btnMobLoot) {
+    const lootCnt = inWorld ? (Number(ctx.nearbyLoot) || 0) : 0;
+    dom.btnMobLoot.classList.toggle('dyn-inactive', lootCnt <= 0);
+    if (dom.mobLootBadge) {
+      dom.mobLootBadge.textContent = lootCnt > 9 ? '9+' : String(lootCnt);
+      dom.mobLootBadge.classList.toggle('hidden', lootCnt <= 1);
+    }
+  }
+
+  // Dynamic 3: Talk to NPC — ONLY visible when standing near an NPC!
+  if (dom.btnMobTalk) {
+    const showTalk = inWorld && Boolean(ctx.nearbyNpc);
+    dom.btnMobTalk.classList.toggle('dyn-inactive', !showTalk);
+  }
+
+  // Dynamic 4: Player Interaction Menu (Trade/Party/Follow/Friend) — ONLY visible when targeting another player!
+  if (dom.btnMobPlayerMenu) {
+    const showPlayer = inWorld && Boolean(ctx.targetIsPlayer);
+    dom.btnMobPlayerMenu.classList.toggle('dyn-inactive', !showPlayer);
+  }
+
+  // Dynamic 5: Ship Info (Fuel/Durability) — ONLY visible when sailing a boat!
+  if (dom.btnMobShip) {
+    const showShip = inWorld && Boolean(ctx.isBoat);
+    dom.btnMobShip.classList.toggle('dyn-inactive', !showShip);
+  }
+
+  // Smart contextual label on primary Action button
+  if (dom.mobAttackLbl) {
+    if (inWorld && (ctx.targetIsMonster || ctx.nearbyMonsters > 0)) {
+      dom.mobAttackLbl.textContent = 'Atacar';
+    } else if (inWorld && ctx.nearbyNpc) {
+      dom.mobAttackLbl.textContent = 'Falar';
+    } else if (inWorld && (ctx.nearbyLoot || 0) > 0) {
+      dom.mobAttackLbl.textContent = 'Pegar';
+    } else {
+      dom.mobAttackLbl.textContent = 'Ação';
+    }
+  }
 }
 
 function syncActiveWindowHighlights() {
@@ -3939,6 +4086,7 @@ function openSettingsModal(initialTab = null) {
   syncSettingsModalUi();
   if (initialTab) selectSettingsTab(initialTab);
   dom.settingsModal?.classList.remove('hidden');
+  applyModernMenuSize('settings');
 }
 
 function wireSettingsModal() {
@@ -4063,13 +4211,15 @@ function wireSettingsModal() {
 // Dock Buttons, Hide/Show Any Element, Individual + Global Opacity!)
 // ============================================================================
 const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v1';
-const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'settings'];
+const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'friends', 'guild', 'settings'];
 const DOCK_BUTTON_LABELS = {
-  bag:      { label: 'Botão Bolsa',         shortLabel: 'Bolsa' },
-  status:   { label: 'Botão Status',        shortLabel: 'Status' },
-  skills:   { label: 'Botão Skills',        shortLabel: 'Skills' },
-  quests:   { label: 'Botão Quests',        shortLabel: 'Quests' },
-  settings: { label: 'Botão Configurações', shortLabel: 'Config' },
+  bag:      { label: 'Botão Bolsa',           shortLabel: 'Bolsa' },
+  status:   { label: 'Botão Status',          shortLabel: 'Status' },
+  skills:   { label: 'Botão Skills',          shortLabel: 'Skills' },
+  quests:   { label: 'Botão Quests',          shortLabel: 'Quests' },
+  friends:  { label: 'Botão Social / Amigos', shortLabel: 'Social' },
+  guild:    { label: 'Botão Guilda',          shortLabel: 'Guilda' },
+  settings: { label: 'Botão Configurações',   shortLabel: 'Config' },
 };
 
 const DOM_EDITABLE_DEFS = [
@@ -4082,6 +4232,12 @@ const DOM_EDITABLE_DEFS = [
   // Mobile-only DOM controls
   { id: 'joystick',      label: 'Analógico',               shortLabel: 'Analógico',scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
   { id: 'attack',        label: 'Botão Ação',              shortLabel: 'Ação',     scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
+  { id: 'sit',           label: 'Sentar / Levantar',       shortLabel: 'Sentar',   scope: 'mobile', orientable: false, getEl: () => dom.btnMobSit },
+  { id: 'dynTarget',     label: 'Trocar Alvo (Dinâmico)',  shortLabel: 'Alvo*',    scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobCycleTarget },
+  { id: 'dynLoot',       label: 'Pegar Item (Dinâmico)',   shortLabel: 'Pegar*',   scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobLoot },
+  { id: 'dynTalk',       label: 'Falar NPC (Dinâmico)',    shortLabel: 'Falar*',   scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobTalk },
+  { id: 'dynPlayer',     label: 'Menu Jogador (Dinâmico)', shortLabel: 'Jogador*', scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobPlayerMenu },
+  { id: 'dynShip',       label: 'Info Barco (Dinâmico)',   shortLabel: 'Barco*',   scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobShip },
   { id: 'slot0',         label: 'Habilidade 1',            shortLabel: 'H1',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="0"]') },
   { id: 'slot1',         label: 'Habilidade 2',            shortLabel: 'H2',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="1"]') },
   { id: 'slot2',         label: 'Habilidade 3',            shortLabel: 'H3',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="2"]') },
@@ -4556,7 +4712,7 @@ function buildHudEditorHandles() {
     if (!el) continue;
     const saved = hudEditDraft.mobile?.[def.id];
     const isHidden = Boolean(saved?.hidden);
-    if (!isHidden && el.classList.contains('hidden')) continue;
+    if (!isHidden && !def.dynamic && el.classList.contains('hidden')) continue;
     const r = el.getBoundingClientRect();
     const sc = saved ? (Number(saved.scale) || 1) : 1;
     const flipTarget = def.getFlipEl ? def.getFlipEl() : el;
@@ -4567,11 +4723,12 @@ function buildHudEditorHandles() {
       def,
       label: def.label,
       shortLabel: def.shortLabel || def.label,
+      dynamic: Boolean(def.dynamic),
       domEl: el,
       left: r.width > 4 ? r.left : 40,
       top: r.height > 4 ? r.top : 40,
-      origW: r.width > 4 ? (r.width / sc) : 120,
-      origH: r.height > 4 ? (r.height / sc) : 48,
+      origW: r.width > 4 ? (r.width / sc) : 46,
+      origH: r.height > 4 ? (r.height / sc) : 46,
       scale: sc,
       opacity: (saved && typeof saved.opacity === 'number') ? saved.opacity : null,
       hidden: isHidden,
@@ -4613,7 +4770,7 @@ function buildHudEditorHandles() {
 
   for (const item of hudEditItems) {
     const box = document.createElement('div');
-    box.className = `hud-ed-box${item.kind === 'native' ? ' native-box' : ''}${item.kind === 'dockItem' ? ' dock-item-box' : ''}`;
+    box.className = `hud-ed-box${item.kind === 'native' ? ' native-box' : ''}${item.kind === 'dockItem' ? ' dock-item-box' : ''}${item.dynamic ? ' is-dynamic-preview' : ''}`;
     box.setAttribute('data-ed-id', item.id);
     if (item.kind === 'dockItem') box.style.zIndex = '66';
 
@@ -4758,6 +4915,7 @@ function enterHudEditMode() {
   if (!state.running || !dom.hudEditorOverlay) return;
   hudEditSnapshot = loadSavedHudLayout();
   hudEditDraft = JSON.parse(JSON.stringify(hudEditSnapshot));
+  document.body.classList.add('hud-editing');
   dom.hudEditorOverlay.classList.remove('hidden');
   dom.hudEdVisPanel?.classList.add('hidden');
   if (dom.hudEditorToolbar) {
@@ -4770,6 +4928,7 @@ function enterHudEditMode() {
 
 function exitHudEditMode(saveChanges) {
   if (!dom.hudEditorOverlay) return;
+  document.body.classList.remove('hud-editing');
   dom.hudEditorOverlay.classList.add('hidden');
   dom.hudEdVisPanel?.classList.add('hidden');
   if (dom.hudEditorLayer) dom.hudEditorLayer.innerHTML = '';
@@ -4785,6 +4944,7 @@ function exitHudEditMode(saveChanges) {
   }
   hudEditItems = [];
   hudEditSelected = null;
+  if (state.touchEnabled) refreshMobileDynamicButtons();
   if (state.running) dom.canvas.focus({ preventScroll: true });
 }
 
@@ -5029,6 +5189,7 @@ function openRpgWindow(winName) {
   }
   openRpgWindows.add(winName);
   el.classList.remove('hidden');
+  applyModernMenuSize(winName);
   bringRpgWindowToFront(winName);
   mobRpgAbandonArmedId = -1;
   mobRpgThrowArmedSlot = -1;
@@ -5094,7 +5255,7 @@ function renderBagCharPreview(forceRefresh = false) {
   if (!rgba) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const imgData = new ImageData(new Uint8ClampedArray(rgba), 192, 240);
+  const imgData = new ImageData(new Uint8ClampedArray(rgba), 240, 360);
   ctx.putImageData(imgData, 0, 0);
 }
 
@@ -5965,10 +6126,22 @@ function wireMobileRpgModal() {
       winEl.style.left = `${nl}px`;
       winEl.style.top = `${nt}px`;
     });
-    const endWinDrag = () => { dragging = false; };
+    const endWinDrag = () => {
+      if (dragging) {
+        dragging = false;
+        const winEl = getRpgWinEl(winName);
+        if (winEl && winEl.classList.contains('user-resized')) {
+          const r = winEl.getBoundingClientRect();
+          saveModernMenuEntry(winName, { w: r.width, h: r.height, left: r.left, top: r.top });
+        }
+      }
+    };
     hdr.addEventListener('pointerup', endWinDrag);
     hdr.addEventListener('pointercancel', endWinDrag);
   });
+
+  // Direct Dynamic Resizing for ALL Modern Menus (PC & Mobile — NO HUD Editor needed!)
+  wireModernMenuResizers();
 
   // 360-degree drag rotation on the Live 3D Character Preview in Bolsa
   if (dom.bagCharViewport) {
@@ -6052,6 +6225,281 @@ function wireMobileRpgModal() {
       toggleRpgWindow(target);
     }
   };
+}
+
+// ============================================================================
+// Direct Dynamic Resizing for All Modern Menus (PC & Mobile — Drag Corner Grip
+// or 2-Finger Pinch on Floating Menus; Double-Tap/Click Handle to Reset!)
+// ============================================================================
+const MODERN_MENU_SIZE_KEY = 'arquipelago_modern_menu_sizes_v1';
+const MODERN_MENU_BOUNDS = {
+  bag:      { minW: 320, minH: 220, modal: false, getEl: () => dom.winBag },
+  status:   { minW: 280, minH: 200, modal: false, getEl: () => dom.winStatus },
+  skills:   { minW: 280, minH: 200, modal: false, getEl: () => dom.winSkills },
+  quests:   { minW: 300, minH: 200, modal: false, getEl: () => dom.winQuests },
+  fullmap:  { minW: 320, minH: 220, modal: true,  getEl: () => dom.fullmapCard },
+  settings: { minW: 300, minH: 240, modal: true,  getEl: () => dom.settingsCard },
+};
+
+function getModernMenuBucketKey() {
+  return isMobileViewport() ? 'mobile' : 'pc';
+}
+
+function loadModernMenuSizes() {
+  try {
+    const raw = localStorage.getItem(MODERN_MENU_SIZE_KEY);
+    if (!raw) return { pc: {}, mobile: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      pc: (parsed && typeof parsed.pc === 'object' && parsed.pc) || {},
+      mobile: (parsed && typeof parsed.mobile === 'object' && parsed.mobile) || {},
+    };
+  } catch {
+    return { pc: {}, mobile: {} };
+  }
+}
+
+function saveModernMenuEntry(menuKey, entry) {
+  const store = loadModernMenuSizes();
+  const bucket = getModernMenuBucketKey();
+  if (!entry) {
+    delete store[bucket][menuKey];
+  } else {
+    store[bucket][menuKey] = {
+      w: Math.round(entry.w),
+      h: Math.round(entry.h),
+      ...(typeof entry.left === 'number' ? { left: Math.round(entry.left) } : {}),
+      ...(typeof entry.top === 'number' ? { top: Math.round(entry.top) } : {}),
+    };
+  }
+  try {
+    localStorage.setItem(MODERN_MENU_SIZE_KEY, JSON.stringify(store));
+  } catch {}
+}
+
+function applyModernMenuSize(menuKey) {
+  const spec = MODERN_MENU_BOUNDS[menuKey];
+  if (!spec) return;
+  const el = spec.getEl();
+  if (!el) return;
+  const store = loadModernMenuSizes();
+  const entry = store[getModernMenuBucketKey()]?.[menuKey];
+  if (!entry || typeof entry.w !== 'number' || typeof entry.h !== 'number') {
+    el.classList.remove('user-resized');
+    el.style.width = '';
+    el.style.height = '';
+    return;
+  }
+  const vw = Math.max(320, window.innerWidth || 1280);
+  const vh = Math.max(200, window.innerHeight || 720);
+  const maxW = Math.floor(vw * 0.96);
+  const maxH = Math.floor(vh * 0.94);
+  const w = Math.max(Math.min(spec.minW, maxW), Math.min(maxW, entry.w));
+  const h = Math.max(Math.min(spec.minH, maxH), Math.min(maxH, entry.h));
+  el.classList.add('user-resized');
+  el.style.width = `${w}px`;
+  el.style.height = `${h}px`;
+  if (!spec.modal && typeof entry.left === 'number' && typeof entry.top === 'number') {
+    const left = Math.max(4, Math.min(Math.max(4, vw - w - 4), entry.left));
+    const top = Math.max(4, Math.min(Math.max(4, vh - Math.min(h, 80) - 4), entry.top));
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }
+}
+
+function resetModernMenuSize(menuKey) {
+  const spec = MODERN_MENU_BOUNDS[menuKey];
+  if (!spec) return;
+  const el = spec.getEl();
+  if (!el) return;
+  saveModernMenuEntry(menuKey, null);
+  el.classList.remove('user-resized');
+  el.style.width = '';
+  el.style.height = '';
+  if (!spec.modal) {
+    el.style.left = '';
+    el.style.top = '';
+    el.style.right = '';
+    el.style.bottom = '';
+  }
+  if (menuKey === 'fullmap' && fullMapOpen) renderFullMap(false);
+  if (menuKey === 'bag' && openRpgWindows.has('bag')) renderBagCharPreview(false);
+}
+
+function clampAllOpenModernMenus() {
+  for (const key of Object.keys(MODERN_MENU_BOUNDS)) {
+    const spec = MODERN_MENU_BOUNDS[key];
+    const el = spec.getEl();
+    if (!el || !el.classList.contains('user-resized')) continue;
+    applyModernMenuSize(key);
+  }
+  if (fullMapOpen) renderFullMap(false);
+}
+
+function wireModernMenuResizers() {
+  document.querySelectorAll('[data-resize-win]').forEach((handle) => {
+    const menuKey = handle.getAttribute('data-resize-win');
+    const spec = MODERN_MENU_BOUNDS[menuKey];
+    if (!spec) return;
+
+    let resizing = false;
+    let startX = 0, startY = 0, startW = 0, startH = 0, origL = 0, origT = 0;
+    let moved = false;
+    let lastTapMs = 0;
+    let rafPending = false;
+
+    handle.addEventListener('pointerdown', (ev) => {
+      const el = spec.getEl();
+      if (!el) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      // Double-tap / double-click on corner grip resets menu to default size!
+      const now = performance.now();
+      if (now - lastTapMs < 320) {
+        lastTapMs = 0;
+        resetModernMenuSize(menuKey);
+        return;
+      }
+      lastTapMs = now;
+
+      if (!spec.modal) bringRpgWindowToFront(menuKey);
+      const r = el.getBoundingClientRect();
+      resizing = true;
+      moved = false;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      startW = r.width;
+      startH = r.height;
+      origL = r.left;
+      origT = r.top;
+
+      el.classList.add('user-resized', 'is-resizing');
+      el.style.width = `${Math.round(startW)}px`;
+      el.style.height = `${Math.round(startH)}px`;
+      if (!spec.modal) {
+        el.style.left = `${Math.round(origL)}px`;
+        el.style.top = `${Math.round(origT)}px`;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+      }
+      try { handle.setPointerCapture?.(ev.pointerId); } catch {}
+    });
+
+    handle.addEventListener('pointermove', (ev) => {
+      if (!resizing) return;
+      const el = spec.getEl();
+      if (!el) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (Math.hypot(dx, dy) > 4) moved = true;
+
+      const vw = Math.max(320, window.innerWidth || 1280);
+      const vh = Math.max(200, window.innerHeight || 720);
+      // Centered modals expand symmetrically on both edges, so scale delta by 2x for natural grip tracking
+      const mult = spec.modal ? 2 : 1;
+      const maxW = spec.modal ? Math.floor(vw * 0.96) : Math.max(spec.minW, Math.floor(vw - origL - 4));
+      const maxH = spec.modal ? Math.floor(vh * 0.94) : Math.max(spec.minH, Math.floor(vh - origT - 4));
+      const minW = Math.min(spec.minW, maxW);
+      const minH = Math.min(spec.minH, maxH);
+      const nextW = Math.round(Math.max(minW, Math.min(maxW, startW + dx * mult)));
+      const nextH = Math.round(Math.max(minH, Math.min(maxH, startH + dy * mult)));
+
+      el.style.width = `${nextW}px`;
+      el.style.height = `${nextH}px`;
+
+      if (menuKey === 'fullmap' && fullMapOpen && !rafPending) {
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          if (fullMapOpen) renderFullMap(false);
+        });
+      }
+    });
+
+    const endResize = (ev) => {
+      if (!resizing) return;
+      resizing = false;
+      const el = spec.getEl();
+      if (!el) return;
+      el.classList.remove('is-resizing');
+      if (moved) {
+        lastTapMs = 0; // drag wasn't a tap
+        const r = el.getBoundingClientRect();
+        saveModernMenuEntry(menuKey, spec.modal
+          ? { w: r.width, h: r.height }
+          : { w: r.width, h: r.height, left: r.left, top: r.top });
+        if (menuKey === 'fullmap' && fullMapOpen) renderFullMap(false);
+        if (menuKey === 'bag' && openRpgWindows.has('bag')) renderBagCharPreview(false);
+      }
+      try { handle.releasePointerCapture?.(ev.pointerId); } catch {}
+    };
+
+    handle.addEventListener('pointerup', endResize);
+    handle.addEventListener('pointercancel', endResize);
+  });
+
+  // Bonus Mobile UX: 2-finger pinch-to-resize directly on floating RPG windows (Bolsa, Status, Skills, Quests)
+  document.querySelectorAll('.rpg-float-win').forEach((winEl) => {
+    const menuKey = winEl.getAttribute('data-rpg-win');
+    const spec = MODERN_MENU_BOUNDS[menuKey];
+    if (!spec) return;
+    let pinchStartDist = 0;
+    let pinchStartW = 0;
+    let pinchStartH = 0;
+    let pinchActive = false;
+
+    winEl.addEventListener('touchstart', (ev) => {
+      if (ev.touches.length === 2) {
+        ev.preventDefault();
+        const t0 = ev.touches[0], t1 = ev.touches[1];
+        pinchStartDist = Math.max(20, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+        const r = winEl.getBoundingClientRect();
+        pinchStartW = r.width;
+        pinchStartH = r.height;
+        pinchActive = true;
+        winEl.classList.add('user-resized', 'is-resizing');
+        winEl.style.left = `${Math.round(r.left)}px`;
+        winEl.style.top = `${Math.round(r.top)}px`;
+        winEl.style.right = 'auto';
+        winEl.style.bottom = 'auto';
+      }
+    }, { passive: false });
+
+    winEl.addEventListener('touchmove', (ev) => {
+      if (!pinchActive || ev.touches.length !== 2) return;
+      ev.preventDefault();
+      const t0 = ev.touches[0], t1 = ev.touches[1];
+      const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const ratio = Math.max(0.55, Math.min(1.85, curDist / pinchStartDist));
+      const vw = Math.max(320, window.innerWidth || 880);
+      const vh = Math.max(200, window.innerHeight || 390);
+      const r = winEl.getBoundingClientRect();
+      const maxW = Math.max(spec.minW, Math.floor(vw - r.left - 4));
+      const maxH = Math.max(spec.minH, Math.floor(vh - r.top - 4));
+      const nextW = Math.round(Math.max(Math.min(spec.minW, maxW), Math.min(maxW, pinchStartW * ratio)));
+      const nextH = Math.round(Math.max(Math.min(spec.minH, maxH), Math.min(maxH, pinchStartH * ratio)));
+      winEl.style.width = `${nextW}px`;
+      winEl.style.height = `${nextH}px`;
+    }, { passive: false });
+
+    const endPinch = (ev) => {
+      if (!pinchActive || ev.touches.length >= 2) return;
+      pinchActive = false;
+      winEl.classList.remove('is-resizing');
+      const r = winEl.getBoundingClientRect();
+      saveModernMenuEntry(menuKey, { w: r.width, h: r.height, left: r.left, top: r.top });
+    };
+    winEl.addEventListener('touchend', endPinch);
+    winEl.addEventListener('touchcancel', endPinch);
+  });
+
+  window.addEventListener('resize', clampAllOpenModernMenus);
+  window.addEventListener('orientationchange', () => window.setTimeout(clampAllOpenModernMenus, 150));
 }
 
 // ============================================================================
@@ -6390,6 +6838,7 @@ function openFullMapModal() {
   fullMapPin = null;
   fullMapOpen = true;
   dom.modernFullmapModal.classList.remove('hidden');
+  applyModernMenuSize('fullmap');
   if (isMobileViewport() && dom.fullmapSidebar) {
     dom.fullmapSidebar.classList.add('hidden');
   }
@@ -7008,10 +7457,15 @@ function setTouchOverlayVisible(visible) {
   if (!isMobileViewport()) {
     state.touchEnabled = false;
     dom.touchOverlay.classList.add('hidden');
+    state.wasmApi?.setMobileMode?.(0);
     return;
   }
   state.touchEnabled = Boolean(visible);
   dom.touchOverlay.classList.toggle('hidden', !state.touchEnabled);
+  state.wasmApi?.setMobileMode?.(1);
+  if (state.touchEnabled) {
+    refreshMobileDynamicButtons();
+  }
 }
 
 function wireUiControls() {

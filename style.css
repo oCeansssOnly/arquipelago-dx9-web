@@ -780,6 +780,8 @@ body.is-mobile .hud-stats {
 .mob-attack-btn,
 .mob-slot-btn,
 .mob-extra-trigger,
+.mob-util-orb,
+.mob-dyn-btn,
 .mob-rpg-tile.hud-undocked,
 .hud-stats,
 .hud-pc-actions,
@@ -3829,7 +3831,7 @@ body.is-mobile .rpg-win-quests {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 278px 1fr;
+  grid-template-columns: clamp(205px, 36%, 320px) 1fr;
   gap: 10px;
   padding: 9px 10px 10px;
   flex: 1;
@@ -3838,7 +3840,7 @@ body.is-mobile .rpg-win-quests {
 }
 
 body.is-mobile .rpg-bag-body {
-  grid-template-columns: 184px 1fr;
+  grid-template-columns: clamp(148px, 38%, 228px) 1fr;
   gap: 6px;
   padding: 5px 6px 6px;
 }
@@ -3941,15 +3943,14 @@ body.is-mobile .bag-char-viewport {
   z-index: 2;
   width: 100%;
   height: 100%;
-  max-width: 192px;
-  max-height: 240px;
   object-fit: contain;
-  transform: translateY(15px) scale(1.14);
+  object-position: center bottom;
+  transform: none;
   pointer-events: none;
 }
 
 body.is-mobile .bag-char-viewport canvas {
-  transform: translateY(10px) scale(1.12);
+  transform: none;
 }
 
 .bag-char-pedestal {
@@ -4751,7 +4752,7 @@ body.is-mobile #hud-corner {
 
 .rpg-win-status .rpg-win-body {
   padding: 10px 12px;
-  overflow: hidden;
+  overflow: auto;
 }
 
 body.is-mobile .rpg-win-status {
@@ -5074,8 +5075,9 @@ body.is-mobile .rpg-st-kv strong {
 }
 
 .settings-card {
-  width: min(620px, 95vw) !important;
-  max-height: min(640px, 92vh) !important;
+  position: relative;
+  width: min(620px, 95vw);
+  max-height: min(640px, 92vh);
 }
 
 .settings-header,
@@ -5383,4 +5385,213 @@ body.is-mobile .settings-footer .btn {
 
 .progress-fill {
   background: linear-gradient(90deg, #a57a2d 0%, #e4c27a 100%) !important;
+}
+
+/* ==========================================================================
+   Mobile Utility & Dynamic Contextual Action Buttons (Sit, Target, Loot, Talk, Player, Ship)
+   ========================================================================== */
+.mob-util-orb,
+.mob-dyn-btn {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(196, 154, 88, 0.62);
+  background: radial-gradient(circle at 42% 30%, rgba(44, 36, 24, 0.92) 0%, rgba(13, 14, 18, 0.95) 92%);
+  color: var(--rpg-ivory, #f6ebd4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 236, 188, 0.24);
+  transition: transform 0.14s ease, opacity 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mob-util-orb:active,
+.mob-dyn-btn:active {
+  transform: scale(0.9);
+  filter: brightness(1.16);
+}
+
+.mob-util-lbl,
+.mob-dyn-lbl {
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #f3dfb3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  max-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Always-on Sit/Stand orb beside Joystick (auto-hidden when sailing a boat) */
+.mob-sit-btn {
+  left: calc(144px + var(--safe-left));
+  bottom: calc(18px + var(--safe-bottom));
+  width: 44px;
+  height: 44px;
+}
+
+.mob-sit-btn.is-sitting {
+  border-color: #ffe399;
+  background: radial-gradient(circle at 40% 30%, rgba(168, 122, 42, 0.92) 0%, rgba(58, 38, 12, 0.96) 92%);
+  box-shadow: 0 0 14px rgba(235, 190, 96, 0.55), inset 0 1px 0 rgba(255, 245, 214, 0.45);
+}
+
+/* Dynamic Contextual Buttons — hidden by default until context occurs */
+.mob-dyn-btn.dyn-inactive,
+.mob-util-orb.dyn-inactive {
+  display: none !important;
+}
+
+/* In HUD Customization Mode, reveal ALL dynamic buttons (unless user hid them) so user can drag/scale them! */
+body.hud-editing .mob-dyn-btn.dyn-inactive:not(.hud-user-hidden),
+body.hud-editing .mob-util-orb.dyn-inactive:not(.hud-user-hidden) {
+  display: flex !important;
+  opacity: 0.88 !important;
+  border-style: dashed !important;
+}
+
+.mob-dyn-target {
+  right: calc(204px + var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
+  border-color: rgba(235, 118, 96, 0.85);
+  background: radial-gradient(circle at 40% 30%, rgba(128, 36, 30, 0.92) 0%, rgba(36, 12, 12, 0.96) 92%);
+}
+
+.mob-dyn-loot {
+  right: calc(204px + var(--safe-right));
+  bottom: calc(74px + var(--safe-bottom));
+  border-color: rgba(114, 214, 152, 0.82);
+  background: radial-gradient(circle at 40% 30%, rgba(28, 92, 58, 0.92) 0%, rgba(11, 32, 22, 0.96) 92%);
+}
+
+.mob-dyn-talk {
+  right: calc(204px + var(--safe-right));
+  bottom: calc(128px + var(--safe-bottom));
+  border-color: rgba(242, 202, 112, 0.85);
+  background: radial-gradient(circle at 40% 30%, rgba(124, 92, 34, 0.92) 0%, rgba(36, 26, 12, 0.96) 92%);
+}
+
+.mob-dyn-player {
+  left: calc(144px + var(--safe-left));
+  bottom: calc(70px + var(--safe-bottom));
+  border-color: rgba(110, 178, 245, 0.85);
+  background: radial-gradient(circle at 40% 30%, rgba(28, 66, 116, 0.92) 0%, rgba(11, 24, 46, 0.96) 92%);
+}
+
+.mob-dyn-ship {
+  left: calc(198px + var(--safe-left));
+  bottom: calc(18px + var(--safe-bottom));
+  border-color: rgba(96, 198, 228, 0.85);
+  background: radial-gradient(circle at 40% 30%, rgba(22, 78, 108, 0.92) 0%, rgba(10, 28, 42, 0.96) 92%);
+}
+
+.mob-dyn-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e6ba61;
+  color: #161006;
+  font-size: 0.62rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  border: 1px solid #fff0c2;
+}
+
+.hud-ed-box.is-dynamic-preview {
+  border-style: dashed;
+  border-color: #79d8ff;
+}
+
+/* ==========================================================================
+   Direct Dynamic Resize Handle for All Modern Menus (PC & Mobile)
+   ========================================================================== */
+.fullmap-card {
+  position: relative;
+}
+
+.rpg-float-win.user-resized,
+.fullmap-card.user-resized,
+.settings-card.user-resized {
+  max-width: 98vw !important;
+  max-height: 96vh !important;
+}
+
+.rpg-float-win.is-resizing,
+.fullmap-card.is-resizing,
+.settings-card.is-resizing {
+  user-select: none;
+  -webkit-user-select: none;
+  border-color: #f3d085 !important;
+  box-shadow: 0 0 0 1px rgba(243, 208, 133, 0.5), 0 18px 50px rgba(0, 0, 0, 0.85) !important;
+}
+
+.modern-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  z-index: 25;
+  cursor: nwse-resize;
+  touch-action: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 4px;
+  opacity: 0.72;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.modern-resize-handle::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-right: 2.2px solid rgba(231, 197, 124, 0.85);
+  border-bottom: 2.2px solid rgba(231, 197, 124, 0.85);
+  border-bottom-right-radius: 2px;
+  background:
+    linear-gradient(135deg,
+      transparent 0%, transparent 44%,
+      rgba(231, 197, 124, 0.65) 44%, rgba(231, 197, 124, 0.65) 54%,
+      transparent 54%, transparent 72%,
+      rgba(231, 197, 124, 0.85) 72%, rgba(231, 197, 124, 0.85) 82%,
+      transparent 82%);
+  pointer-events: none;
+}
+
+.modern-resize-handle:hover,
+.modern-resize-handle:active {
+  opacity: 1;
+}
+
+body.is-mobile .modern-resize-handle {
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  opacity: 0.86;
+}
+
+body.is-mobile .modern-resize-handle::after {
+  width: 15px;
+  height: 15px;
 }
