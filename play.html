@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261211k" />
+  <link rel="stylesheet" href="./style.css?v=20261211m" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v22</span>
+      <span style="opacity:.55;font-size:.6rem">v23</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -889,6 +889,97 @@
       </div>
       <div class="modern-resize-handle" data-resize-win="npctalk" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Diálogo"></div>
     </section>
+
+    <!-- Window 8: Modern NPC Shop (replaces frmNPCtrade) -->
+    <section id="win-npcshop" class="rpg-float-win rpg-win-shop hidden" data-rpg-win="npcshop" role="dialog" aria-label="Loja de NPC">
+      <header class="rpg-win-header" data-win-drag="npcshop">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+          <h3 id="rpg-npcshop-title">Loja</h3>
+        </div>
+        <div class="rpg-win-header-right">
+          <span id="rpg-npcshop-gold" class="rpg-currency-pill gold">0 G</span>
+          <button class="rpg-win-close" data-win-close="npcshop" type="button" aria-label="Fechar Loja"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </header>
+      <div class="rpg-win-body rpg-shop-body">
+        <div id="rpg-npcshop-content" class="rpg-shop-content"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="npcshop" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Loja"></div>
+    </section>
+
+    <!-- Window 9: Modern Bank / Storage (replaces frmNPCstorage) -->
+    <section id="win-bank" class="rpg-float-win rpg-win-bank hidden" data-rpg-win="bank" role="dialog" aria-label="Banco / Armazém">
+      <header class="rpg-win-header" data-win-drag="bank">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></span>
+          <h3>Banco &amp; Armazém</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="bank" type="button" aria-label="Fechar Banco"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </header>
+      <div class="rpg-win-body rpg-bank-body">
+        <div id="rpg-bank-content" class="rpg-shop-content"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="bank" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Banco"></div>
+    </section>
+
+    <!-- Window 10: Modern Player-to-Player Trade (replaces frmPlayertrade) -->
+    <section id="win-trade" class="rpg-float-win rpg-win-trade hidden" data-rpg-win="trade" role="dialog" aria-label="Troca entre Jogadores">
+      <header class="rpg-win-header" data-win-drag="trade">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+          <h3>Troca</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="trade" type="button" aria-label="Cancelar Troca"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </header>
+      <div class="rpg-win-body rpg-trade-body">
+        <div id="rpg-trade-content" class="rpg-shop-content"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="trade" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Troca"></div>
+    </section>
+
+    <!-- Window 11: Modern Player Stall / Booth (replaces frmBooth) -->
+    <section id="win-booth" class="rpg-float-win rpg-win-booth hidden" data-rpg-win="booth" role="dialog" aria-label="Barraca de Jogador">
+      <header class="rpg-win-header" data-win-drag="booth">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></span>
+          <h3 id="rpg-booth-title">Barraca</h3>
+        </div>
+        <button class="rpg-win-close" data-win-close="booth" type="button" aria-label="Fechar Barraca"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </header>
+      <div class="rpg-win-body rpg-booth-body">
+        <div id="rpg-booth-content" class="rpg-shop-content"></div>
+      </div>
+      <div class="modern-resize-handle" data-resize-win="booth" title="Arraste para redimensionar · Duplo toque/clique para padrão" aria-label="Redimensionar Barraca"></div>
+    </section>
+
+    <!-- Universal Modern Mirror Layer for ALL remaining native CForms (Forge, Craft, SeaTrade, Haircut, Store, Ship, GuildList, etc.) -->
+    <div id="modern-generic-forms-layer" class="modern-generic-forms-layer"></div>
+  </div>
+
+  <!-- Modern Target Frame (Top-Center — replaces frmTargetInfo / frmMonsterInfo) -->
+  <div id="modern-target-frame" class="modern-target-frame hidden" role="status" aria-label="Alvo selecionado">
+    <div class="mtf-head">
+      <span id="mtf-name" class="mtf-name">Alvo</span>
+      <span id="mtf-lv" class="mtf-lv">Nv.1</span>
+      <button id="mtf-clear" class="mtf-clear" type="button" aria-label="Limpar alvo">×</button>
+    </div>
+    <div class="mtf-hp-track"><div id="mtf-hp-fill" class="mtf-hp-fill" style="width:100%"></div><span id="mtf-hp-text" class="mtf-hp-text">100%</span></div>
+    <div id="mtf-player-acts" class="mtf-player-acts hidden"></div>
+  </div>
+
+  <!-- Universal Modern System Modal (replaces frmError, frmSelect, frmNumber, frmPass, frmTrade, frmRelive, frmAcceptGroup, frmAcceptFrnd, frmAsk*) -->
+  <div id="modern-sys-modal" class="rpg-backdrop hidden" style="z-index:92" role="dialog" aria-modal="true" aria-label="Confirmação do Sistema">
+    <div id="modern-sys-card" class="modern-sys-card">
+      <header class="rpg-win-header">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+          <h3 id="modern-sys-title">Aviso</h3>
+        </div>
+      </header>
+      <div id="modern-sys-body" class="modern-sys-body"></div>
+      <div id="modern-sys-footer" class="modern-sys-footer"></div>
+    </div>
   </div>
 
   <!-- Modern Interactive Full Map Modal (Click/Tap Instant Auto-Walk, Drag Pan, 2-Finger Pinch Zoom — PC & Mobile!) -->
@@ -1091,6 +1182,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261211l"></script>
+  <script type="module" src="./runner.js?v=20261211m"></script>
 </body>
 </html>

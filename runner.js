@@ -149,6 +149,22 @@ const dom = {
   winSocial: document.getElementById('win-social'),
   winGuild: document.getElementById('win-guild'),
   winNpcTalk: document.getElementById('win-npctalk'),
+  winNpcShop: document.getElementById('win-npcshop'),
+  winBank: document.getElementById('win-bank'),
+  winTrade: document.getElementById('win-trade'),
+  winBooth: document.getElementById('win-booth'),
+  genericFormsLayer: document.getElementById('modern-generic-forms-layer'),
+  modernTargetFrame: document.getElementById('modern-target-frame'),
+  mtfName: document.getElementById('mtf-name'),
+  mtfLv: document.getElementById('mtf-lv'),
+  mtfClear: document.getElementById('mtf-clear'),
+  mtfHpFill: document.getElementById('mtf-hp-fill'),
+  mtfHpText: document.getElementById('mtf-hp-text'),
+  mtfPlayerActs: document.getElementById('mtf-player-acts'),
+  modernSysModal: document.getElementById('modern-sys-modal'),
+  modernSysTitle: document.getElementById('modern-sys-title'),
+  modernSysBody: document.getElementById('modern-sys-body'),
+  modernSysFooter: document.getElementById('modern-sys-footer'),
   rpgBagLockBadge: document.getElementById('rpg-bag-lock-badge'),
   bagCharName: document.getElementById('bag-char-name'),
   bagCharMeta: document.getElementById('bag-char-meta'),
@@ -184,6 +200,13 @@ const dom = {
   rpgGuildContent: document.getElementById('rpg-guild-content'),
   rpgNpcTalkTitle: document.getElementById('rpg-npctalk-title'),
   rpgNpcTalkContent: document.getElementById('rpg-npctalk-content'),
+  rpgNpcShopTitle: document.getElementById('rpg-npcshop-title'),
+  rpgNpcShopGold: document.getElementById('rpg-npcshop-gold'),
+  rpgNpcShopContent: document.getElementById('rpg-npcshop-content'),
+  rpgBankContent: document.getElementById('rpg-bank-content'),
+  rpgTradeContent: document.getElementById('rpg-trade-content'),
+  rpgBoothTitle: document.getElementById('rpg-booth-title'),
+  rpgBoothContent: document.getElementById('rpg-booth-content'),
   hudEditorOverlay: document.getElementById('hud-editor-overlay'),
   hudEditorLayer: document.getElementById('hud-editor-layer'),
   hudEditorToolbar: document.getElementById('hud-editor-toolbar'),
@@ -1863,6 +1886,53 @@ function bindWasmExports(mod) {
     npcSelectMission: fn('_topcompat_npc_select_mission'),
     npcMissionSubmit: fn('_topcompat_npc_mission_submit'),
     npcDialogClose: fn('_topcompat_npc_dialog_close'),
+    getNpcShopState: () => {
+      try { if (mod && typeof mod.ccall === 'function') return JSON.parse(mod.ccall('topcompat_get_npc_shop_json', 'string', [], [])); } catch {}
+      return null;
+    },
+    npcShopBuy: fn('_topcompat_npc_shop_buy'),
+    npcShopSell: fn('_topcompat_npc_shop_sell'),
+    npcShopClose: fn('_topcompat_npc_shop_close'),
+    getBankState: () => {
+      try { if (mod && typeof mod.ccall === 'function') return JSON.parse(mod.ccall('topcompat_get_bank_json', 'string', [], [])); } catch {}
+      return null;
+    },
+    bankDeposit: fn('_topcompat_bank_deposit'),
+    bankWithdraw: fn('_topcompat_bank_withdraw'),
+    bankClose: fn('_topcompat_bank_close'),
+    getTradeState: () => {
+      try { if (mod && typeof mod.ccall === 'function') return JSON.parse(mod.ccall('topcompat_get_trade_json', 'string', [], [])); } catch {}
+      return null;
+    },
+    tradeAction: (action, a = 0, b = 0) => {
+      try { if (mod && typeof mod.ccall === 'function') return mod.ccall('topcompat_trade_action', 'number', ['string', 'number', 'number'], [String(action || ''), Number(a) || 0, Number(b) || 0]); } catch {}
+      return 0;
+    },
+    getBoothState: () => {
+      try { if (mod && typeof mod.ccall === 'function') return JSON.parse(mod.ccall('topcompat_get_booth_json', 'string', [], [])); } catch {}
+      return null;
+    },
+    boothAction: (action, strArg = '', a = 0, b = 0) => {
+      try { if (mod && typeof mod.ccall === 'function') return mod.ccall('topcompat_booth_action', 'number', ['string', 'string', 'number', 'number'], [String(action || ''), String(strArg || ''), Number(a) || 0, Number(b) || 0]); } catch {}
+      return 0;
+    },
+    getTargetState: () => {
+      try { if (mod && typeof mod.ccall === 'function') return JSON.parse(mod.ccall('topcompat_get_target_json', 'string', [], [])); } catch {}
+      return null;
+    },
+    getActiveFormsState: () => {
+      try { if (mod && typeof mod.ccall === 'function') return JSON.parse(mod.ccall('topcompat_get_active_forms_json', 'string', [], [])); } catch {}
+      return null;
+    },
+    formAction: (formName, action, compIdx = 0, subIdx = 0, strVal = '') => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_form_action', 'number', ['string', 'string', 'number', 'number', 'string'],
+            [String(formName || ''), String(action || ''), Number(compIdx) || 0, Number(subIdx) || 0, String(strVal ?? '')]);
+        }
+      } catch {}
+      return 0;
+    },
     setFpsCap: fn('_topcompat_set_fps_cap'),
     setRenderScale: fn('_topcompat_set_render_scale'),
     applySettings: fn('_topcompat_apply_settings'),
@@ -3807,6 +3877,7 @@ function startMetricsLoop() {
       refreshMobileDynamicButtons();
     }
     pollModernNpcDialog();
+    pollModernWorldOverlays();
   }, 140);
 }
 
@@ -5387,6 +5458,10 @@ function getRpgWinEl(winName) {
   if (winName === 'friends') return dom.winSocial;
   if (winName === 'guild') return dom.winGuild;
   if (winName === 'npctalk') return dom.winNpcTalk;
+  if (winName === 'npcshop') return dom.winNpcShop;
+  if (winName === 'bank') return dom.winBank;
+  if (winName === 'trade') return dom.winTrade;
+  if (winName === 'booth') return dom.winBooth;
   return null;
 }
 
@@ -5488,6 +5563,10 @@ function closeRpgWindow(winName) {
     state.wasmApi?.npcDialogClose?.();
     lastNpcDialogSeq = Number(state.wasmApi?.getNpcDialogSeq?.() || lastNpcDialogSeq);
   }
+  if (winName === 'npcshop') state.wasmApi?.npcShopClose?.();
+  if (winName === 'bank') state.wasmApi?.bankClose?.();
+  if (winName === 'trade') state.wasmApi?.tradeAction?.('cancel');
+  if (winName === 'booth') state.wasmApi?.boothAction?.('close');
   ensureRpgRefreshLoops();
   syncActiveWindowHighlights();
 }
@@ -6722,6 +6801,766 @@ function renderModernNpcDialog(d) {
   });
 }
 
+// ============================================================================
+// Modern World Overlays: Target Frame, NPC Shop, Bank, Trade, Booth,
+// System Modals & Universal Native CForm Mirror (100% Modern UI Coverage!)
+// ============================================================================
+let overlayPollTick = 0;
+let lastShopSig = '';
+let npcShopTab = 'weapons';
+let npcShopSel = null; // { mode:'buy'|'sell', tab, slot, name, price, maxQty }
+let npcShopQty = 1;
+
+let lastBankSig = '';
+let bankTab = 'bank';
+let bankSel = null; // { from:'bank'|'bag', slot, name, maxQty }
+let bankQty = 1;
+
+let lastTradeSig = '';
+let lastBoothSig = '';
+let boothSel = null;
+let boothQty = 1;
+
+let lastSysModalSig = '';
+let lastGenericFormsSig = '';
+let genericPickSlotCtx = null; // { formName, compIdx }
+
+function attachCardIcons(root) {
+  if (!root) return;
+  root.querySelectorAll('img[data-ico-file]').forEach((img) => {
+    const f = img.getAttribute('data-ico-file');
+    if (!f) return;
+    requestGameIconUrl(f, (url) => { if (url) img.src = url; });
+  });
+}
+
+function pollModernWorldOverlays() {
+  if (!state.running || !(state.settings?.modernMenus || state.touchEnabled)) return;
+  overlayPollTick = (overlayPollTick + 1) % 3;
+
+  // 1. Target Frame (every tick = 7 Hz smooth HP bar!)
+  pollModernTargetFrame();
+
+  // 2. Modals + Shop + Bank + Trade + Booth + Generic CForms (every 2nd tick ~3.5 Hz, zero overhead)
+  if (overlayPollTick === 0) {
+    pollModernNpcShop();
+    pollModernBank();
+    pollModernTrade();
+    pollModernBooth();
+    pollModernActiveForms();
+  }
+}
+
+function pollModernTargetFrame() {
+  const el = dom.modernTargetFrame;
+  if (!el || !state.wasmApi?.getTargetState) return;
+  const t = state.wasmApi.getTargetState();
+  if (!t || !t.hasTarget) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+  if (dom.mtfName) dom.mtfName.textContent = t.name || 'Alvo';
+  if (dom.mtfLv) dom.mtfLv.textContent = t.lv > 0 ? `Nv.${t.lv}` : '';
+  if (dom.mtfHpFill) dom.mtfHpFill.style.width = `${Math.max(0, Math.min(100, t.hpPct || 0))}%`;
+  if (dom.mtfHpText) {
+    dom.mtfHpText.textContent = t.maxHp > 0 ? `${t.hp} / ${t.maxHp} (${t.hpPct}%)` : `${t.hpPct}%`;
+  }
+  if (dom.mtfPlayerActs) {
+    if (t.isPlayer && t.name) {
+      dom.mtfPlayerActs.classList.remove('hidden');
+      if (dom.mtfPlayerActs.dataset.pname !== t.name) {
+        dom.mtfPlayerActs.dataset.pname = t.name;
+        dom.mtfPlayerActs.innerHTML = `
+          <button class="rpg-mini-act" data-mtf-act="party" type="button">+Grupo</button>
+          <button class="rpg-mini-act" data-mtf-act="friend" type="button">+Amigo</button>
+          <button class="rpg-mini-act" data-mtf-act="whisper" type="button">@Chat</button>
+          <button class="rpg-mini-act" data-mtf-act="menu" type="button">Mais</button>
+        `;
+        dom.mtfPlayerActs.querySelector('[data-mtf-act="party"]')?.addEventListener('click', () => {
+          state.wasmApi?.socialAction?.('party_invite', t.name, 0);
+          showToast(`Convite de grupo enviado para ${t.name}`);
+        });
+        dom.mtfPlayerActs.querySelector('[data-mtf-act="friend"]')?.addEventListener('click', () => {
+          state.wasmApi?.socialAction?.('friend_add', t.name, 0);
+          showToast(`Pedido de amizade enviado para ${t.name}`);
+        });
+        dom.mtfPlayerActs.querySelector('[data-mtf-act="whisper"]')?.addEventListener('click', () => {
+          openChatPrefilled(`@${t.name} `);
+        });
+        dom.mtfPlayerActs.querySelector('[data-mtf-act="menu"]')?.addEventListener('click', () => {
+          state.wasmApi?.openTargetPlayerMenu?.();
+        });
+      }
+    } else {
+      dom.mtfPlayerActs.classList.add('hidden');
+      dom.mtfPlayerActs.dataset.pname = '';
+    }
+  }
+}
+
+function pollModernNpcShop() {
+  const s = state.wasmApi?.getNpcShopState?.();
+  if (!s || !s.open) {
+    if (openRpgWindows.has('npcshop')) {
+      openRpgWindows.delete('npcshop');
+      const idx = openRpgOrder.indexOf('npcshop');
+      if (idx >= 0) openRpgOrder.splice(idx, 1);
+      dom.winNpcShop?.classList.add('hidden');
+      lastShopSig = '';
+      npcShopSel = null;
+    }
+    return;
+  }
+  const sig = JSON.stringify([s.npcId, s.gold, s.weapons?.length, s.equips?.length, s.others?.length, s.bag?.length, npcShopTab, npcShopSel?.slot, npcShopSel?.mode]);
+  if (!openRpgWindows.has('npcshop')) {
+    npcShopSel = null;
+    npcShopQty = 1;
+    if (s.weapons?.length) npcShopTab = 'weapons';
+    else if (s.equips?.length) npcShopTab = 'equips';
+    else if (s.others?.length) npcShopTab = 'others';
+    else npcShopTab = 'sell';
+    openRpgWindow('npcshop');
+    lastShopSig = '';
+  }
+  if (sig === lastShopSig) return;
+  lastShopSig = sig;
+  renderModernNpcShop(s);
+}
+
+function renderModernNpcShop(s) {
+  if (!dom.rpgNpcShopContent) return;
+  if (dom.rpgNpcShopTitle) dom.rpgNpcShopTitle.textContent = `Loja · ${s.npcName || 'NPC'}`;
+  if (dom.rpgNpcShopGold) dom.rpgNpcShopGold.textContent = `${Number(s.gold || 0).toLocaleString('pt-BR')} G`;
+
+  const tabs = [];
+  if (s.weapons?.length) tabs.push({ id: 'weapons', label: `Armas (${s.weapons.length})` });
+  if (s.equips?.length) tabs.push({ id: 'equips', label: `Equip. (${s.equips.length})` });
+  if (s.others?.length) tabs.push({ id: 'others', label: `Diversos (${s.others.length})` });
+  tabs.push({ id: 'sell', label: `Vender (${s.bag?.length || 0})` });
+  if (!tabs.some((t) => t.id === npcShopTab)) npcShopTab = tabs[0].id;
+
+  const isSell = npcShopTab === 'sell';
+  const items = isSell ? (s.bag || []) : (s[npcShopTab] || []);
+
+  dom.rpgNpcShopContent.innerHTML = `
+    <div class="rpg-social-tabs">
+      ${tabs.map((t) => `<button class="rpg-filter-pill${t.id === npcShopTab ? ' active' : ''}" data-shop-tab="${t.id}" type="button">${t.label}</button>`).join('')}
+    </div>
+    <div class="rpg-item-grid-list">
+      ${items.length === 0 ? '<div class="rpg-empty">Nenhum item disponível nesta aba.</div>' : items.map((it) => {
+        const unitPrice = isSell ? Math.floor((it.price || 0) / 2) : (it.price || 0);
+        const isSel = npcShopSel && npcShopSel.mode === (isSell ? 'sell' : 'buy') && npcShopSel.slot === it.slot && npcShopSel.tab === it.tab;
+        return `
+          <button class="rpg-shop-card${isSel ? ' selected' : ''}" data-shop-slot="${it.slot}" data-shop-it-tab="${it.tab}" type="button">
+            <span class="rpg-shop-ico">${it.icon ? `<img alt="" data-ico-file="${escapeHtml(it.icon)}" />` : '📦'}${isSell && it.qty > 1 ? `<span class="rpg-shop-qty">${it.qty}</span>` : ''}</span>
+            <span class="rpg-shop-meta">
+              <span class="rpg-shop-name">${escapeHtml(it.name)}</span>
+              <span class="rpg-shop-price">${Number(unitPrice).toLocaleString('pt-BR')} G</span>
+            </span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+    ${npcShopSel ? `
+      <div class="rpg-shop-bar">
+        <div class="rpg-member-meta" style="color:#f8ecd2;font-weight:700">${escapeHtml(npcShopSel.name)} · <span style="color:#f2c96b">${Number(npcShopSel.price * npcShopQty).toLocaleString('pt-BR')} G</span></div>
+        <div class="rpg-qty-stepper">
+          ${npcShopSel.maxQty > 1 ? `
+            <button class="rpg-mini-act" data-sq="-1" type="button">−</button>
+            <input id="shop-qty-input" type="number" min="1" max="${npcShopSel.maxQty}" value="${npcShopQty}" />
+            <button class="rpg-mini-act" data-sq="+1" type="button">+</button>
+            <button class="rpg-mini-act" data-sq="max" type="button">Máx</button>
+          ` : ''}
+          <button id="btn-shop-confirm" class="btn btn-primary btn-xs" style="width:auto;padding:0 12px;height:28px" type="button">${npcShopSel.mode === 'sell' ? 'Vender' : 'Comprar'}</button>
+        </div>
+      </div>
+    ` : '<div class="rpg-member-meta" style="text-align:center">Toque em um item para comprar ou vender.</div>'}
+  `;
+  attachCardIcons(dom.rpgNpcShopContent);
+
+  dom.rpgNpcShopContent.querySelectorAll('[data-shop-tab]').forEach((b) => {
+    b.addEventListener('click', () => {
+      npcShopTab = b.getAttribute('data-shop-tab');
+      npcShopSel = null;
+      npcShopQty = 1;
+      lastShopSig = '';
+      renderModernNpcShop(s);
+    });
+  });
+
+  dom.rpgNpcShopContent.querySelectorAll('[data-shop-slot]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const slot = Number(b.getAttribute('data-shop-slot'));
+      const itTab = Number(b.getAttribute('data-shop-it-tab'));
+      const it = items.find((x) => x.slot === slot && x.tab === itTab);
+      if (!it) return;
+      const unitPrice = isSell ? Math.floor((it.price || 0) / 2) : (it.price || 0);
+      npcShopSel = {
+        mode: isSell ? 'sell' : 'buy',
+        tab: it.tab,
+        slot: it.slot,
+        name: it.name,
+        price: unitPrice,
+        maxQty: isSell ? Math.max(1, it.qty || 1) : (it.pile ? Math.min(99, it.maxPile || 99) : 1),
+      };
+      npcShopQty = 1;
+      lastShopSig = '';
+      renderModernNpcShop(s);
+    });
+  });
+
+  const qIn = dom.rpgNpcShopContent.querySelector('#shop-qty-input');
+  qIn?.addEventListener('input', () => {
+    npcShopQty = Math.max(1, Math.min(npcShopSel.maxQty, Number(qIn.value) || 1));
+  });
+  dom.rpgNpcShopContent.querySelectorAll('[data-sq]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const op = b.getAttribute('data-sq');
+      if (op === '-1') npcShopQty = Math.max(1, npcShopQty - 1);
+      else if (op === '+1') npcShopQty = Math.min(npcShopSel.maxQty, npcShopQty + 1);
+      else if (op === 'max') npcShopQty = npcShopSel.maxQty;
+      lastShopSig = '';
+      renderModernNpcShop(s);
+    });
+  });
+  dom.rpgNpcShopContent.querySelector('#btn-shop-confirm')?.addEventListener('click', () => {
+    if (!npcShopSel) return;
+    if (npcShopSel.mode === 'buy') {
+      const r = state.wasmApi?.npcShopBuy?.(npcShopSel.tab, npcShopSel.slot, npcShopQty);
+      if (r === -1) showToast('Mochila cheia!');
+      else showToast(`Comprando ${npcShopQty}× ${npcShopSel.name}...`);
+    } else {
+      state.wasmApi?.npcShopSell?.(npcShopSel.slot, npcShopQty);
+      showToast(`Vendendo ${npcShopQty}× ${npcShopSel.name}...`);
+      npcShopSel = null;
+    }
+    lastShopSig = '';
+  });
+}
+
+function pollModernBank() {
+  const b = state.wasmApi?.getBankState?.();
+  if (!b || !b.open) {
+    if (openRpgWindows.has('bank')) {
+      openRpgWindows.delete('bank');
+      const idx = openRpgOrder.indexOf('bank');
+      if (idx >= 0) openRpgOrder.splice(idx, 1);
+      dom.winBank?.classList.add('hidden');
+      lastBankSig = '';
+      bankSel = null;
+    }
+    return;
+  }
+  const sig = JSON.stringify([b.bank?.length, b.bag?.length, bankTab, bankSel?.slot, bankSel?.from, bankQty]);
+  if (!openRpgWindows.has('bank')) {
+    bankTab = 'bank';
+    bankSel = null;
+    bankQty = 1;
+    openRpgWindow('bank');
+    lastBankSig = '';
+  }
+  if (sig === lastBankSig) return;
+  lastBankSig = sig;
+  renderModernBank(b);
+}
+
+function renderModernBank(b) {
+  if (!dom.rpgBankContent) return;
+  const isBank = bankTab === 'bank';
+  const items = isBank ? (b.bank || []) : (b.bag || []);
+
+  dom.rpgBankContent.innerHTML = `
+    <div class="rpg-social-tabs">
+      <button class="rpg-filter-pill${isBank ? ' active' : ''}" data-bank-tab="bank" type="button">Banco (${b.bank?.length || 0}/${b.maxSlots || 0})</button>
+      <button class="rpg-filter-pill${!isBank ? ' active' : ''}" data-bank-tab="bag" type="button">Minha Mochila (${b.bag?.length || 0})</button>
+    </div>
+    <div class="rpg-item-grid-list">
+      ${items.length === 0 ? `<div class="rpg-empty">${isBank ? 'Seu banco está vazio.' : 'Sua mochila está vazia.'}</div>` : items.map((it) => {
+        const isSel = bankSel && bankSel.from === bankTab && bankSel.slot === it.slot;
+        return `
+          <button class="rpg-shop-card${isSel ? ' selected' : ''}" data-bank-slot="${it.slot}" type="button">
+            <span class="rpg-shop-ico">${it.icon ? `<img alt="" data-ico-file="${escapeHtml(it.icon)}" />` : '📦'}${it.qty > 1 ? `<span class="rpg-shop-qty">${it.qty}</span>` : ''}</span>
+            <span class="rpg-shop-meta">
+              <span class="rpg-shop-name">${escapeHtml(it.name)}</span>
+              <span class="rpg-shop-price">Qtd: ${it.qty}</span>
+            </span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+    ${bankSel ? `
+      <div class="rpg-shop-bar">
+        <div class="rpg-member-meta" style="color:#f8ecd2;font-weight:700">${escapeHtml(bankSel.name)}</div>
+        <div class="rpg-qty-stepper">
+          ${bankSel.maxQty > 1 ? `
+            <button class="rpg-mini-act" data-bq="-1" type="button">−</button>
+            <input id="bank-qty-input" type="number" min="1" max="${bankSel.maxQty}" value="${bankQty}" />
+            <button class="rpg-mini-act" data-bq="+1" type="button">+</button>
+            <button class="rpg-mini-act" data-bq="max" type="button">Tudo</button>
+          ` : ''}
+          <button id="btn-bank-move" class="btn btn-primary btn-xs" style="width:auto;padding:0 12px;height:28px" type="button">${bankSel.from === 'bank' ? 'Retirar' : 'Depositar'}</button>
+        </div>
+      </div>
+    ` : '<div class="rpg-member-meta" style="text-align:center">Toque em um item para depositar ou retirar.</div>'}
+  `;
+  attachCardIcons(dom.rpgBankContent);
+
+  dom.rpgBankContent.querySelectorAll('[data-bank-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      bankTab = btn.getAttribute('data-bank-tab');
+      bankSel = null;
+      bankQty = 1;
+      lastBankSig = '';
+      renderModernBank(b);
+    });
+  });
+  dom.rpgBankContent.querySelectorAll('[data-bank-slot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slot = Number(btn.getAttribute('data-bank-slot'));
+      const it = items.find((x) => x.slot === slot);
+      if (!it) return;
+      bankSel = { from: bankTab, slot: it.slot, name: it.name, maxQty: Math.max(1, it.qty || 1) };
+      bankQty = bankSel.maxQty;
+      lastBankSig = '';
+      renderModernBank(b);
+    });
+  });
+  const bIn = dom.rpgBankContent.querySelector('#bank-qty-input');
+  bIn?.addEventListener('input', () => { bankQty = Math.max(1, Math.min(bankSel.maxQty, Number(bIn.value) || 1)); });
+  dom.rpgBankContent.querySelectorAll('[data-bq]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const op = btn.getAttribute('data-bq');
+      if (op === '-1') bankQty = Math.max(1, bankQty - 1);
+      else if (op === '+1') bankQty = Math.min(bankSel.maxQty, bankQty + 1);
+      else if (op === 'max') bankQty = bankSel.maxQty;
+      lastBankSig = '';
+      renderModernBank(b);
+    });
+  });
+  dom.rpgBankContent.querySelector('#btn-bank-move')?.addEventListener('click', () => {
+    if (!bankSel) return;
+    if (bankSel.from === 'bank') {
+      const r = state.wasmApi?.bankWithdraw?.(bankSel.slot, bankQty);
+      if (r === -1) showToast('Mochila cheia!');
+    } else {
+      const r = state.wasmApi?.bankDeposit?.(bankSel.slot, bankQty);
+      if (r === -1) showToast('Banco cheio!');
+    }
+    bankSel = null;
+    lastBankSig = '';
+  });
+}
+
+function pollModernTrade() {
+  const tr = state.wasmApi?.getTradeState?.();
+  if (!tr || !tr.open) {
+    if (openRpgWindows.has('trade')) {
+      openRpgWindows.delete('trade');
+      const idx = openRpgOrder.indexOf('trade');
+      if (idx >= 0) openRpgOrder.splice(idx, 1);
+      dom.winTrade?.classList.add('hidden');
+      lastTradeSig = '';
+    }
+    return;
+  }
+  const sig = JSON.stringify([tr.selfGold, tr.otherGold, tr.selfLocked, tr.canTrade, tr.otherYes, tr.selfItems?.length, tr.otherItems?.length, tr.bag?.length]);
+  if (!openRpgWindows.has('trade')) {
+    openRpgWindow('trade');
+    lastTradeSig = '';
+  }
+  if (sig === lastTradeSig) return;
+  lastTradeSig = sig;
+  renderModernTrade(tr);
+}
+
+function renderModernTrade(tr) {
+  if (!dom.rpgTradeContent) return;
+  dom.rpgTradeContent.innerHTML = `
+    <div class="rpg-trade-split">
+      <div class="rpg-trade-col">
+        <div class="rpg-trade-col-head"><span>Sua Oferta</span><span style="color:#f2c96b">${escapeHtml(tr.selfGold)} G</span></div>
+        <div class="gen-scroll">
+          ${(tr.selfItems || []).length === 0 ? '<div class="rpg-member-meta">Nenhum item ofertado</div>' : tr.selfItems.map((it) => `
+            <button class="rpg-shop-card" data-tr-rem="${it.slot}" type="button" title="Remover da troca">
+              <span class="rpg-shop-ico">${it.icon ? `<img alt="" data-ico-file="${escapeHtml(it.icon)}" />` : '📦'}${it.qty > 1 ? `<span class="rpg-shop-qty">${it.qty}</span>` : ''}</span>
+              <span class="rpg-shop-meta"><span class="rpg-shop-name">${escapeHtml(it.name)}</span><span class="rpg-shop-price">Toque p/ remover</span></span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="rpg-trade-col">
+        <div class="rpg-trade-col-head"><span>Outro Jogador ${tr.otherYes ? '✓' : ''}</span><span style="color:#f2c96b">${escapeHtml(tr.otherGold)} G</span></div>
+        <div class="gen-scroll">
+          ${(tr.otherItems || []).length === 0 ? '<div class="rpg-member-meta">Aguardando itens...</div>' : tr.otherItems.map((it) => `
+            <div class="rpg-shop-card">
+              <span class="rpg-shop-ico">${it.icon ? `<img alt="" data-ico-file="${escapeHtml(it.icon)}" />` : '📦'}${it.qty > 1 ? `<span class="rpg-shop-qty">${it.qty}</span>` : ''}</span>
+              <span class="rpg-shop-meta"><span class="rpg-shop-name">${escapeHtml(it.name)}</span><span class="rpg-shop-price">Qtd: ${it.qty}</span></span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+    ${!tr.selfLocked && (tr.bag || []).length > 0 ? `
+      <div class="gen-slots-row" style="max-height:58px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px">
+        ${tr.bag.map((it) => `
+          <button class="gen-slot-tile filled" data-tr-add="${it.slot}" data-tr-qty="${it.qty}" type="button" title="Adicionar ${escapeHtml(it.name)}">
+            ${it.icon ? `<img alt="" data-ico-file="${escapeHtml(it.icon)}" />` : ''}
+            <span>+${escapeHtml(it.name)}</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : ''}
+    <div class="gen-btn-bar">
+      ${!tr.selfLocked ? '<button id="btn-tr-gold" class="rpg-mini-act" type="button">Definir Ouro</button>' : ''}
+      <button id="btn-tr-cancel" class="rpg-mini-act danger" type="button">Cancelar</button>
+      ${!tr.selfLocked ? '<button id="btn-tr-lock" class="btn btn-brass btn-xs" style="width:auto;padding:0 12px;height:28px" type="button">Confirmar Itens</button>' : ''}
+      <button id="btn-tr-accept" class="btn btn-primary btn-xs" style="width:auto;padding:0 12px;height:28px" type="button"${tr.canTrade ? '' : ' disabled'}>Aceitar Troca</button>
+    </div>
+  `;
+  attachCardIcons(dom.rpgTradeContent);
+
+  dom.rpgTradeContent.querySelectorAll('[data-tr-add]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.wasmApi?.tradeAction?.('add_item', Number(b.getAttribute('data-tr-add')), Number(b.getAttribute('data-tr-qty')) || 1);
+      lastTradeSig = '';
+    });
+  });
+  dom.rpgTradeContent.querySelectorAll('[data-tr-rem]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.wasmApi?.tradeAction?.('remove_item', Number(b.getAttribute('data-tr-rem')), 0);
+      lastTradeSig = '';
+    });
+  });
+  dom.rpgTradeContent.querySelector('#btn-tr-gold')?.addEventListener('click', () => {
+    const v = window.prompt('Quantidade de Ouro para ofertar:', tr.selfGold || '0');
+    if (v !== null) {
+      state.wasmApi?.tradeAction?.('set_gold', Math.max(0, parseInt(v, 10) || 0), 0);
+      lastTradeSig = '';
+    }
+  });
+  dom.rpgTradeContent.querySelector('#btn-tr-lock')?.addEventListener('click', () => { state.wasmApi?.tradeAction?.('lock'); lastTradeSig = ''; });
+  dom.rpgTradeContent.querySelector('#btn-tr-accept')?.addEventListener('click', () => { state.wasmApi?.tradeAction?.('accept'); lastTradeSig = ''; });
+  dom.rpgTradeContent.querySelector('#btn-tr-cancel')?.addEventListener('click', () => { closeRpgWindow('trade'); });
+}
+
+function pollModernBooth() {
+  const bt = state.wasmApi?.getBoothState?.();
+  if (!bt || !bt.open) {
+    if (openRpgWindows.has('booth')) {
+      openRpgWindows.delete('booth');
+      const idx = openRpgOrder.indexOf('booth');
+      if (idx >= 0) openRpgOrder.splice(idx, 1);
+      dom.winBooth?.classList.add('hidden');
+      lastBoothSig = '';
+      boothSel = null;
+    }
+    return;
+  }
+  const sig = JSON.stringify([bt.isOwner, bt.isSetup, bt.boothName, bt.items?.length, boothSel?.slot, boothQty]);
+  if (!openRpgWindows.has('booth')) {
+    boothSel = null;
+    boothQty = 1;
+    openRpgWindow('booth');
+    lastBoothSig = '';
+  }
+  if (sig === lastBoothSig) return;
+  lastBoothSig = sig;
+  renderModernBooth(bt);
+}
+
+function renderModernBooth(bt) {
+  if (!dom.rpgBoothContent) return;
+  if (dom.rpgBoothTitle) {
+    dom.rpgBoothTitle.textContent = bt.boothName ? `Barraca · ${bt.boothName}` : `Barraca · ${bt.ownerName || 'Jogador'}`;
+  }
+  const items = bt.items || [];
+  dom.rpgBoothContent.innerHTML = `
+    ${bt.isOwner ? `
+      <div class="rpg-social-actionbar">
+        <input id="booth-name-in" class="rpg-social-input" type="text" maxlength="32" value="${escapeHtml(bt.boothName || '')}" placeholder="Nome da barraca..." />
+        <button id="btn-booth-toggle" class="btn btn-primary btn-xs" type="button">${bt.isSetup ? 'Fechar Barraca' : 'Abrir Barraca'}</button>
+      </div>
+    ` : ''}
+    <div class="rpg-item-grid-list">
+      ${items.length === 0 ? '<div class="rpg-empty">Nenhum item nesta barraca.</div>' : items.map((it) => `
+        <button class="rpg-shop-card${boothSel && boothSel.slot === it.slot ? ' selected' : ''}" data-booth-slot="${it.slot}" type="button">
+          <span class="rpg-shop-ico">${it.icon ? `<img alt="" data-ico-file="${escapeHtml(it.icon)}" />` : '📦'}${it.qty > 1 ? `<span class="rpg-shop-qty">${it.qty}</span>` : ''}</span>
+          <span class="rpg-shop-meta">
+            <span class="rpg-shop-name">${escapeHtml(it.name)}</span>
+            <span class="rpg-shop-price">${Number(it.price || 0).toLocaleString('pt-BR')} G</span>
+          </span>
+        </button>
+      `).join('')}
+    </div>
+    ${!bt.isOwner && boothSel ? `
+      <div class="rpg-shop-bar">
+        <div class="rpg-member-meta" style="color:#f8ecd2;font-weight:700">${escapeHtml(boothSel.name)} · <span style="color:#f2c96b">${Number(boothSel.price * boothQty).toLocaleString('pt-BR')} G</span></div>
+        <div class="rpg-qty-stepper">
+          ${boothSel.maxQty > 1 ? `
+            <button class="rpg-mini-act" data-btq="-1" type="button">−</button>
+            <input id="booth-qty-in" type="number" min="1" max="${boothSel.maxQty}" value="${boothQty}" />
+            <button class="rpg-mini-act" data-btq="+1" type="button">+</button>
+          ` : ''}
+          <button id="btn-booth-buy" class="btn btn-primary btn-xs" style="width:auto;padding:0 12px;height:28px" type="button">Comprar</button>
+        </div>
+      </div>
+    ` : ''}
+  `;
+  attachCardIcons(dom.rpgBoothContent);
+
+  dom.rpgBoothContent.querySelector('#btn-booth-toggle')?.addEventListener('click', () => {
+    const nm = dom.rpgBoothContent.querySelector('#booth-name-in')?.value || '';
+    state.wasmApi?.boothAction?.('set_name', nm, 0, 0);
+    state.wasmApi?.boothAction?.(bt.isSetup ? 'pull' : 'setup', '', 0, 0);
+    lastBoothSig = '';
+  });
+  dom.rpgBoothContent.querySelectorAll('[data-booth-slot]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const slot = Number(b.getAttribute('data-booth-slot'));
+      const it = items.find((x) => x.slot === slot);
+      if (!it) return;
+      boothSel = { slot: it.slot, name: it.name, price: it.price || 0, maxQty: Math.max(1, it.qty || 1) };
+      boothQty = 1;
+      lastBoothSig = '';
+      renderModernBooth(bt);
+    });
+  });
+  dom.rpgBoothContent.querySelectorAll('[data-btq]').forEach((b) => {
+    b.addEventListener('click', () => {
+      boothQty = b.getAttribute('data-btq') === '-1' ? Math.max(1, boothQty - 1) : Math.min(boothSel.maxQty, boothQty + 1);
+      lastBoothSig = '';
+      renderModernBooth(bt);
+    });
+  });
+  dom.rpgBoothContent.querySelector('#btn-booth-buy')?.addEventListener('click', () => {
+    if (!boothSel) return;
+    const r = state.wasmApi?.boothAction?.('buy', '', boothSel.slot, boothQty);
+    if (r === -1) showToast('Mochila cheia!');
+    boothSel = null;
+    lastBoothSig = '';
+  });
+}
+
+function pollModernActiveForms() {
+  const data = state.wasmApi?.getActiveFormsState?.();
+  if (!data) return;
+
+  // A. Universal System Modal (topmost active system modal!)
+  const modals = Array.isArray(data.modals) ? data.modals : [];
+  if (modals.length === 0) {
+    if (dom.modernSysModal && !dom.modernSysModal.classList.contains('hidden')) {
+      dom.modernSysModal.classList.add('hidden');
+      lastSysModalSig = '';
+    }
+  } else {
+    const topM = modals[modals.length - 1];
+    // Preserve active input focus while typing inside modal
+    const activeInModal = dom.modernSysModal?.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT';
+    const sig = JSON.stringify([topM.name, topM.labels, topM.buttons, topM.edits?.map((e) => [e.compIdx, e.name])]);
+    if (sig !== lastSysModalSig && !activeInModal) {
+      lastSysModalSig = sig;
+      renderModernSysModal(topM);
+    }
+    dom.modernSysModal?.classList.remove('hidden');
+  }
+
+  // B. Universal Generic CForm Mirror (ALL remaining native forms!)
+  const forms = Array.isArray(data.forms) ? data.forms : [];
+  const activeInGen = dom.genericFormsLayer?.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT';
+  const gSig = JSON.stringify(forms.map((f) => [f.name, f.pages, f.labels, f.checks, f.lists, f.slots, f.buttons, f.edits?.map((e) => [e.compIdx, e.name])]));
+  if (gSig !== lastGenericFormsSig && !activeInGen) {
+    lastGenericFormsSig = gSig;
+    renderGenericMirroredForms(forms);
+  }
+}
+
+function renderModernSysModal(m) {
+  if (!dom.modernSysTitle || !dom.modernSysBody || !dom.modernSysFooter) return;
+  dom.modernSysTitle.textContent = m.title || 'Aviso';
+  const texts = (m.labels || []).map((l) => l.text).filter(Boolean);
+  const edits = m.edits || [];
+  const buttons = m.buttons || [];
+
+  dom.modernSysBody.innerHTML = `
+    ${texts.length ? texts.map((t) => `<div>${formatNpcRichText(t)}</div>`).join('') : '<div>Confirmar ação?</div>'}
+    ${edits.map((ed) => `
+      <input class="rpg-social-input" data-sys-edit="${ed.compIdx}" type="${ed.isPass ? 'password' : (ed.isNum ? 'number' : 'text')}" value="${escapeHtml(ed.value || '')}" placeholder="Digite aqui..." />
+    `).join('')}
+  `;
+
+  dom.modernSysFooter.innerHTML = buttons.length
+    ? buttons.map((b) => `<button class="btn ${b.primary ? 'btn-primary' : 'btn-ghost'} btn-xs" data-sys-btn="${b.compIdx}" type="button"${b.enabled ? '' : ' disabled'}>${escapeHtml(b.label)}</button>`).join('')
+    : '<button class="btn btn-primary btn-xs" data-sys-close="1" type="button">OK</button>';
+
+  dom.modernSysBody.querySelectorAll('[data-sys-edit]').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      state.wasmApi?.formAction?.(m.name, 'set_edit', Number(inp.getAttribute('data-sys-edit')), 0, inp.value);
+    });
+  });
+  dom.modernSysFooter.querySelectorAll('[data-sys-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      // Push latest input values right before clicking confirm
+      dom.modernSysBody.querySelectorAll('[data-sys-edit]').forEach((inp) => {
+        state.wasmApi?.formAction?.(m.name, 'set_edit', Number(inp.getAttribute('data-sys-edit')), 0, inp.value);
+      });
+      state.wasmApi?.formAction?.(m.name, 'click_btn', Number(btn.getAttribute('data-sys-btn')), 0, '');
+      lastSysModalSig = '';
+    });
+  });
+  dom.modernSysFooter.querySelector('[data-sys-close]')?.addEventListener('click', () => {
+    state.wasmApi?.formAction?.(m.name, 'close', 0, 0, '');
+    lastSysModalSig = '';
+  });
+}
+
+function renderGenericMirroredForms(forms) {
+  const layer = dom.genericFormsLayer;
+  if (!layer) return;
+  if (!forms || forms.length === 0) {
+    layer.innerHTML = '';
+    genericPickSlotCtx = null;
+    return;
+  }
+
+  layer.innerHTML = '';
+  for (const f of forms) {
+    const sec = document.createElement('section');
+    sec.className = 'rpg-float-win rpg-win-generic';
+    sec.setAttribute('role', 'dialog');
+    sec.setAttribute('aria-label', f.title || f.name);
+    const hasOneSlots = (f.slots || []).some((s) => s.kind === 'one');
+    const bagItems = (genericPickSlotCtx && genericPickSlotCtx.formName === f.name)
+      ? (state.wasmApi?.getBagState?.()?.bag || [])
+      : [];
+
+    sec.innerHTML = `
+      <header class="rpg-win-header">
+        <div class="rpg-win-title">
+          <span class="rpg-win-crest" aria-hidden="true">✦</span>
+          <h3>${escapeHtml(f.title || f.name)}</h3>
+        </div>
+        <button class="rpg-win-close" data-gen-close="1" type="button" aria-label="Fechar">×</button>
+      </header>
+      <div class="rpg-win-body rpg-generic-body">
+        <div class="gen-scroll">
+          ${(f.pages || []).map((pg) => `
+            <div class="rpg-social-tabs">
+              ${(pg.titles || []).map((t, ti) => `<button class="rpg-filter-pill${ti === pg.active ? ' active' : ''}" data-gen-page="${pg.compIdx}" data-gen-pidx="${ti}" type="button">${escapeHtml(t)}</button>`).join('')}
+            </div>
+          `).join('')}
+          ${(f.labels || []).length ? `<div class="npc-speech-box">${f.labels.map((l) => `<div>${formatNpcRichText(l.text)}</div>`).join('')}</div>` : ''}
+          ${(f.bars || []).map((pb) => `<div class="mtf-hp-track"><div class="mtf-hp-fill" style="width:${Math.max(0, Math.min(100, pb.pos * 100))}%"></div></div>`).join('')}
+          ${(f.edits || []).map((ed) => `
+            <input class="rpg-social-input" data-gen-edit="${ed.compIdx}" type="${ed.isPass ? 'password' : (ed.isNum ? 'number' : 'text')}" value="${escapeHtml(ed.value || '')}" placeholder="${escapeHtml(ed.name || 'Digite...')}" />
+          `).join('')}
+          ${(f.checks || []).map((ck) => `
+            <label class="gen-check-row"><input type="checkbox" data-gen-chk="${ck.compIdx}"${ck.checked ? ' checked' : ''} /><span>${escapeHtml(ck.label)}</span></label>
+          `).join('')}
+          ${(f.slots || []).length ? `
+            <div class="gen-slots-row">
+              ${f.slots.map((sl) => `
+                <button class="gen-slot-tile${sl.itemName ? ' filled' : ''}" data-gen-slot-comp="${sl.compIdx}" data-gen-slot-kind="${sl.kind}" data-gen-slot-filled="${sl.itemName ? '1' : '0'}" type="button">
+                  ${sl.icon ? `<img alt="" data-ico-file="${escapeHtml(sl.icon)}" />` : (sl.kind === 'one' ? '+' : '📦')}
+                  <span>${escapeHtml(sl.itemName || sl.name || 'Slot')}${sl.qty > 1 ? ` ×${sl.qty}` : ''}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${hasOneSlots && genericPickSlotCtx && genericPickSlotCtx.formName === f.name ? `
+            <div class="npc-sec-label">Escolha um item da mochila para colocar no slot:</div>
+            <div class="gen-slots-row">
+              ${bagItems.length === 0 ? '<div class="rpg-member-meta">Mochila vazia.</div>' : bagItems.map((bi) => `
+                <button class="gen-slot-tile filled" data-gen-bag-put="${bi.slot}" type="button">
+                  ${bi.icon ? `<img alt="" data-ico-file="${escapeHtml(bi.icon)}" />` : ''}
+                  <span>${escapeHtml(bi.name)}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${(f.lists || []).map((ls) => `
+            <div class="npc-option-list">
+              ${(ls.rows || []).map((r) => `
+                <button class="npc-opt-btn${r.idx === ls.selected ? ' active' : ''}" data-gen-list="${ls.compIdx}" data-gen-row="${r.idx}" type="button">
+                  <span class="npc-opt-left"><span>${formatNpcRichText(r.text)}</span></span>
+                  <span class="npc-opt-chev">›</span>
+                </button>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+        ${(f.buttons || []).length ? `
+          <div class="gen-btn-bar">
+            ${f.buttons.map((b) => `<button class="btn ${b.primary ? 'btn-primary' : 'btn-ghost'} btn-xs" style="width:auto;padding:0 12px;height:28px" data-gen-btn="${b.compIdx}" type="button"${b.enabled ? '' : ' disabled'}>${escapeHtml(b.label)}</button>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+    attachCardIcons(sec);
+
+    sec.querySelector('[data-gen-close]')?.addEventListener('click', () => {
+      state.wasmApi?.formAction?.(f.name, 'close', 0, 0, '');
+      lastGenericFormsSig = '';
+    });
+    sec.querySelectorAll('[data-gen-page]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.wasmApi?.formAction?.(f.name, 'select_page', Number(b.getAttribute('data-gen-page')), Number(b.getAttribute('data-gen-pidx')), '');
+        lastGenericFormsSig = '';
+      });
+    });
+    sec.querySelectorAll('[data-gen-edit]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        state.wasmApi?.formAction?.(f.name, 'set_edit', Number(inp.getAttribute('data-gen-edit')), 0, inp.value);
+      });
+    });
+    sec.querySelectorAll('[data-gen-chk]').forEach((ck) => {
+      ck.addEventListener('change', () => {
+        state.wasmApi?.formAction?.(f.name, 'toggle_check', Number(ck.getAttribute('data-gen-chk')), 0, '');
+        lastGenericFormsSig = '';
+      });
+    });
+    sec.querySelectorAll('[data-gen-list]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.wasmApi?.formAction?.(f.name, 'select_list', Number(b.getAttribute('data-gen-list')), Number(b.getAttribute('data-gen-row')), '');
+        lastGenericFormsSig = '';
+      });
+    });
+    sec.querySelectorAll('[data-gen-slot-comp]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (b.getAttribute('data-gen-slot-kind') !== 'one') return;
+        const cIdx = Number(b.getAttribute('data-gen-slot-comp'));
+        if (b.getAttribute('data-gen-slot-filled') === '1') {
+          state.wasmApi?.formAction?.(f.name, 'clear_slot', cIdx, 0, '');
+          genericPickSlotCtx = null;
+        } else {
+          genericPickSlotCtx = { formName: f.name, compIdx: cIdx };
+        }
+        lastGenericFormsSig = '';
+        renderGenericMirroredForms(forms);
+      });
+    });
+    sec.querySelectorAll('[data-gen-bag-put]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!genericPickSlotCtx) return;
+        state.wasmApi?.formAction?.(f.name, 'put_bag_item', genericPickSlotCtx.compIdx, Number(b.getAttribute('data-gen-bag-put')), '');
+        genericPickSlotCtx = null;
+        lastGenericFormsSig = '';
+      });
+    });
+    sec.querySelectorAll('[data-gen-btn]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sec.querySelectorAll('[data-gen-edit]').forEach((inp) => {
+          state.wasmApi?.formAction?.(f.name, 'set_edit', Number(inp.getAttribute('data-gen-edit')), 0, inp.value);
+        });
+        state.wasmApi?.formAction?.(f.name, 'click_btn', Number(b.getAttribute('data-gen-btn')), 0, '');
+        lastGenericFormsSig = '';
+      });
+    });
+
+    layer.appendChild(sec);
+  }
+}
+
 function renderRpgGuild() {
   if (!dom.rpgGuildContent) return;
   const g = state.wasmApi?.getGuildState?.();
@@ -6923,6 +7762,12 @@ function wireMobileRpgModal() {
     showToast(`Pedido de amizade enviado para ${name}`);
     dom.rpgSocialInput.value = '';
   });
+  dom.mtfClear?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.wasmApi?.clearTarget?.();
+    dom.modernTargetFrame?.classList.add('hidden');
+  });
   document.getElementById('rpg-social-form')?.addEventListener('submit', (ev) => {
     ev.preventDefault();
     if (mobRpgSocialTab === 'friends') dom.btnSocialFriendAdd?.click();
@@ -7089,6 +7934,10 @@ const MODERN_MENU_BOUNDS = {
   friends:  { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winSocial },
   guild:    { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winGuild },
   npctalk:  { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winNpcTalk },
+  npcshop:  { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winNpcShop },
+  bank:     { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winBank },
+  trade:    { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winTrade },
+  booth:    { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winBooth },
   settings: { mode: 'scale', minScale: 0.62, maxScale: 1.35, modal: true,  getEl: () => dom.settingsCard },
   fullmap:  { mode: 'box',   minW: 320, minH: 220, modal: true,  getEl: () => dom.fullmapCard },
 };

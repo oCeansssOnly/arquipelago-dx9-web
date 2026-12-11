@@ -6605,3 +6605,417 @@ body.is-mobile .rpg-win-npctalk {
   padding: 0 14px;
   font-size: 0.78rem;
 }
+
+/* ==========================================================================
+   Modern Shop, Bank, Trade, Booth, Target Frame, System Modal & Universal CForm Mirror
+   ========================================================================== */
+.rpg-win-shop,
+.rpg-win-bank,
+.rpg-win-trade,
+.rpg-win-booth,
+.rpg-win-generic {
+  width: min(500px, 88vw);
+  height: min(410px, 80vh);
+  top: max(46px, calc(50vh - 205px));
+  left: max(12px, calc(50vw - 250px));
+}
+
+body.is-mobile .rpg-win-shop,
+body.is-mobile .rpg-win-bank,
+body.is-mobile .rpg-win-trade,
+body.is-mobile .rpg-win-booth,
+body.is-mobile .rpg-win-generic {
+  width: min(490px, 76vw);
+  height: min(338px, 82vh);
+  top: max(36px, calc(50vh - 169px));
+  left: max(12px, calc(50vw - 245px));
+}
+
+.rpg-win-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rpg-shop-body,
+.rpg-bank-body,
+.rpg-trade-body,
+.rpg-booth-body,
+.rpg-generic-body {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1;
+}
+
+.rpg-shop-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.rpg-item-grid-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  align-content: start;
+  padding-right: 2px;
+}
+
+.rpg-shop-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(216, 169, 75, 0.26);
+  background: rgba(16, 18, 24, 0.9);
+  color: #f6ead0;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.rpg-shop-card:hover,
+.rpg-shop-card.selected {
+  border-color: #f4d284;
+  background: rgba(64, 50, 24, 0.72);
+}
+
+.rpg-shop-ico {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid rgba(216, 169, 75, 0.42);
+  background: rgba(8, 9, 13, 0.92);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.rpg-shop-ico img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.rpg-shop-qty {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff6d6;
+  text-shadow: 0 1px 3px #000;
+}
+
+.rpg-shop-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rpg-shop-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #f9eed4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rpg-shop-price {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #f2c96b;
+}
+
+.rpg-shop-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(20, 22, 28, 0.94);
+  border: 1px solid rgba(216, 169, 75, 0.38);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.rpg-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rpg-qty-stepper input {
+  width: 48px;
+  height: 26px;
+  text-align: center;
+  border-radius: 6px;
+  border: 1px solid rgba(216, 169, 75, 0.4);
+  background: rgba(8, 10, 14, 0.9);
+  color: #fff3d2;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.rpg-trade-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.rpg-trade-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(14, 16, 22, 0.85);
+  border: 1px solid rgba(216, 169, 75, 0.24);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rpg-trade-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #f4dca0;
+}
+
+.modern-generic-forms-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 54;
+}
+
+.modern-generic-forms-layer > .rpg-float-win {
+  pointer-events: auto;
+}
+
+.gen-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.gen-slots-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gen-slot-tile {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px dashed rgba(216, 169, 75, 0.45);
+  background: rgba(14, 16, 22, 0.9);
+  color: #e6d7b4;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gen-slot-tile.filled {
+  border-style: solid;
+  border-color: rgba(242, 198, 96, 0.78);
+}
+
+.gen-slot-tile img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.gen-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #efe4cb;
+  cursor: pointer;
+}
+
+.gen-btn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(216, 169, 75, 0.22);
+  flex-shrink: 0;
+}
+
+/* Modern Target Frame (Top-Center) */
+.modern-target-frame {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  min-width: 196px;
+  max-width: 260px;
+  padding: 6px 10px 7px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(28, 24, 18, 0.94), rgba(12, 13, 17, 0.97));
+  border: 1.5px solid rgba(226, 188, 102, 0.84);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.mtf-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mtf-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fff3d4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mtf-lv {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(226, 188, 102, 0.2);
+  border: 1px solid rgba(226, 188, 102, 0.55);
+  color: #fae19e;
+}
+
+.mtf-clear {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 188, 102, 0.45);
+  background: rgba(40, 32, 22, 0.9);
+  color: #f8e5b8;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mtf-hp-track {
+  position: relative;
+  height: 13px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.mtf-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b5242b, #e84b4b);
+  transition: width 0.14s ease;
+}
+
+.mtf-hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+
+.mtf-player-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.mtf-player-acts .rpg-mini-act {
+  flex: 1;
+  height: 22px;
+  padding: 0 5px;
+  font-size: 0.64rem;
+}
+
+/* Universal Modern System Modal */
+.modern-sys-card {
+  width: min(380px, 88vw);
+  max-height: 84vh;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(28, 24, 18, 0.97), rgba(12, 13, 17, 0.98));
+  border: 1.6px solid rgba(226, 188, 102, 0.88);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modern-sys-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  color: #efe5cf;
+  font-size: 0.84rem;
+  line-height: 1.48;
+}
+
+.modern-sys-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px 13px;
+  border-top: 1px solid rgba(216, 169, 75, 0.22);
+}
+
+.modern-sys-footer .btn {
+  width: auto !important;
+  min-width: 88px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 0.8rem;
+}
