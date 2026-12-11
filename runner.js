@@ -2850,13 +2850,19 @@ function installInputBridge() {
     openMobileKeyboardBar('Digite no chat...', true);
   });
 
-  // --- Bottom-Center Social Hub Orb + Popover ---
+  // --- Bottom-Center Social Hub Orb + Popover (adaptive up/down opening!) ---
   dom.btnMobSocialHub?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     const isHidden = dom.mobSocialPopover?.classList.toggle('hidden');
     dom.btnMobSocialHub.classList.toggle('active', !isHidden);
     dom.btnMobSocialHub.setAttribute('aria-expanded', String(!isHidden));
+    if (!isHidden && dom.mobSocialPopover) {
+      const br = dom.btnMobSocialHub.getBoundingClientRect();
+      const openDown = br.top < 145;
+      dom.mobSocialPopover.style.bottom = openDown ? 'auto' : '50px';
+      dom.mobSocialPopover.style.top = openDown ? '50px' : 'auto';
+    }
   });
 
   dom.btnMobPlayerMenuPop?.addEventListener('click', (ev) => {
@@ -2984,13 +2990,104 @@ function installInputBridge() {
     if (dom.setTouchHud) dom.setTouchHud.checked = true;
   });
 
-  // --- Buffs & Extras Fan Toggle (slots 6-11) ---
+  // --- Buffs & Extras Adaptive Tray Placement (always follows Buffs Orb wherever user placed it!) ---
+  function positionMobExtraTray() {
+    const tray = dom.mobExtraTray;
+    const btn = dom.btnMobExtraFan;
+    if (!tray || !btn || tray.classList.contains('hidden')) return;
+
+    const vw = window.innerWidth || 915;
+    const vh = window.innerHeight || 411;
+    const gap = 8;
+    const pad = 8;
+    const btnR = btn.getBoundingClientRect();
+    if (!btnR || (btnR.width === 0 && btnR.height === 0)) return;
+
+    const isVert = tray.classList.contains('hud-vertical');
+    const trayW = tray.offsetWidth || (isVert ? 50 : 268);
+    const trayH = tray.offsetHeight || (isVert ? 268 : 50);
+    const btnCx = btnR.left + btnR.width * 0.5;
+    const btnCy = btnR.top + btnR.height * 0.5;
+
+    let left = 0;
+    let top = 0;
+
+    if (!isVert) {
+      // Horizontal tray: open toward screen interior (right if button is on left half, left if on right half)
+      const preferRight = btnCx < vw * 0.5;
+      const rightX = btnR.right + gap;
+      const leftX = btnR.left - trayW - gap;
+      if (preferRight) {
+        if (rightX + trayW <= vw - pad) {
+          left = rightX;
+          top = btnCy - trayH * 0.5;
+        } else if (leftX >= pad) {
+          left = leftX;
+          top = btnCy - trayH * 0.5;
+        } else {
+          left = btnCx - trayW * 0.5;
+          top = (btnCy >= vh * 0.5) ? (btnR.top - trayH - gap) : (btnR.bottom + gap);
+        }
+      } else {
+        if (leftX >= pad) {
+          left = leftX;
+          top = btnCy - trayH * 0.5;
+        } else if (rightX + trayW <= vw - pad) {
+          left = rightX;
+          top = btnCy - trayH * 0.5;
+        } else {
+          left = btnCx - trayW * 0.5;
+          top = (btnCy >= vh * 0.5) ? (btnR.top - trayH - gap) : (btnR.bottom + gap);
+        }
+      }
+    } else {
+      // Vertical tray: open above if button is in lower half, below if in upper half
+      left = btnCx - trayW * 0.5;
+      const preferUp = btnCy >= vh * 0.5;
+      const upY = btnR.top - trayH - gap;
+      const downY = btnR.bottom + gap;
+      if (preferUp) {
+        top = (upY >= pad) ? upY : ((downY + trayH <= vh - pad) ? downY : pad);
+      } else {
+        top = (downY + trayH <= vh - pad) ? downY : ((upY >= pad) ? upY : (vh - trayH - pad));
+      }
+    }
+
+    // Clamp cleanly inside viewport
+    left = Math.max(pad, Math.min(vw - trayW - pad, left));
+    top = Math.max(pad, Math.min(vh - trayH - pad, top));
+
+    // Avoid overlapping the Modern Minimap if visible
+    const mm = dom.modernMinimap;
+    if (mm && !mm.classList.contains('hidden')) {
+      const mmR = mm.getBoundingClientRect();
+      const hitsMm = (left < mmR.right + 4) && (left + trayW > mmR.left - 4) && (top < mmR.bottom + 4) && (top + trayH > mmR.top - 4);
+      if (hitsMm) {
+        if (mmR.bottom + gap + trayH <= vh - pad) {
+          top = mmR.bottom + gap;
+        } else if (mmR.left - gap - trayW >= pad) {
+          left = mmR.left - gap - trayW;
+        }
+      }
+    }
+
+    tray.style.left = `${Math.round(left)}px`;
+    tray.style.top = `${Math.round(top)}px`;
+    tray.style.right = 'auto';
+    tray.style.bottom = 'auto';
+  }
+  window.addEventListener('resize', positionMobExtraTray);
+
+  // --- Buffs & Extras Fan Toggle (slots 15-20) ---
   dom.btnMobExtraFan?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     const isHidden = dom.mobExtraTray?.classList.toggle('hidden');
     dom.btnMobExtraFan.classList.toggle('active', !isHidden);
     dom.btnMobExtraFan.setAttribute('aria-expanded', String(!isHidden));
+    if (!isHidden) {
+      positionMobExtraTray();
+    }
   });
 
   // --- Native 1-Tap Quick-Assign Slot Picker (Skills & Bag Items with Real PNG Icons!) ---

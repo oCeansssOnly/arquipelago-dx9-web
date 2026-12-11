@@ -5900,12 +5900,11 @@ body.is-mobile .mob-attack-btn {
   border-color: rgba(244, 198, 102, 0.9) !important;
 }
 
-/* Expandable Buffs & Quick-Potions Tray opening cleanly to the LEFT of Buffs Orb (well below minimap!) */
+/* Expandable Buffs & Quick-Potions Tray — positioned adaptively next to Buffs Orb by JS! */
 body.is-mobile .mob-extra-tray {
   position: fixed !important;
-  right: calc(134px + var(--safe-right)) !important;
-  bottom: calc(108px + var(--safe-bottom)) !important;
-  top: auto !important;
+  right: auto;
+  bottom: auto;
   z-index: 44 !important;
   display: flex;
   align-items: center;
