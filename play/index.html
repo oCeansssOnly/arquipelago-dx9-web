@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../style.css?v=20261211d" />
+  <link rel="stylesheet" href="../style.css?v=20261211e" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -45,7 +45,7 @@
 
   <!-- Top HUD Utility Bar (Desktop: sleek top-center pill; Mobile: minimal top-left telemetry) -->
   <div id="hud-corner" class="hidden">
-    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v19)">
+    <div id="hud-stats" class="hud-stats" title="Estatísticas do cliente (build v20)">
       <span><strong id="hud-fps">--</strong> FPS</span>
       <span id="hud-frame-ms" title="Tempo médio por frame">--ms</span>
       <span><strong id="hud-ping">--</strong> ms</span>
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v19</span>
+      <span style="opacity:.55;font-size:.6rem">v20</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -555,12 +555,12 @@
     </div>
   </div>
 
-  <!-- Native-Styled Pirate-RPG Mobile HUD (Direct 1-Tap RPG Dock + Combat/Potion/Buff System) -->
+  <!-- Native-Styled Pirate-RPG Mobile HUD v20 (Icon-First Circular Medallions + 3-Page Skill Pill + Radiant Combat Cluster) -->
   <div id="touch-overlay" class="hidden" aria-label="HUD Mobile">
     <!-- Floating container for undocked individual shortcut buttons -->
     <div id="mob-floating-dock-layer" class="mob-floating-dock-layer"></div>
 
-    <!-- Bottom-Left: 360° Virtual Analog Joystick -->
+    <!-- Bottom-Left: 360° Virtual Analog Joystick + Compact Chat Icon Orb -->
     <div id="mobile-joystick" class="joy-zone" aria-label="Direcional analógico">
       <div class="joy-base">
         <div class="joy-ring"></div>
@@ -568,116 +568,118 @@
       </div>
     </div>
 
-    <!-- Top-Right Direct 1-Tap Pirate-RPG Dock (seamlessly docked beside the Minimap; every button is reorderable & undockable in HUD Editor!) -->
+    <button id="btn-mob-chat-orb" class="mob-chat-orb" type="button" title="Chat" aria-label="Abrir Chat">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span id="mob-chat-badge" class="mob-chat-badge hidden">0</span>
+    </button>
+
+    <!-- Top-Right Circular Icon-First Medallion Dock (seamlessly left of Minimap; reorderable & undockable in HUD Editor!) -->
     <div id="mob-top-cluster" class="mob-top-cluster" data-hud-id="mob-dock" data-hud-label="Barra de Menus" role="toolbar" aria-label="Atalhos do jogo">
-      <button id="btn-mob-close-popup" class="mob-rpg-tile mob-rpg-close hidden" type="button" title="Fechar janela">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        <span>Fechar</span>
+      <button id="btn-mob-close-popup" class="mob-rpg-tile mob-rpg-close hidden" type="button" title="Fechar janela" aria-label="Fechar janela">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
-      <button class="mob-rpg-tile" data-dock-item="bag" data-win-toggle="bag" data-win-bit="1" type="button" title="Bolsa">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg>
-        <span>Bolsa</span>
+      <button class="mob-rpg-tile" data-dock-item="bag" data-win-toggle="bag" data-win-bit="1" type="button" title="Bolsa" aria-label="Bolsa">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M10 13h4"/></svg>
       </button>
-      <button class="mob-rpg-tile" data-dock-item="status" data-win-toggle="status" data-win-bit="2" type="button" title="Status">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>
-        <span>Status</span>
+      <button class="mob-rpg-tile" data-dock-item="status" data-win-toggle="status" data-win-bit="2" type="button" title="Status" aria-label="Status">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>
       </button>
-      <button class="mob-rpg-tile" data-dock-item="skills" data-win-toggle="skills" data-win-bit="4" type="button" title="Skills">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
-        <span>Skills</span>
+      <button class="mob-rpg-tile" data-dock-item="skills" data-win-toggle="skills" data-win-bit="4" type="button" title="Skills" aria-label="Skills">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
       </button>
-      <button class="mob-rpg-tile" data-dock-item="quests" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-        <span>Quests</span>
+      <button class="mob-rpg-tile" data-dock-item="quests" data-win-toggle="quests" data-win-bit="8" type="button" title="Quests" aria-label="Quests">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
       </button>
-      <button class="mob-rpg-tile" data-dock-item="friends" data-win-toggle="friends" data-win-bit="64" type="button" title="Amigos / Grupo">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>Social</span>
-      </button>
-      <button class="mob-rpg-tile" data-dock-item="guild" data-win-toggle="guild" data-win-bit="128" type="button" title="Guilda">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-        <span>Guilda</span>
-      </button>
-      <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="Configurações">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Config</span>
+      <button id="btn-mob-settings" class="mob-rpg-tile" data-dock-item="settings" type="button" title="Configurações" aria-label="Configurações">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
 
-    <!-- Bottom-Right: Native Mobile MMORPG Combat Arc + Dedicated Quick-Potions + Expandable Buffs Fan -->
-    <div id="mobile-action-pad" class="mob-action-pad" aria-label="Combate, Poções e Buffs">
-      <!-- Expandable Buffs & Extras Tray (slots 6-11: Buffs, Mount, Tickets, Secondary Skills) -->
-      <div id="mob-extra-tray" class="mob-extra-tray hidden" role="group" aria-label="Buffs e utilidades">
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="6" data-slot-role="buff" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="7" data-slot-role="buff" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="8" data-slot-role="buff" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="9" data-slot-role="buff" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="10" data-slot-role="buff" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="11" data-slot-role="buff" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+    <!-- Bottom-Center: Social/Party Hub Orb + 3-Page Horizontal 5-Slot Luminous Gold Skill Pill Bar -->
+    <div id="mob-skill-dock" class="mob-skill-dock" aria-label="Barra de habilidades e social">
+      <div id="mob-social-wrap" class="mob-social-wrap">
+        <div id="mob-social-popover" class="mob-social-popover hidden" role="menu" aria-label="Social e Guilda">
+          <button class="mob-social-pop-btn" data-win-toggle="friends" data-win-bit="64" type="button" title="Amigos / Grupo" aria-label="Amigos e Grupo">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
+          <button class="mob-social-pop-btn" data-win-toggle="guild" data-win-bit="128" type="button" title="Guilda" aria-label="Guilda">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          </button>
+          <button id="btn-mob-player-menu-pop" class="mob-social-pop-btn hidden" type="button" title="Interagir com Jogador" aria-label="Interagir com Jogador">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </button>
+        </div>
+        <button id="btn-mob-social-hub" class="mob-social-orb" type="button" title="Social / Grupo / Guilda" aria-label="Social e Grupo" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6.5 1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm13 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 13.8c-2.67 0-5.5 1.34-5.5 3.4V19h11v-1.8c0-2.06-2.83-3.4-5.5-3.4zm-6.8.9c-1.8.2-3.7 1.1-3.7 2.6V19H5v-1.8c0-.95.38-1.8 1.05-2.46-.28-.03-.56-.04-.85-.04zm13.6 0c-.29 0-.57.01-.85.04.67.66 1.05 1.51 1.05 2.46V19h3.5v-1.7c0-1.5-1.9-2.4-3.7-2.6z"/></svg>
+          <svg class="mob-social-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
       </div>
 
-      <!-- Subtle Buffs / Extras Fan Toggle Orb -->
-      <button id="btn-mob-extra-fan" class="mob-extra-trigger" type="button" title="Buffs e Atalhos Extras" aria-expanded="false">
-        <span class="extra-star"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg></span>
-        <span class="extra-lbl">Buffs</span>
-        <span id="mob-extra-count" class="extra-badge hidden">0</span>
+      <div id="mob-skill-bar-wrap" class="mob-skill-bar-wrap">
+        <div id="mob-skill-pages" class="mob-skill-pages" role="tablist" aria-label="Páginas de habilidades">
+          <button class="mob-page-dot active" data-skill-page="0" type="button" title="Página 1 (F1–F5)">1</button>
+          <button class="mob-page-dot" data-skill-page="1" type="button" title="Página 2 (F6–F10)">2</button>
+          <button class="mob-page-dot" data-skill-page="2" type="button" title="Página 3 (Extras)">3</button>
+        </div>
+        <div id="mob-skill-pill" class="mob-skill-pill">
+          <button id="btn-mob-page-prev" class="mob-pill-nav" type="button" title="Página anterior" aria-label="Página anterior">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="mob-slot-btn mob-bar-slot" data-bar-pos="0" data-fast-slot="0" data-slot-role="skill" type="button" aria-label="Atalho 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+          <button class="mob-slot-btn mob-bar-slot" data-bar-pos="1" data-fast-slot="1" data-slot-role="skill" type="button" aria-label="Atalho 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+          <button class="mob-slot-btn mob-bar-slot" data-bar-pos="2" data-fast-slot="2" data-slot-role="skill" type="button" aria-label="Atalho 3"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+          <button class="mob-slot-btn mob-bar-slot" data-bar-pos="3" data-fast-slot="3" data-slot-role="skill" type="button" aria-label="Atalho 4"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+          <button class="mob-slot-btn mob-bar-slot" data-bar-pos="4" data-fast-slot="4" data-slot-role="skill" type="button" aria-label="Atalho 5"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+          <button id="btn-mob-page-next" class="mob-pill-nav" type="button" title="Próxima página" aria-label="Próxima página">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Radiant Gold Attack Orb + 4 Iconic Action Orbs (Icon-Only, Dynamic Context) -->
+    <div id="mobile-action-pad" class="mob-action-pad" aria-label="Combate e ações">
+      <!-- Expandable Buffs & Quick-Potions Tray (real slots 15-20 — zero conflict with pages 1-3!) -->
+      <div id="mob-extra-tray" class="mob-extra-tray hidden" role="group" aria-label="Buffs e utilidades">
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="15" data-slot-role="buff" type="button" aria-label="Buff 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="16" data-slot-role="buff" type="button" aria-label="Buff 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="17" data-slot-role="buff" type="button" aria-label="Buff 3"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="18" data-slot-role="buff" type="button" aria-label="Buff 4"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="19" data-slot-role="potion" type="button" aria-label="Poção 1"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-hp">+</span><span class="sk-qty"></span></button>
+        <button class="mob-slot-btn mob-extra-slot" data-fast-slot="20" data-slot-role="potion" type="button" aria-label="Poção 2"><img class="sk-ico hidden" alt="" /><span class="sk-plus pot-sp">+</span><span class="sk-qty"></span></button>
+      </div>
+
+      <!-- Arc Top: Buffs / Quick-Extras Sparkle Orb (Icon-Only!) -->
+      <button id="btn-mob-extra-fan" class="mob-extra-trigger mob-arc-orb mob-arc-buffs" type="button" title="Buffs e Poções Rápidas" aria-label="Buffs" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <span id="mob-extra-count" class="mob-dyn-badge hidden">0</span>
       </button>
 
-      <!-- Always-Visible Quick-Potion / Consumable Sockets (slots 4-5: HP / SP — never hidden on another page!) -->
-      <button class="mob-slot-btn mob-potion-btn mob-p1" data-fast-slot="4" data-slot-role="potion" type="button" title="Poção Rápida 1 (toque p/ equipar)">
-        <img class="sk-ico hidden" alt="" />
-        <span class="sk-plus pot-hp">HP+</span>
-        <span class="sk-qty"></span>
-      </button>
-      <button class="mob-slot-btn mob-potion-btn mob-p2" data-fast-slot="5" data-slot-role="potion" type="button" title="Poção Rápida 2 (toque p/ equipar)">
-        <img class="sk-ico hidden" alt="" />
-        <span class="sk-plus pot-sp">SP+</span>
-        <span class="sk-qty"></span>
+      <!-- Arc Upper-Right: Dynamic Contextual Focus / Loot / Talk / Player Orb (Icon-Only!) -->
+      <button id="btn-mob-context" class="mob-dyn-btn mob-arc-orb mob-arc-context dyn-inactive" type="button" title="Interagir / Pegar / Falar / Focar" aria-label="Ação Contextual">
+        <span id="mob-context-ico" class="mob-orb-ico" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="2.2"/></svg>
+        </span>
+        <span id="mob-context-badge" class="mob-dyn-badge hidden">1</span>
       </button>
 
-      <!-- Primary 4-Skill Combat Thumb Arc (slots 0-3 — 1-tap to cast, 1-tap empty or long-press to equip!) -->
-      <button class="mob-slot-btn mob-skill-btn mob-c1" data-fast-slot="0" data-slot-role="skill" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-      <button class="mob-slot-btn mob-skill-btn mob-c2" data-fast-slot="1" data-slot-role="skill" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-      <button class="mob-slot-btn mob-skill-btn mob-c3" data-fast-slot="2" data-slot-role="skill" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-      <button class="mob-slot-btn mob-skill-btn mob-c4" data-fast-slot="3" data-slot-role="skill" type="button"><img class="sk-ico hidden" alt="" /><span class="sk-plus">+</span><span class="sk-qty"></span></button>
-
-      <!-- Always-Available Utility Action on Land: Sit / Stand (Insert) -->
-      <button id="btn-mob-sit" class="mob-util-orb mob-sit-btn" type="button" title="Sentar / Levantar (Regenerar HP/SP)">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M9 10h6l1.5 5H19"/><path d="M9 10l-2 5h7"/><path d="M6 20h12"/></svg>
-        <span class="mob-util-lbl">Sentar</span>
+      <!-- Arc Mid-Right: Sit / Stand (morphs to Ship Info icon when sailing — Icon-Only!) -->
+      <button id="btn-mob-sit" class="mob-util-orb mob-arc-orb mob-arc-sit" type="button" title="Sentar / Levantar" aria-label="Sentar ou Levantar">
+        <span id="mob-sit-ico" class="mob-orb-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.2"/><path d="M9.5 10.5h5l1.5 4.5H19"/><path d="M9.5 10.5l-2 4.5h6.5"/><path d="M6 19.5h12"/></svg>
+        </span>
       </button>
 
-      <!-- Dynamic Contextual Buttons (ONLY appear when the occasion occurs — customizable in HUD Editor!) -->
-      <button id="btn-mob-cycle-target" class="mob-dyn-btn mob-dyn-target dyn-inactive" type="button" title="Trocar Alvo (próximo inimigo)">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
-        <span class="mob-dyn-lbl">Alvo</span>
+      <!-- Arc Bottom-Right: Dynamic Switch Target Orb (ONLY visible when player has an active target — Icon-Only!) -->
+      <button id="btn-mob-cycle-target" class="mob-dyn-btn mob-arc-orb mob-arc-target dyn-inactive" type="button" title="Trocar Alvo" aria-label="Trocar Alvo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
       </button>
 
-      <button id="btn-mob-loot" class="mob-dyn-btn mob-dyn-loot dyn-inactive" type="button" title="Pegar item do chão">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-        <span class="mob-dyn-lbl">Pegar</span>
-        <span id="mob-loot-badge" class="mob-dyn-badge hidden">1</span>
-      </button>
-
-      <button id="btn-mob-talk" class="mob-dyn-btn mob-dyn-talk dyn-inactive" type="button" title="Conversar com NPC próximo">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span class="mob-dyn-lbl">Falar</span>
-      </button>
-
-      <button id="btn-mob-player-menu" class="mob-dyn-btn mob-dyn-player dyn-inactive" type="button" title="Opções do jogador (Trocar, Grupo, Seguir, Amigo)">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span class="mob-dyn-lbl">Jogador</span>
-      </button>
-
-      <button id="btn-mob-ship" class="mob-dyn-btn mob-dyn-ship dyn-inactive" type="button" title="Informações do Barco (Combustível / Durabilidade)">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>
-        <span class="mob-dyn-lbl">Barco</span>
-      </button>
-
-      <!-- Primary Action / Attack / Interact Button -->
-      <button id="btn-mobile-attack" class="mob-attack-btn" type="button" title="Atacar / Interagir">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>
-        <span id="mob-attack-lbl" class="mob-attack-lbl">Ação</span>
+      <!-- Primary Radiant Gold Action / Attack Orb (Icon-Only!) -->
+      <button id="btn-mobile-attack" class="mob-attack-btn" type="button" title="Atacar / Interagir" aria-label="Atacar ou Interagir">
+        <span id="mob-attack-ico" class="mob-attack-ico" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>
+        </span>
       </button>
     </div>
   </div>
@@ -1033,6 +1035,6 @@
     </main>
   </div>
 
-  <script type="module" src="../runner.js?v=20261211c"></script>
+  <script type="module" src="../runner.js?v=20261211e"></script>
 </body>
 </html>

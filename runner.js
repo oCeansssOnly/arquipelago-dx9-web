@@ -198,15 +198,26 @@ const dom = {
   btnForceLandscape: document.getElementById('btn-force-landscape'),
   mobileJoystick: document.getElementById('mobile-joystick'),
   joyKnob: document.getElementById('joy-knob'),
+  btnMobChatOrb: document.getElementById('btn-mob-chat-orb'),
+  mobChatBadge: document.getElementById('mob-chat-badge'),
+  mobSkillDock: document.getElementById('mob-skill-dock'),
+  mobSocialWrap: document.getElementById('mob-social-wrap'),
+  mobSocialPopover: document.getElementById('mob-social-popover'),
+  btnMobSocialHub: document.getElementById('btn-mob-social-hub'),
+  btnMobPlayerMenuPop: document.getElementById('btn-mob-player-menu-pop'),
+  mobSkillBarWrap: document.getElementById('mob-skill-bar-wrap'),
+  mobSkillPages: document.getElementById('mob-skill-pages'),
+  mobSkillPill: document.getElementById('mob-skill-pill'),
+  btnMobPagePrev: document.getElementById('btn-mob-page-prev'),
+  btnMobPageNext: document.getElementById('btn-mob-page-next'),
   btnMobileAttack: document.getElementById('btn-mobile-attack'),
-  mobAttackLbl: document.getElementById('mob-attack-lbl'),
+  mobAttackIco: document.getElementById('mob-attack-ico'),
   btnMobSit: document.getElementById('btn-mob-sit'),
+  mobSitIco: document.getElementById('mob-sit-ico'),
+  btnMobContext: document.getElementById('btn-mob-context'),
+  mobContextIco: document.getElementById('mob-context-ico'),
+  mobContextBadge: document.getElementById('mob-context-badge'),
   btnMobCycleTarget: document.getElementById('btn-mob-cycle-target'),
-  btnMobLoot: document.getElementById('btn-mob-loot'),
-  mobLootBadge: document.getElementById('mob-loot-badge'),
-  btnMobTalk: document.getElementById('btn-mob-talk'),
-  btnMobPlayerMenu: document.getElementById('btn-mob-player-menu'),
-  btnMobShip: document.getElementById('btn-mob-ship'),
   fullmapCard: document.querySelector('#modern-fullmap-modal .fullmap-card'),
   settingsCard: document.querySelector('#settings-modal .settings-card'),
   settingsModal: document.getElementById('settings-modal'),
@@ -2784,12 +2795,95 @@ function installInputBridge() {
     }
   });
 
-  // --- Always-Available Sit/Stand & Dynamic Contextual Mobile Buttons ---
+  // --- Bottom-Left Compact Chat Icon Orb ---
+  dom.btnMobChatOrb?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    chatUnreadCount = 0;
+    dom.mobChatBadge?.classList.add('hidden');
+    state.wasmApi?.focusChatInput?.();
+    openMobileKeyboardBar('Digite no chat...', true);
+  });
+
+  // --- Bottom-Center Social Hub Orb + Popover ---
+  dom.btnMobSocialHub?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const isHidden = dom.mobSocialPopover?.classList.toggle('hidden');
+    dom.btnMobSocialHub.classList.toggle('active', !isHidden);
+    dom.btnMobSocialHub.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  dom.btnMobPlayerMenuPop?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    dom.mobSocialPopover?.classList.add('hidden');
+    dom.btnMobSocialHub?.classList.remove('active');
+    if (!state.running) return;
+    state.wasmApi?.openTargetPlayerMenu?.();
+  });
+
+  // --- Bottom-Center 3-Page Horizontal Skill Pill Navigation (Pages 1, 2, 3 = Slots 0..14!) ---
+  const setMobSkillPage = (nextPage) => {
+    mobSkillPage = ((nextPage % 3) + 3) % 3;
+    dom.mobSkillPages?.querySelectorAll('[data-skill-page]').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-skill-page')) === mobSkillPage);
+    });
+    dom.mobSkillPill?.querySelectorAll('[data-bar-pos]').forEach((slotBtn) => {
+      const pos = Number(slotBtn.getAttribute('data-bar-pos')) || 0;
+      slotBtn.setAttribute('data-fast-slot', String(mobSkillPage * 5 + pos));
+    });
+    refreshMobileSkillWheel();
+  };
+
+  dom.mobSkillPages?.querySelectorAll('[data-skill-page]').forEach((b) => {
+    b.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      setMobSkillPage(Number(b.getAttribute('data-skill-page')) || 0);
+    });
+  });
+
+  dom.btnMobPagePrev?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    setMobSkillPage(mobSkillPage - 1);
+  });
+
+  dom.btnMobPageNext?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    setMobSkillPage(mobSkillPage + 1);
+  });
+
+  // --- Right Arc: Sit / Stand (or Ship Info on boat), Dynamic Context Orb & Switch Target ---
   dom.btnMobSit?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
     if (!state.running) return;
-    state.wasmApi?.toggleSit?.();
+    if (dom.btnMobSit.classList.contains('is-boat')) {
+      state.wasmApi?.toggleWindow?.('ship');
+    } else {
+      state.wasmApi?.toggleSit?.();
+    }
+    window.setTimeout(refreshMobileDynamicButtons, 90);
+  });
+
+  dom.btnMobContext?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    const mode = dom.btnMobContext.dataset.ctxMode || '';
+    if (mode === 'loot') {
+      state.wasmApi?.pickNearestItem?.();
+    } else if (mode === 'player') {
+      state.wasmApi?.openTargetPlayerMenu?.();
+    } else if (mode === 'talk') {
+      state.wasmApi?.talkNearestNpc?.();
+    } else {
+      state.wasmApi?.cycleTarget?.();
+    }
     window.setTimeout(refreshMobileDynamicButtons, 90);
   });
 
@@ -2799,35 +2893,6 @@ function installInputBridge() {
     if (!state.running) return;
     state.wasmApi?.cycleTarget?.();
     window.setTimeout(refreshMobileDynamicButtons, 70);
-  });
-
-  dom.btnMobLoot?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (!state.running) return;
-    state.wasmApi?.pickNearestItem?.();
-    window.setTimeout(refreshMobileDynamicButtons, 110);
-  });
-
-  dom.btnMobTalk?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (!state.running) return;
-    state.wasmApi?.talkNearestNpc?.();
-  });
-
-  dom.btnMobPlayerMenu?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (!state.running) return;
-    state.wasmApi?.openTargetPlayerMenu?.();
-  });
-
-  dom.btnMobShip?.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (!state.running) return;
-    state.wasmApi?.toggleWindow?.('ship');
   });
 
   // --- Force Landscape Fullscreen Button (inside Portrait Lock Overlay) ---
@@ -3007,12 +3072,11 @@ function installInputBridge() {
     });
   });
 
-  // --- Wire All 12 Native Mobile Sockets (0-3 Combat Arc, 4-5 Quick Potions, 6-11 Buffs Fan) ---
-  // Tap filled = cast/drink immediately; Tap empty OR Long-press filled = 1-tap Quick-Assign Picker!
+  // --- Wire All Mobile Sockets (5-Slot 3-Page Pill Bar + 6 Buff/Potion Fan Sockets) ---
+  // Dynamically reads data-fast-slot at event time so page switching (1/2/3) works seamlessly!
   document.querySelectorAll('[data-fast-slot]').forEach((btn) => {
     let longPressTimer = null;
     let longPressed = false;
-    const slotIdx = Number(btn.getAttribute('data-fast-slot')) || 0;
     const role = btn.getAttribute('data-slot-role') || 'skill';
 
     btn.addEventListener(
@@ -3022,7 +3086,8 @@ function installInputBridge() {
         longPressed = false;
         longPressTimer = window.setTimeout(() => {
           longPressed = true;
-          openSlotPicker(slotIdx, role);
+          const curSlot = Number(btn.getAttribute('data-fast-slot')) || 0;
+          openSlotPicker(curSlot, role);
         }, 420);
       },
       { passive: true },
@@ -3043,13 +3108,14 @@ function installInputBridge() {
       ev.preventDefault();
       ev.stopPropagation();
       if (!state.running || longPressed) return;
+      const curSlot = Number(btn.getAttribute('data-fast-slot')) || 0;
       const isFilled = btn.classList.contains('filled');
       if (!isFilled) {
-        openSlotPicker(slotIdx, role);
+        openSlotPicker(curSlot, role);
         return;
       }
-      state.wasmApi?.execFastSlot?.(slotIdx);
-      if (role === 'buff') {
+      state.wasmApi?.execFastSlot?.(curSlot);
+      if (role === 'buff' || role === 'potion') {
         dom.mobExtraTray?.classList.add('hidden');
         dom.btnMobExtraFan?.classList.remove('active');
         dom.btnMobExtraFan?.setAttribute('aria-expanded', 'false');
@@ -3583,64 +3649,91 @@ function startMetricsLoop() {
   }, 140);
 }
 
+let mobSkillPage = 0;
+
+const MOB_SVG = {
+  swords: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>',
+  talkBig: '<svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  lootBig: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+  focus: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="2.2"/></svg>',
+  loot: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+  talk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  player: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  sit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.2"/><path d="M9.5 10.5h5l1.5 4.5H19"/><path d="M9.5 10.5l-2 4.5h6.5"/><path d="M6 19.5h12"/></svg>',
+  ship: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>',
+};
+
 function refreshMobileDynamicButtons() {
   if (!state.touchEnabled || !state.running) return;
   const ctx = state.wasmApi?.getMobileContext?.();
   const inWorld = Boolean(ctx && ctx.inWorld);
 
-  // Sit / Stand: always available on land, auto-hidden on boat
+  // 1. Sit / Stand orb (automatically morphs to Ship Info orb when sailing!)
   if (dom.btnMobSit) {
-    const showSit = inWorld && !ctx.isBoat;
-    dom.btnMobSit.classList.toggle('dyn-inactive', !showSit);
-    dom.btnMobSit.classList.toggle('is-sitting', Boolean(ctx?.isSitting));
-    const lbl = dom.btnMobSit.querySelector('.mob-util-lbl');
-    if (lbl) lbl.textContent = ctx?.isSitting ? 'Levantar' : 'Sentar';
+    const isBoat = inWorld && Boolean(ctx.isBoat);
+    const isSitting = inWorld && !isBoat && Boolean(ctx.isSitting);
+    dom.btnMobSit.classList.toggle('is-sitting', isSitting);
+    dom.btnMobSit.classList.toggle('is-boat', isBoat);
+    dom.btnMobSit.title = isBoat ? 'Informações do Barco' : (isSitting ? 'Levantar' : 'Sentar');
+    if (dom.mobSitIco) {
+      const wantKey = isBoat ? 'ship' : 'sit';
+      if (dom.mobSitIco.dataset.ico !== wantKey) {
+        dom.mobSitIco.dataset.ico = wantKey;
+        dom.mobSitIco.innerHTML = MOB_SVG[wantKey];
+      }
+    }
   }
 
-  // Dynamic 1: Switch Target — ONLY visible when player currently has a locked/active target!
+  // 2. Dynamic Context Focus / Loot / Talk / Player Orb (icon-only, hidden when idle!)
+  if (dom.btnMobContext) {
+    let mode = '';
+    const lootCnt = inWorld ? (Number(ctx.nearbyLoot) || 0) : 0;
+    if (inWorld) {
+      if (lootCnt > 0) mode = 'loot';
+      else if (ctx.targetIsPlayer) mode = 'player';
+      else if (ctx.nearbyNpc) mode = 'talk';
+      else if ((ctx.nearbyMonsters || 0) > 0 && !ctx.hasTarget) mode = 'focus';
+    }
+    dom.btnMobContext.dataset.ctxMode = mode;
+    dom.btnMobContext.classList.toggle('dyn-inactive', !mode);
+    dom.btnMobContext.classList.toggle('ctx-loot', mode === 'loot');
+    dom.btnMobContext.classList.toggle('ctx-talk', mode === 'talk');
+    dom.btnMobContext.classList.toggle('ctx-player', mode === 'player');
+    if (dom.mobContextIco) {
+      const icoKey = mode || 'focus';
+      if (dom.mobContextIco.dataset.ico !== icoKey) {
+        dom.mobContextIco.dataset.ico = icoKey;
+        dom.mobContextIco.innerHTML = MOB_SVG[icoKey];
+      }
+    }
+    if (dom.mobContextBadge) {
+      const showBadge = mode === 'loot' && lootCnt > 1;
+      dom.mobContextBadge.textContent = lootCnt > 9 ? '9+' : String(lootCnt);
+      dom.mobContextBadge.classList.toggle('hidden', !showBadge);
+    }
+  }
+
+  // 3. Dynamic Switch Target Orb — ONLY visible when player already has a target locked!
   if (dom.btnMobCycleTarget) {
     const showTarget = inWorld && Boolean(ctx.hasTarget);
     dom.btnMobCycleTarget.classList.toggle('dyn-inactive', !showTarget);
   }
 
-  // Dynamic 2: Loot / Pick Up — ONLY visible when pickable items are on ground nearby!
-  if (dom.btnMobLoot) {
-    const lootCnt = inWorld ? (Number(ctx.nearbyLoot) || 0) : 0;
-    dom.btnMobLoot.classList.toggle('dyn-inactive', lootCnt <= 0);
-    if (dom.mobLootBadge) {
-      dom.mobLootBadge.textContent = lootCnt > 9 ? '9+' : String(lootCnt);
-      dom.mobLootBadge.classList.toggle('hidden', lootCnt <= 1);
+  // 4. Player menu shortcut inside Social Hub popover
+  if (dom.btnMobPlayerMenuPop) {
+    dom.btnMobPlayerMenuPop.classList.toggle('hidden', !(inWorld && ctx.targetIsPlayer));
+  }
+
+  // 5. Primary Attack Orb — pure representative icon (swords / talk / loot)
+  if (dom.mobAttackIco) {
+    let atkKey = 'swords';
+    if (inWorld && !(ctx.targetIsMonster || (ctx.nearbyMonsters || 0) > 0)) {
+      if (ctx.nearbyNpc) atkKey = 'talkBig';
+      else if ((ctx.nearbyLoot || 0) > 0) atkKey = 'lootBig';
     }
-  }
-
-  // Dynamic 3: Talk to NPC — ONLY visible when standing near an NPC!
-  if (dom.btnMobTalk) {
-    const showTalk = inWorld && Boolean(ctx.nearbyNpc);
-    dom.btnMobTalk.classList.toggle('dyn-inactive', !showTalk);
-  }
-
-  // Dynamic 4: Player Interaction Menu (Trade/Party/Follow/Friend) — ONLY visible when targeting another player!
-  if (dom.btnMobPlayerMenu) {
-    const showPlayer = inWorld && Boolean(ctx.targetIsPlayer);
-    dom.btnMobPlayerMenu.classList.toggle('dyn-inactive', !showPlayer);
-  }
-
-  // Dynamic 5: Ship Info (Fuel/Durability) — ONLY visible when sailing a boat!
-  if (dom.btnMobShip) {
-    const showShip = inWorld && Boolean(ctx.isBoat);
-    dom.btnMobShip.classList.toggle('dyn-inactive', !showShip);
-  }
-
-  // Smart contextual label on primary Action button
-  if (dom.mobAttackLbl) {
-    if (inWorld && (ctx.targetIsMonster || ctx.nearbyMonsters > 0)) {
-      dom.mobAttackLbl.textContent = 'Atacar';
-    } else if (inWorld && ctx.nearbyNpc) {
-      dom.mobAttackLbl.textContent = 'Falar';
-    } else if (inWorld && (ctx.nearbyLoot || 0) > 0) {
-      dom.mobAttackLbl.textContent = 'Pegar';
-    } else {
-      dom.mobAttackLbl.textContent = 'Ação';
+    if (dom.mobAttackIco.dataset.ico !== atkKey) {
+      dom.mobAttackIco.dataset.ico = atkKey;
+      dom.mobAttackIco.innerHTML = MOB_SVG[atkKey];
     }
   }
 }
@@ -3832,7 +3925,7 @@ function refreshMobileSkillWheel() {
     const icoEl = btn.querySelector('.sk-ico');
     const info = Array.isArray(labels) ? labels[slotIdx] : null;
     if (info && info.filled) {
-      if (slotIdx >= 6) extraCount++;
+      if (slotIdx >= 15) extraCount++;
       btn.classList.add('filled');
       const iconUrl = requestGameIconUrl(info.icon);
       if (icoEl && iconUrl) {
@@ -3906,7 +3999,16 @@ function refreshChatOverlay() {
     const sig = `${msg.id}::${msg.text}`;
     if (!chatSeenTimes.has(sig)) {
       chatSeenTimes.set(sig, now);
-      if (mode === 'immersive') chatUnreadCount++;
+      if (mode === 'immersive' || state.touchEnabled) chatUnreadCount++;
+    }
+  }
+
+  if (dom.mobChatBadge) {
+    if (chatUnreadCount > 0) {
+      dom.mobChatBadge.textContent = chatUnreadCount > 99 ? '99+' : String(chatUnreadCount);
+      dom.mobChatBadge.classList.remove('hidden');
+    } else {
+      dom.mobChatBadge.classList.add('hidden');
     }
   }
 
@@ -3919,10 +4021,10 @@ function refreshChatOverlay() {
         .filter((m) => now - (chatSeenTimes.get(`${m.id}::${m.text}`) || now) < 9000)
         .slice(-4);
       if (fresh.length === 0) {
-        dom.minimalChatFeed.classList.add('empty');
+        dom.minimalChatFeed.classList.add('empty', 'is-empty-placeholder');
         dom.minimalChatFeed.innerHTML = `<span class="min-chat-hint">${hudIco('chat', 12)} Chat</span>`;
       } else {
-        dom.minimalChatFeed.classList.remove('empty');
+        dom.minimalChatFeed.classList.remove('empty', 'is-empty-placeholder');
         dom.minimalChatFeed.innerHTML = '';
         for (const m of fresh) {
           const div = document.createElement('div');
@@ -4210,43 +4312,34 @@ function wireSettingsModal() {
 // Interactive HUD Layout Editor v2 (PC & Mobile: Drag, Resize, Reorder/Undock
 // Dock Buttons, Hide/Show Any Element, Individual + Global Opacity!)
 // ============================================================================
-const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v1';
-const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'friends', 'guild', 'settings'];
+const HUD_LAYOUT_KEY = 'arquipelago_hud_layout_v2';
+const DEFAULT_DOCK_ORDER = ['bag', 'status', 'skills', 'quests', 'settings'];
 const DOCK_BUTTON_LABELS = {
-  bag:      { label: 'Botão Bolsa',           shortLabel: 'Bolsa' },
-  status:   { label: 'Botão Status',          shortLabel: 'Status' },
-  skills:   { label: 'Botão Skills',          shortLabel: 'Skills' },
-  quests:   { label: 'Botão Quests',          shortLabel: 'Quests' },
-  friends:  { label: 'Botão Social / Amigos', shortLabel: 'Social' },
-  guild:    { label: 'Botão Guilda',          shortLabel: 'Guilda' },
-  settings: { label: 'Botão Configurações',   shortLabel: 'Config' },
+  bag:      { label: 'Botão Bolsa',         shortLabel: 'Bolsa' },
+  status:   { label: 'Botão Status',        shortLabel: 'Status' },
+  skills:   { label: 'Botão Skills',        shortLabel: 'Skills' },
+  quests:   { label: 'Botão Quests',        shortLabel: 'Quests' },
+  settings: { label: 'Botão Configurações', shortLabel: 'Config' },
 };
 
 const DOM_EDITABLE_DEFS = [
   // Shared (PC & Mobile)
-  { id: 'modernUnitFrame', label: 'Vida do Personagem',     shortLabel: 'HP/SP',    scope: 'both',   orientable: false, getEl: () => dom.modernUnitFrame, isFeatureActive: () => state.settings?.modernUnitFrame !== false },
-  { id: 'stats',           label: 'Estatísticas (FPS/Ping)', shortLabel: 'FPS/Ping', scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
-  { id: 'modernMinimap',   label: 'Minimapa Moderno',        shortLabel: 'Minimapa', scope: 'both',   orientable: false, getEl: () => dom.modernMinimap, isFeatureActive: () => Boolean(state.settings?.modernMinimap) },
+  { id: 'modernUnitFrame', label: 'Vida do Personagem',        shortLabel: 'HP/SP',    scope: 'both',   orientable: false, getEl: () => dom.modernUnitFrame, isFeatureActive: () => state.settings?.modernUnitFrame !== false },
+  { id: 'stats',           label: 'Estatísticas (FPS/Ping)',   shortLabel: 'FPS/Ping', scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
+  { id: 'modernMinimap',   label: 'Minimapa Moderno',          shortLabel: 'Minimapa', scope: 'both',   orientable: false, getEl: () => dom.modernMinimap, isFeatureActive: () => Boolean(state.settings?.modernMinimap) },
   // PC-only DOM bar
-  { id: 'pcbar',           label: 'Botões do Topo',          shortLabel: 'Ações PC', scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
-  // Mobile-only DOM controls
-  { id: 'joystick',      label: 'Analógico',               shortLabel: 'Analógico',scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
-  { id: 'attack',        label: 'Botão Ação',              shortLabel: 'Ação',     scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
-  { id: 'sit',           label: 'Sentar / Levantar',       shortLabel: 'Sentar',   scope: 'mobile', orientable: false, getEl: () => dom.btnMobSit },
-  { id: 'dynTarget',     label: 'Trocar Alvo (Dinâmico)',  shortLabel: 'Alvo*',    scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobCycleTarget },
-  { id: 'dynLoot',       label: 'Pegar Item (Dinâmico)',   shortLabel: 'Pegar*',   scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobLoot },
-  { id: 'dynTalk',       label: 'Falar NPC (Dinâmico)',    shortLabel: 'Falar*',   scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobTalk },
-  { id: 'dynPlayer',     label: 'Menu Jogador (Dinâmico)', shortLabel: 'Jogador*', scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobPlayerMenu },
-  { id: 'dynShip',       label: 'Info Barco (Dinâmico)',   shortLabel: 'Barco*',   scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobShip },
-  { id: 'slot0',         label: 'Habilidade 1',            shortLabel: 'H1',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="0"]') },
-  { id: 'slot1',         label: 'Habilidade 2',            shortLabel: 'H2',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="1"]') },
-  { id: 'slot2',         label: 'Habilidade 3',            shortLabel: 'H3',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="2"]') },
-  { id: 'slot3',         label: 'Habilidade 4',            shortLabel: 'H4',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="3"]') },
-  { id: 'slot4',         label: 'Poção HP',                shortLabel: 'HP',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="4"]') },
-  { id: 'slot5',         label: 'Poção SP',                shortLabel: 'SP',       scope: 'mobile', orientable: false, getEl: () => document.querySelector('[data-fast-slot="5"]') },
-  { id: 'buffs',         label: 'Botão Buffs',             shortLabel: 'Buffs',    scope: 'mobile', orientable: true,  getEl: () => dom.btnMobExtraFan, getFlipEl: () => dom.mobExtraTray },
-  { id: 'dock',          label: 'Barra de Menus',          shortLabel: 'Barra',    scope: 'mobile', orientable: true,  getEl: () => dom.mobTopCluster },
-  { id: 'minchat',       label: 'Chat Rápido',             shortLabel: 'Chat',     scope: 'mobile', orientable: false, getEl: () => dom.minimalChatFeed },
+  { id: 'pcbar',           label: 'Botões do Topo',            shortLabel: 'Ações PC', scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
+  // Mobile-only DOM controls (v20 Icon-First Layout)
+  { id: 'joystick',        label: 'Analógico',                 shortLabel: 'Analógico',scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
+  { id: 'chatOrb',         label: 'Botão de Chat',             shortLabel: 'Chat',     scope: 'mobile', orientable: false, getEl: () => dom.btnMobChatOrb },
+  { id: 'skillDock',       label: 'Barra de Skills (1/2/3)',   shortLabel: 'Skills',   scope: 'mobile', orientable: false, getEl: () => dom.mobSkillDock },
+  { id: 'attack',          label: 'Botão Ação / Atacar',       shortLabel: 'Atacar',   scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
+  { id: 'buffs',           label: 'Botão Buffs',               shortLabel: 'Buffs',    scope: 'mobile', orientable: true,  getEl: () => dom.btnMobExtraFan, getFlipEl: () => dom.mobExtraTray },
+  { id: 'dynContext',      label: 'Interagir/Pegar (Dinâmico)',shortLabel: 'Ação*',    scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobContext },
+  { id: 'sit',             label: 'Sentar / Barco',            shortLabel: 'Sentar',   scope: 'mobile', orientable: false, getEl: () => dom.btnMobSit },
+  { id: 'dynTarget',       label: 'Trocar Alvo (Dinâmico)',    shortLabel: 'Alvo*',    scope: 'mobile', orientable: false, dynamic: true, getEl: () => dom.btnMobCycleTarget },
+  { id: 'dock',            label: 'Barra de Menus (Topo)',     shortLabel: 'Menus',    scope: 'mobile', orientable: true,  getEl: () => dom.mobTopCluster },
+  { id: 'minchat',         label: 'Feed de Chat',              shortLabel: 'Feed',     scope: 'mobile', orientable: false, getEl: () => dom.minimalChatFeed },
 ];
 
 function getDockButtonEl(key) {
@@ -6130,9 +6223,12 @@ function wireMobileRpgModal() {
       if (dragging) {
         dragging = false;
         const winEl = getRpgWinEl(winName);
-        if (winEl && winEl.classList.contains('user-resized')) {
+        if (winEl && !winEl.classList.contains('hidden')) {
           const r = winEl.getBoundingClientRect();
-          saveModernMenuEntry(winName, { w: r.width, h: r.height, left: r.left, top: r.top });
+          if (r.width >= 100 && r.height >= 100) {
+            const curScale = Number(winEl.dataset.menuScale) || 1;
+            saveModernMenuEntry(winName, { scale: curScale, left: r.left, top: r.top });
+          }
         }
       }
     };
@@ -6230,15 +6326,18 @@ function wireMobileRpgModal() {
 // ============================================================================
 // Direct Dynamic Resizing for All Modern Menus (PC & Mobile — Drag Corner Grip
 // or 2-Finger Pinch on Floating Menus; Double-Tap/Click Handle to Reset!)
+// - Bag/Status/Skills/Quests/Settings use crisp proportional scaling so the
+//   3D character preview & equipment slots NEVER squish, clip, or overflow!
+// - Full Map resizes true width & height and redraws its HD canvas live!
 // ============================================================================
-const MODERN_MENU_SIZE_KEY = 'arquipelago_modern_menu_sizes_v1';
+const MODERN_MENU_SIZE_KEY = 'arquipelago_modern_menu_sizes_v2';
 const MODERN_MENU_BOUNDS = {
-  bag:      { minW: 320, minH: 220, modal: false, getEl: () => dom.winBag },
-  status:   { minW: 280, minH: 200, modal: false, getEl: () => dom.winStatus },
-  skills:   { minW: 280, minH: 200, modal: false, getEl: () => dom.winSkills },
-  quests:   { minW: 300, minH: 200, modal: false, getEl: () => dom.winQuests },
-  fullmap:  { minW: 320, minH: 220, modal: true,  getEl: () => dom.fullmapCard },
-  settings: { minW: 300, minH: 240, modal: true,  getEl: () => dom.settingsCard },
+  bag:      { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winBag },
+  status:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winStatus },
+  skills:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winSkills },
+  quests:   { mode: 'scale', minScale: 0.58, maxScale: 1.45, modal: false, getEl: () => dom.winQuests },
+  settings: { mode: 'scale', minScale: 0.62, maxScale: 1.35, modal: true,  getEl: () => dom.settingsCard },
+  fullmap:  { mode: 'box',   minW: 320, minH: 220, modal: true,  getEl: () => dom.fullmapCard },
 };
 
 function getModernMenuBucketKey() {
@@ -6260,21 +6359,41 @@ function loadModernMenuSizes() {
 }
 
 function saveModernMenuEntry(menuKey, entry) {
+  const spec = MODERN_MENU_BOUNDS[menuKey];
+  if (!spec) return;
   const store = loadModernMenuSizes();
   const bucket = getModernMenuBucketKey();
   if (!entry) {
     delete store[bucket][menuKey];
-  } else {
+  } else if (spec.mode === 'scale') {
+    const sc = Number(entry.scale);
+    if (!Number.isFinite(sc) || sc < 0.4 || sc > 2.0) return;
     store[bucket][menuKey] = {
-      w: Math.round(entry.w),
-      h: Math.round(entry.h),
-      ...(typeof entry.left === 'number' ? { left: Math.round(entry.left) } : {}),
-      ...(typeof entry.top === 'number' ? { top: Math.round(entry.top) } : {}),
+      scale: Number(sc.toFixed(3)),
+      ...(typeof entry.left === 'number' && Number.isFinite(entry.left) ? { left: Math.round(entry.left) } : {}),
+      ...(typeof entry.top === 'number' && Number.isFinite(entry.top) ? { top: Math.round(entry.top) } : {}),
     };
+  } else {
+    const w = Math.round(Number(entry.w) || 0);
+    const h = Math.round(Number(entry.h) || 0);
+    if (w < 200 || h < 160) return; // never persist hidden/zero rect!
+    store[bucket][menuKey] = { w, h };
   }
   try {
     localStorage.setItem(MODERN_MENU_SIZE_KEY, JSON.stringify(store));
   } catch {}
+}
+
+function clampScaleToViewport(el, spec, desiredScale, leftPx, topPx) {
+  const vw = Math.max(320, window.innerWidth || 1280);
+  const vh = Math.max(200, window.innerHeight || 720);
+  const baseW = Math.max(120, el.offsetWidth || 420);
+  const baseH = Math.max(120, el.offsetHeight || 280);
+  const availW = spec.modal ? vw * 0.96 : Math.max(160, vw - Math.max(4, leftPx) - 4);
+  const availH = spec.modal ? vh * 0.94 : Math.max(140, vh - Math.max(4, topPx) - 4);
+  const maxFitScale = Math.min(availW / baseW, availH / baseH, spec.maxScale);
+  const lo = Math.min(spec.minScale, maxFitScale);
+  return Math.max(lo, Math.min(maxFitScale, desiredScale));
 }
 
 function applyModernMenuSize(menuKey) {
@@ -6284,14 +6403,45 @@ function applyModernMenuSize(menuKey) {
   if (!el) return;
   const store = loadModernMenuSizes();
   const entry = store[getModernMenuBucketKey()]?.[menuKey];
-  if (!entry || typeof entry.w !== 'number' || typeof entry.h !== 'number') {
+  if (!entry) {
     el.classList.remove('user-resized');
     el.style.width = '';
     el.style.height = '';
+    el.style.transform = '';
+    el.style.transformOrigin = '';
+    delete el.dataset.menuScale;
     return;
   }
+
   const vw = Math.max(320, window.innerWidth || 1280);
   const vh = Math.max(200, window.innerHeight || 720);
+
+  if (spec.mode === 'scale') {
+    const rawScale = Number(entry.scale) || 1;
+    let left = typeof entry.left === 'number' ? entry.left : null;
+    let top = typeof entry.top === 'number' ? entry.top : null;
+    const baseW = Math.max(120, el.offsetWidth || 420);
+    const baseH = Math.max(120, el.offsetHeight || 280);
+    const sc = clampScaleToViewport(el, spec, rawScale, left ?? 16, top ?? 16);
+    el.dataset.menuScale = String(sc);
+    el.classList.add('user-resized');
+    el.style.transformOrigin = spec.modal ? 'center center' : 'top left';
+    el.style.transform = Math.abs(sc - 1) < 0.005 ? '' : `scale(${sc.toFixed(3)})`;
+    if (!spec.modal && left !== null && top !== null) {
+      const visW = baseW * sc;
+      const visH = baseH * sc;
+      const cl = Math.max(4, Math.min(Math.max(4, vw - visW - 4), left));
+      const ct = Math.max(4, Math.min(Math.max(4, vh - Math.min(visH, 80) - 4), top));
+      el.style.left = `${Math.round(cl)}px`;
+      el.style.top = `${Math.round(ct)}px`;
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+    }
+    return;
+  }
+
+  // Box resize mode (Full Map canvas)
+  if (typeof entry.w !== 'number' || typeof entry.h !== 'number' || entry.w < 200 || entry.h < 160) return;
   const maxW = Math.floor(vw * 0.96);
   const maxH = Math.floor(vh * 0.94);
   const w = Math.max(Math.min(spec.minW, maxW), Math.min(maxW, entry.w));
@@ -6299,14 +6449,6 @@ function applyModernMenuSize(menuKey) {
   el.classList.add('user-resized');
   el.style.width = `${w}px`;
   el.style.height = `${h}px`;
-  if (!spec.modal && typeof entry.left === 'number' && typeof entry.top === 'number') {
-    const left = Math.max(4, Math.min(Math.max(4, vw - w - 4), entry.left));
-    const top = Math.max(4, Math.min(Math.max(4, vh - Math.min(h, 80) - 4), entry.top));
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-  }
 }
 
 function resetModernMenuSize(menuKey) {
@@ -6318,6 +6460,9 @@ function resetModernMenuSize(menuKey) {
   el.classList.remove('user-resized');
   el.style.width = '';
   el.style.height = '';
+  el.style.transform = '';
+  el.style.transformOrigin = '';
+  delete el.dataset.menuScale;
   if (!spec.modal) {
     el.style.left = '';
     el.style.top = '';
@@ -6345,7 +6490,7 @@ function wireModernMenuResizers() {
     if (!spec) return;
 
     let resizing = false;
-    let startX = 0, startY = 0, startW = 0, startH = 0, origL = 0, origT = 0;
+    let startX = 0, startY = 0, startW = 0, startH = 0, origL = 0, origT = 0, startScale = 1;
     let moved = false;
     let lastTapMs = 0;
     let rafPending = false;
@@ -6356,7 +6501,6 @@ function wireModernMenuResizers() {
       ev.preventDefault();
       ev.stopPropagation();
 
-      // Double-tap / double-click on corner grip resets menu to default size!
       const now = performance.now();
       if (now - lastTapMs < 320) {
         lastTapMs = 0;
@@ -6375,15 +6519,20 @@ function wireModernMenuResizers() {
       startH = r.height;
       origL = r.left;
       origT = r.top;
+      startScale = Number(el.dataset.menuScale) || 1;
 
       el.classList.add('user-resized', 'is-resizing');
-      el.style.width = `${Math.round(startW)}px`;
-      el.style.height = `${Math.round(startH)}px`;
-      if (!spec.modal) {
-        el.style.left = `${Math.round(origL)}px`;
-        el.style.top = `${Math.round(origT)}px`;
-        el.style.right = 'auto';
-        el.style.bottom = 'auto';
+      if (spec.mode === 'scale') {
+        el.style.transformOrigin = spec.modal ? 'center center' : 'top left';
+        if (!spec.modal) {
+          el.style.left = `${Math.round(origL)}px`;
+          el.style.top = `${Math.round(origT)}px`;
+          el.style.right = 'auto';
+          el.style.bottom = 'auto';
+        }
+      } else {
+        el.style.width = `${Math.round(startW)}px`;
+        el.style.height = `${Math.round(startH)}px`;
       }
       try { handle.setPointerCapture?.(ev.pointerId); } catch {}
     });
@@ -6398,17 +6547,27 @@ function wireModernMenuResizers() {
       const dy = ev.clientY - startY;
       if (Math.hypot(dx, dy) > 4) moved = true;
 
+      if (spec.mode === 'scale') {
+        const mult = spec.modal ? 2 : 1;
+        const baseDiag = Math.max(180, Math.hypot(el.offsetWidth || 420, el.offsetHeight || 280));
+        // Project pointer movement along diagonal (1, 1) for intuitive corner drag scaling!
+        const projDelta = ((dx + dy) * 0.7071 * mult) / baseDiag;
+        const desired = startScale + projDelta;
+        const nextScale = clampScaleToViewport(el, spec, desired, origL, origT);
+        el.dataset.menuScale = String(nextScale);
+        el.style.transform = `scale(${nextScale.toFixed(3)})`;
+        return;
+      }
+
       const vw = Math.max(320, window.innerWidth || 1280);
       const vh = Math.max(200, window.innerHeight || 720);
-      // Centered modals expand symmetrically on both edges, so scale delta by 2x for natural grip tracking
       const mult = spec.modal ? 2 : 1;
-      const maxW = spec.modal ? Math.floor(vw * 0.96) : Math.max(spec.minW, Math.floor(vw - origL - 4));
-      const maxH = spec.modal ? Math.floor(vh * 0.94) : Math.max(spec.minH, Math.floor(vh - origT - 4));
+      const maxW = Math.floor(vw * 0.96);
+      const maxH = Math.floor(vh * 0.94);
       const minW = Math.min(spec.minW, maxW);
       const minH = Math.min(spec.minH, maxH);
       const nextW = Math.round(Math.max(minW, Math.min(maxW, startW + dx * mult)));
       const nextH = Math.round(Math.max(minH, Math.min(maxH, startH + dy * mult)));
-
       el.style.width = `${nextW}px`;
       el.style.height = `${nextH}px`;
 
@@ -6427,14 +6586,19 @@ function wireModernMenuResizers() {
       const el = spec.getEl();
       if (!el) return;
       el.classList.remove('is-resizing');
-      if (moved) {
-        lastTapMs = 0; // drag wasn't a tap
-        const r = el.getBoundingClientRect();
-        saveModernMenuEntry(menuKey, spec.modal
-          ? { w: r.width, h: r.height }
-          : { w: r.width, h: r.height, left: r.left, top: r.top });
-        if (menuKey === 'fullmap' && fullMapOpen) renderFullMap(false);
-        if (menuKey === 'bag' && openRpgWindows.has('bag')) renderBagCharPreview(false);
+      if (moved && !el.classList.contains('hidden')) {
+        lastTapMs = 0;
+        if (spec.mode === 'scale') {
+          const sc = Number(el.dataset.menuScale) || 1;
+          const r = el.getBoundingClientRect();
+          saveModernMenuEntry(menuKey, spec.modal
+            ? { scale: sc }
+            : { scale: sc, left: r.left, top: r.top });
+        } else {
+          const r = el.getBoundingClientRect();
+          saveModernMenuEntry(menuKey, { w: r.width, h: r.height });
+          if (menuKey === 'fullmap' && fullMapOpen) renderFullMap(false);
+        }
       }
       try { handle.releasePointerCapture?.(ev.pointerId); } catch {}
     };
@@ -6443,14 +6607,14 @@ function wireModernMenuResizers() {
     handle.addEventListener('pointercancel', endResize);
   });
 
-  // Bonus Mobile UX: 2-finger pinch-to-resize directly on floating RPG windows (Bolsa, Status, Skills, Quests)
+  // Mobile 2-finger pinch-to-resize directly on floating RPG windows (proportional scale!)
   document.querySelectorAll('.rpg-float-win').forEach((winEl) => {
     const menuKey = winEl.getAttribute('data-rpg-win');
     const spec = MODERN_MENU_BOUNDS[menuKey];
-    if (!spec) return;
+    if (!spec || spec.mode !== 'scale') return;
     let pinchStartDist = 0;
-    let pinchStartW = 0;
-    let pinchStartH = 0;
+    let pinchStartScale = 1;
+    let pinchOrigL = 0, pinchOrigT = 0;
     let pinchActive = false;
 
     winEl.addEventListener('touchstart', (ev) => {
@@ -6459,10 +6623,12 @@ function wireModernMenuResizers() {
         const t0 = ev.touches[0], t1 = ev.touches[1];
         pinchStartDist = Math.max(20, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
         const r = winEl.getBoundingClientRect();
-        pinchStartW = r.width;
-        pinchStartH = r.height;
+        pinchStartScale = Number(winEl.dataset.menuScale) || 1;
+        pinchOrigL = r.left;
+        pinchOrigT = r.top;
         pinchActive = true;
         winEl.classList.add('user-resized', 'is-resizing');
+        winEl.style.transformOrigin = 'top left';
         winEl.style.left = `${Math.round(r.left)}px`;
         winEl.style.top = `${Math.round(r.top)}px`;
         winEl.style.right = 'auto';
@@ -6475,24 +6641,23 @@ function wireModernMenuResizers() {
       ev.preventDefault();
       const t0 = ev.touches[0], t1 = ev.touches[1];
       const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-      const ratio = Math.max(0.55, Math.min(1.85, curDist / pinchStartDist));
-      const vw = Math.max(320, window.innerWidth || 880);
-      const vh = Math.max(200, window.innerHeight || 390);
-      const r = winEl.getBoundingClientRect();
-      const maxW = Math.max(spec.minW, Math.floor(vw - r.left - 4));
-      const maxH = Math.max(spec.minH, Math.floor(vh - r.top - 4));
-      const nextW = Math.round(Math.max(Math.min(spec.minW, maxW), Math.min(maxW, pinchStartW * ratio)));
-      const nextH = Math.round(Math.max(Math.min(spec.minH, maxH), Math.min(maxH, pinchStartH * ratio)));
-      winEl.style.width = `${nextW}px`;
-      winEl.style.height = `${nextH}px`;
+      const ratio = curDist / pinchStartDist;
+      const nextScale = clampScaleToViewport(winEl, spec, pinchStartScale * ratio, pinchOrigL, pinchOrigT);
+      winEl.dataset.menuScale = String(nextScale);
+      winEl.style.transform = `scale(${nextScale.toFixed(3)})`;
     }, { passive: false });
 
     const endPinch = (ev) => {
       if (!pinchActive || ev.touches.length >= 2) return;
       pinchActive = false;
       winEl.classList.remove('is-resizing');
-      const r = winEl.getBoundingClientRect();
-      saveModernMenuEntry(menuKey, { w: r.width, h: r.height, left: r.left, top: r.top });
+      if (!winEl.classList.contains('hidden')) {
+        const sc = Number(winEl.dataset.menuScale) || 1;
+        const r = winEl.getBoundingClientRect();
+        if (r.width >= 100 && r.height >= 100) {
+          saveModernMenuEntry(menuKey, { scale: sc, left: r.left, top: r.top });
+        }
+      }
     };
     winEl.addEventListener('touchend', endPinch);
     winEl.addEventListener('touchcancel', endPinch);

@@ -3901,9 +3901,11 @@ body.is-mobile .bag-doll-stage {
 }
 
 .bag-eq-col {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
   gap: 4px;
+  height: 100%;
+  min-height: 0;
 }
 
 body.is-mobile .bag-eq-col {
@@ -3913,7 +3915,7 @@ body.is-mobile .bag-eq-col {
 .bag-char-viewport {
   position: relative;
   height: 100%;
-  min-height: 186px;
+  min-height: 0;
   border-radius: 10px;
   background:
     radial-gradient(ellipse at 50% 82%, rgba(204, 165, 95, 0.22) 0%, rgba(18, 22, 30, 0.6) 46%, rgba(8, 10, 14, 0.9) 100%);
@@ -3927,7 +3929,7 @@ body.is-mobile .bag-eq-col {
 }
 
 body.is-mobile .bag-char-viewport {
-  min-height: 108px;
+  min-height: 0;
 }
 
 .bag-char-viewport:active {
@@ -3981,6 +3983,9 @@ body.is-mobile .bag-char-viewport canvas {
 }
 
 .bag-char-stats {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
@@ -4014,8 +4019,9 @@ body.is-mobile .bag-char-viewport canvas {
 .bag-eq-slot {
   position: relative;
   appearance: none;
-  width: 44px;
-  height: 36px;
+  width: 100%;
+  height: 100%;
+  min-height: 24px;
   border-radius: 7px;
   border: 1px solid rgba(204, 165, 95, 0.28);
   background: linear-gradient(180deg, rgba(26, 27, 32, 0.9), rgba(13, 14, 18, 0.96));
@@ -4031,8 +4037,9 @@ body.is-mobile .bag-char-viewport canvas {
 }
 
 body.is-mobile .bag-eq-slot {
-  width: 32px;
-  height: 26px;
+  width: 100%;
+  height: 100%;
+  min-height: 20px;
   border-radius: 5px;
 }
 
@@ -5390,65 +5397,507 @@ body.is-mobile .settings-footer .btn {
 }
 
 /* ==========================================================================
-   Mobile Utility & Dynamic Contextual Action Buttons (Sit, Target, Loot, Talk, Player, Ship)
+   HUD v20 — Reference-Faithful Obsidian-Gold Icon-First Mobile Layout
    ========================================================================== */
-.mob-util-orb,
-.mob-dyn-btn {
-  position: absolute;
-  width: 46px;
-  height: 46px;
+
+/* 1. Rounded Obsidian-Gold Player Unit Frame (Top-Left) */
+body.is-mobile .modern-unit-frame {
+  border-radius: 16px !important;
+  border: 1.6px solid rgba(226, 188, 102, 0.85) !important;
+  background: linear-gradient(180deg, rgba(28, 24, 18, 0.93) 0%, rgba(12, 13, 16, 0.96) 100%) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), 0 0 12px rgba(226, 188, 102, 0.16), inset 0 1px 0 rgba(255, 240, 198, 0.22) !important;
+  padding: 6px 10px 6px 7px !important;
+}
+
+body.is-mobile .muf-portrait-socket {
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(226, 188, 102, 0.78) !important;
+}
+
+body.is-mobile .muf-level-crest {
+  border-radius: 7px !important;
+  border: 1.4px solid rgba(236, 200, 118, 0.9) !important;
+}
+
+body.is-mobile .muf-bar-track {
+  border-radius: 999px !important;
+}
+
+body.is-mobile .muf-bar-fill {
+  border-radius: 999px !important;
+}
+
+body.is-mobile .muf-bar-fill.xp {
+  background: linear-gradient(90deg, #c6912e 0%, #f4cf72 100%) !important;
+}
+
+/* 2. Rounded Obsidian-Gold Minimap (Top-Right) with Circular Zoom Buttons */
+body.is-mobile .modern-minimap {
+  border-radius: 16px !important;
+  border: 1.6px solid rgba(226, 188, 102, 0.85) !important;
+  background: linear-gradient(180deg, rgba(24, 21, 16, 0.94) 0%, rgba(11, 12, 15, 0.96) 100%) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.74), 0 0 12px rgba(226, 188, 102, 0.14) !important;
+  overflow: hidden;
+}
+
+body.is-mobile .modern-minimap .mm-mini-btn {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  border: 1.3px solid rgba(226, 188, 102, 0.72) !important;
+  background: radial-gradient(circle at 40% 30%, rgba(44, 36, 22, 0.94), rgba(14, 14, 17, 0.98)) !important;
+  color: #fce9ba !important;
+  font-size: 0.8rem !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+}
+
+/* Compact subtle telemetry pill tucked right beneath the minimap on mobile */
+body.is-mobile .hud-stats {
+  top: calc(174px + var(--safe-top));
+  right: calc(10px + var(--safe-right));
+  left: auto;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-size: 0.62rem !important;
+  opacity: 0.72;
+}
+
+/* 3. Top-Right Circular Icon-Only Medallion Dock (Left of Minimap!) */
+body.is-mobile .mob-top-cluster {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  right: calc(158px + var(--safe-right));
+  left: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.is-mobile .mob-top-cluster.hud-vertical {
+  flex-direction: column;
+}
+
+body.is-mobile .mob-rpg-tile {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1.6px solid rgba(226, 188, 102, 0.82) !important;
+  background: radial-gradient(circle at 38% 28%, rgba(48, 40, 26, 0.92) 0%, rgba(13, 14, 18, 0.96) 90%) !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 240, 198, 0.25) !important;
+  color: #f8ecd2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+body.is-mobile .mob-rpg-tile.active {
+  border-color: #fff0b8 !important;
+  background: radial-gradient(circle at 40% 30%, rgba(196, 150, 62, 0.78) 0%, rgba(62, 42, 14, 0.96) 90%) !important;
+  box-shadow: 0 0 14px rgba(242, 198, 96, 0.58), inset 0 1px 0 rgba(255, 248, 224, 0.5) !important;
+  color: #fff9e6 !important;
+}
+
+body.is-mobile .mob-rpg-tile.mob-rpg-close {
+  border-color: rgba(235, 104, 92, 0.88) !important;
+  background: radial-gradient(circle at 40% 30%, rgba(138, 36, 32, 0.94), rgba(44, 12, 12, 0.97)) !important;
+}
+
+/* 4. Bottom-Left Joystick + Compact Circular Chat Icon Orb (with Red Badge) */
+body.is-mobile .joy-zone {
+  left: calc(20px + var(--safe-left));
+  bottom: calc(28px + var(--safe-bottom));
+}
+
+body.is-mobile .joy-base {
+  border: 1.8px solid rgba(226, 188, 102, 0.78) !important;
+  background: radial-gradient(circle, rgba(22, 20, 16, 0.42) 0%, rgba(10, 11, 14, 0.72) 100%) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), inset 0 0 14px rgba(226, 188, 102, 0.14) !important;
+}
+
+body.is-mobile .joy-knob {
+  background: radial-gradient(circle at 35% 30%, #ffe9ad 0%, #d4a042 62%, #8a5e18 100%) !important;
+  border: 1.5px solid rgba(255, 244, 212, 0.7) !important;
+}
+
+.mob-chat-orb {
+  position: fixed;
+  left: calc(10px + var(--safe-left));
+  bottom: calc(8px + var(--safe-bottom));
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  border: 1.5px solid rgba(196, 154, 88, 0.62);
-  background: radial-gradient(circle at 42% 30%, rgba(44, 36, 24, 0.92) 0%, rgba(13, 14, 18, 0.95) 92%);
-  color: var(--rpg-ivory, #f6ebd4);
+  border: 1.5px solid rgba(226, 188, 102, 0.82);
+  background: radial-gradient(circle at 40% 30%, rgba(44, 36, 22, 0.94), rgba(12, 13, 16, 0.97));
+  color: #f8ecd2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 33;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 198, 0.24);
+  opacity: var(--hud-el-opacity, var(--mob-hud-opacity, 0.92));
+}
+
+.mob-chat-orb:active {
+  transform: scale(0.9);
+}
+
+.mob-chat-badge {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff4b4b, #c81e1e);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 232, 232, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* On mobile v20, move minimalist chat feed to unobtrusive left-center toast above joystick & hide empty bar so bottom-center belongs to Skill Pill! */
+body.is-mobile .minimal-chat-feed {
+  bottom: calc(152px + var(--safe-bottom)) !important;
+  left: calc(12px + var(--safe-left)) !important;
+  transform: none !important;
+  width: min(230px, 34vw) !important;
+  max-width: 230px !important;
+  border-radius: 10px !important;
+  font-size: 0.68rem !important;
+}
+
+body.is-mobile .minimal-chat-feed.is-empty-placeholder {
+  display: none !important;
+}
+
+body.is-mobile .immersive-chat-pill {
+  display: none !important;
+}
+
+/* 5. Bottom-Center: Social Hub Orb + 3-Page Luminous Gold 5-Slot Skill Pill Bar */
+.mob-skill-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + var(--safe-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 32;
+}
+
+.mob-social-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  margin-bottom: 6px;
+}
+
+.mob-social-orb {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.6px solid rgba(226, 188, 102, 0.84);
+  background: radial-gradient(circle at 40% 28%, rgba(48, 39, 24, 0.94), rgba(13, 14, 18, 0.97));
+  color: #f8ecd2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
+  padding: 2px 0 0;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 198, 0.26);
+  opacity: var(--hud-el-opacity, var(--mob-hud-opacity, 0.92));
+}
+
+.mob-social-orb.active {
+  border-color: #fff0b8;
+  box-shadow: 0 0 14px rgba(242, 198, 96, 0.62);
+}
+
+.mob-social-chev {
+  margin-top: -2px;
+  opacity: 0.85;
+}
+
+.mob-social-popover {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(15, 16, 20, 0.94);
+  border: 1.4px solid rgba(226, 188, 102, 0.76);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.8);
+  pointer-events: auto;
+  z-index: 36;
+}
+
+.mob-social-pop-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.4px solid rgba(226, 188, 102, 0.68);
+  background: radial-gradient(circle at 40% 30%, rgba(48, 40, 26, 0.94), rgba(15, 16, 20, 0.97));
+  color: #f8ecd2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
+  cursor: pointer;
+}
+
+.mob-social-pop-btn.active {
+  border-color: #fff0b8;
+  background: radial-gradient(circle at 40% 30%, rgba(186, 140, 56, 0.8), rgba(54, 38, 14, 0.95));
+}
+
+.mob-skill-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  opacity: var(--hud-el-opacity, var(--mob-hud-opacity, 0.94));
+}
+
+.mob-skill-pages {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: -6px;
+  z-index: 3;
+}
+
+.mob-skill-pages::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(226, 188, 102, 0.65), transparent);
+  z-index: 0;
+}
+
+.mob-page-dot {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.4px solid rgba(204, 168, 92, 0.72);
+  background: radial-gradient(circle at 40% 30%, #26221b, #111216);
+  color: #d6c59c;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mob-page-dot.active {
+  border-color: #fff0b8;
+  background: radial-gradient(circle at 40% 30%, rgba(168, 126, 46, 0.92), rgba(46, 32, 12, 0.98));
+  color: #fff7dc;
+  box-shadow: 0 0 11px rgba(244, 200, 96, 0.72), 0 2px 8px rgba(0, 0, 0, 0.75);
+  transform: scale(1.08);
+}
+
+.mob-skill-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 6px;
+  border-radius: 999px;
+  border: 1.6px solid rgba(232, 194, 108, 0.86);
+  background: linear-gradient(180deg, rgba(24, 21, 16, 0.88) 0%, rgba(10, 12, 15, 0.94) 100%);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.78),
+    0 0 16px rgba(232, 194, 108, 0.22),
+    inset 0 -1px 6px rgba(242, 200, 104, 0.24),
+    inset 0 1px 0 rgba(255, 240, 198, 0.22);
+}
+
+.mob-pill-nav {
+  width: 20px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: rgba(242, 208, 130, 0.88);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mob-pill-nav:active {
+  transform: scale(0.85);
+  color: #fff3cc;
+}
+
+/* Slots inside the horizontal Skill Pill override absolute positioning cleanly */
+.mob-skill-pill .mob-bar-slot {
+  position: relative !important;
+  inset: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  border: 1.7px solid rgba(226, 188, 102, 0.78) !important;
+  background: radial-gradient(circle at 42% 32%, rgba(44, 37, 26, 0.92), rgba(14, 15, 19, 0.97)) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 198, 0.22) !important;
+  flex-shrink: 0;
+}
+
+.mob-skill-pill .mob-bar-slot.filled {
+  border-color: rgba(248, 214, 132, 0.92) !important;
+  box-shadow: 0 0 10px rgba(242, 198, 96, 0.28), inset 0 1px 0 rgba(255, 244, 214, 0.32) !important;
+}
+
+/* 6. Bottom-Right Radiant Gold Attack Orb + 4 Curved Icon Orbs (ZERO Text!) */
+body.is-mobile .mob-attack-btn {
+  right: calc(68px + var(--safe-right)) !important;
+  bottom: calc(28px + var(--safe-bottom)) !important;
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 50% !important;
+  border: 2.4px solid #f8da84 !important;
+  background: radial-gradient(circle at 38% 28%, rgba(124, 92, 34, 0.92) 0%, rgba(42, 32, 16, 0.95) 56%, rgba(15, 13, 10, 0.98) 100%) !important;
+  box-shadow:
+    0 0 22px rgba(244, 200, 96, 0.48),
+    0 8px 24px rgba(0, 0, 0, 0.76),
+    inset 0 0 14px rgba(248, 214, 124, 0.34) !important;
+  color: #fff8e2 !important;
+}
+
+.mob-attack-ico,
+.mob-orb-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.mob-arc-orb {
+  position: absolute !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1.6px solid rgba(226, 188, 102, 0.84) !important;
+  background: radial-gradient(circle at 40% 28%, rgba(48, 39, 24, 0.93) 0%, rgba(13, 14, 18, 0.96) 90%) !important;
+  color: #f8ecd2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   pointer-events: auto;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 236, 188, 0.24);
-  transition: transform 0.14s ease, opacity 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  user-select: none;
-  -webkit-user-select: none;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 198, 0.25) !important;
+  transition: transform 0.13s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  opacity: var(--hud-el-opacity, var(--mob-hud-opacity, 0.92));
 }
 
-.mob-util-orb:active,
-.mob-dyn-btn:active {
+.mob-arc-orb:active {
   transform: scale(0.9);
-  filter: brightness(1.16);
+  filter: brightness(1.15);
 }
 
-.mob-util-lbl,
-.mob-dyn-lbl {
-  font-size: 0.54rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: #f3dfb3;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-  max-width: 44px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Exact mathematically verified arc around Attack Orb (zero overlap!) */
+.mob-arc-buffs {
+  right: calc(84px + var(--safe-right)) !important;
+  bottom: calc(112px + var(--safe-bottom)) !important;
 }
 
-/* Always-on Sit/Stand orb beside Joystick (auto-hidden when sailing a boat) */
-.mob-sit-btn {
-  left: calc(144px + var(--safe-left));
-  bottom: calc(18px + var(--safe-bottom));
-  width: 44px;
-  height: 44px;
+.mob-arc-context {
+  right: calc(32px + var(--safe-right)) !important;
+  bottom: calc(102px + var(--safe-bottom)) !important;
 }
 
-.mob-sit-btn.is-sitting {
-  border-color: #ffe399;
-  background: radial-gradient(circle at 40% 30%, rgba(168, 122, 42, 0.92) 0%, rgba(58, 38, 12, 0.96) 92%);
-  box-shadow: 0 0 14px rgba(235, 190, 96, 0.55), inset 0 1px 0 rgba(255, 245, 214, 0.45);
+.mob-arc-sit {
+  right: calc(10px + var(--safe-right)) !important;
+  bottom: calc(56px + var(--safe-bottom)) !important;
+}
+
+.mob-arc-target {
+  right: calc(24px + var(--safe-right)) !important;
+  bottom: calc(8px + var(--safe-bottom)) !important;
+}
+
+.mob-arc-sit.is-sitting {
+  border-color: #fff0b8 !important;
+  background: radial-gradient(circle at 40% 28%, rgba(196, 148, 56, 0.92), rgba(58, 38, 12, 0.96)) !important;
+  box-shadow: 0 0 16px rgba(244, 200, 96, 0.65) !important;
+}
+
+.mob-arc-sit.is-boat {
+  border-color: rgba(96, 204, 236, 0.9) !important;
+  background: radial-gradient(circle at 40% 28%, rgba(24, 86, 118, 0.92), rgba(10, 28, 42, 0.96)) !important;
+}
+
+.mob-arc-context.ctx-loot {
+  border-color: rgba(116, 224, 158, 0.9) !important;
+  background: radial-gradient(circle at 40% 28%, rgba(28, 96, 60, 0.92), rgba(10, 32, 22, 0.96)) !important;
+}
+
+.mob-arc-context.ctx-talk {
+  border-color: rgba(246, 208, 118, 0.92) !important;
+  background: radial-gradient(circle at 40% 28%, rgba(132, 96, 36, 0.92), rgba(36, 26, 12, 0.96)) !important;
+}
+
+.mob-arc-context.ctx-player {
+  border-color: rgba(112, 184, 250, 0.92) !important;
+  background: radial-gradient(circle at 40% 28%, rgba(28, 70, 124, 0.92), rgba(10, 24, 46, 0.96)) !important;
+}
+
+.mob-arc-target {
+  border-color: rgba(244, 198, 102, 0.9) !important;
+}
+
+/* Expandable Buffs & Quick-Potions Tray above Buffs Orb */
+body.is-mobile .mob-extra-tray {
+  right: calc(74px + var(--safe-right)) !important;
+  bottom: calc(164px + var(--safe-bottom)) !important;
+  border-radius: 999px !important;
+  padding: 5px 8px !important;
+  border: 1.4px solid rgba(226, 188, 102, 0.78) !important;
+  background: rgba(14, 15, 19, 0.94) !important;
 }
 
 /* Dynamic Contextual Buttons — hidden by default until context occurs */
@@ -5460,44 +5909,9 @@ body.is-mobile .settings-footer .btn {
 /* In HUD Customization Mode, reveal ALL dynamic buttons (unless user hid them) so user can drag/scale them! */
 body.hud-editing .mob-dyn-btn.dyn-inactive:not(.hud-user-hidden),
 body.hud-editing .mob-util-orb.dyn-inactive:not(.hud-user-hidden) {
-  display: flex !important;
+  display: inline-flex !important;
   opacity: 0.88 !important;
   border-style: dashed !important;
-}
-
-.mob-dyn-target {
-  right: calc(212px + var(--safe-right));
-  bottom: calc(20px + var(--safe-bottom));
-  border-color: rgba(235, 118, 96, 0.85);
-  background: radial-gradient(circle at 40% 30%, rgba(128, 36, 30, 0.92) 0%, rgba(36, 12, 12, 0.96) 92%);
-}
-
-.mob-dyn-loot {
-  right: calc(212px + var(--safe-right));
-  bottom: calc(74px + var(--safe-bottom));
-  border-color: rgba(114, 214, 152, 0.82);
-  background: radial-gradient(circle at 40% 30%, rgba(28, 92, 58, 0.92) 0%, rgba(11, 32, 22, 0.96) 92%);
-}
-
-.mob-dyn-talk {
-  right: calc(218px + var(--safe-right));
-  bottom: calc(136px + var(--safe-bottom));
-  border-color: rgba(242, 202, 112, 0.85);
-  background: radial-gradient(circle at 40% 30%, rgba(124, 92, 34, 0.92) 0%, rgba(36, 26, 12, 0.96) 92%);
-}
-
-.mob-dyn-player {
-  left: calc(144px + var(--safe-left));
-  bottom: calc(70px + var(--safe-bottom));
-  border-color: rgba(110, 178, 245, 0.85);
-  background: radial-gradient(circle at 40% 30%, rgba(28, 66, 116, 0.92) 0%, rgba(11, 24, 46, 0.96) 92%);
-}
-
-.mob-dyn-ship {
-  left: calc(198px + var(--safe-left));
-  bottom: calc(18px + var(--safe-bottom));
-  border-color: rgba(96, 198, 228, 0.85);
-  background: radial-gradient(circle at 40% 30%, rgba(22, 78, 108, 0.92) 0%, rgba(10, 28, 42, 0.96) 92%);
 }
 
 .mob-dyn-badge {
