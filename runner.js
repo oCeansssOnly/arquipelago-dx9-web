@@ -87,6 +87,17 @@ const dom = {
   mobTopCluster: document.getElementById('mob-top-cluster'),
   modernMinimap: document.getElementById('modern-minimap'),
   modernMinimapCanvas: document.getElementById('modern-minimap-canvas'),
+  modernUnitFrame: document.getElementById('modern-unit-frame'),
+  mufPortraitImg: document.getElementById('muf-portrait-img'),
+  mufLevel: document.getElementById('muf-level'),
+  mufName: document.getElementById('muf-name'),
+  mufJob: document.getElementById('muf-job'),
+  mufHpFill: document.getElementById('muf-hp-fill'),
+  mufHpText: document.getElementById('muf-hp-text'),
+  mufSpFill: document.getElementById('muf-sp-fill'),
+  mufSpText: document.getElementById('muf-sp-text'),
+  mufXpFill: document.getElementById('muf-xp-fill'),
+  mufXpText: document.getElementById('muf-xp-text'),
   mmMapName: document.getElementById('mm-map-name'),
   mmCoords: document.getElementById('mm-coords'),
   mmRadarWrap: document.getElementById('mm-radar-wrap'),
@@ -192,6 +203,7 @@ const dom = {
   btnCloseSettings: document.getElementById('btn-close-settings'),
   btnSettingsDone: document.getElementById('btn-settings-done'),
   btnSettingsReset: document.getElementById('btn-settings-reset'),
+  btnSwitchChar: document.getElementById('btn-switch-char'),
   settingsReloadBanner: document.getElementById('settings-reload-banner'),
   btnSettingsReload: document.getElementById('btn-settings-reload'),
   setAntialias: document.getElementById('set-antialias'),
@@ -200,8 +212,17 @@ const dom = {
   setEffects: document.getElementById('set-effects'),
   setApparel: document.getElementById('set-apparel'),
   setMounts: document.getElementById('set-mounts'),
+  setEnemyNames: document.getElementById('set-enemy-names'),
   setBars: document.getElementById('set-bars'),
+  setShowPct: document.getElementById('set-show-pct'),
+  setShowInfo: document.getElementById('set-show-info'),
+  setStateMode: document.getElementById('set-state-mode'),
+  setCameraRotate: document.getElementById('set-camera-rotate'),
+  setCameraMode: document.getElementById('set-camera-mode'),
+  setHelpMode: document.getElementById('set-help-mode'),
+  setAudioMute: document.getElementById('set-audio-mute'),
   setTouchHud: document.getElementById('set-touch-hud'),
+  setModernUnitFrame: document.getElementById('set-modern-unitframe'),
   setModernMenus: document.getElementById('set-modern-menus'),
   setModernBigmap: document.getElementById('set-modern-bigmap'),
   setModernMinimap: document.getElementById('set-modern-minimap'),
@@ -236,9 +257,18 @@ function getDefaultSettings() {
     effects: true,
     apparel: true,
     showMounts: true,
+    enemyNames: true,
     showBars: true,
+    showPct: true,
+    showInfo: true,
+    stateMode: true,
+    cameraRotate: true,
+    cameraMode: true,
+    helpMode: true,
+    audioMuted: false,
     mobileUiSize: 'comfort', // 'large' | 'comfort' | 'compact'
     hudOpacity: 90,
+    modernUnitFrame: true, // Modern Obsidian-Brass Player HP/SP/EXP HUD (default ON on PC & Mobile!)
     modernMenus: mobile, // Modern Bag/Status/Skills/Quests (default ON on mobile, optional on PC)
     modernBigmap: mobile, // Modern Full Map (default ON on mobile, optional on PC)
     modernMinimap: mobile, // Modern Radar Minimap (default ON on mobile, optional on PC)
@@ -1402,22 +1432,22 @@ function buildSystemIni(resInfo) {
   const s = state.settings || loadPlayerSettings();
   return [
     '[gameOption]',
-    'cameraMode=1',
+    `cameraMode=${s.cameraMode !== false ? 1 : 0}`,
     'runMode=1',
-    'helpMode=1',
+    `helpMode=${s.helpMode !== false ? 1 : 0}`,
     `apparel=${s.apparel ? 1 : 0}`,
     `effect=${s.effects ? 1 : 0}`,
-    'state=1',
-    `enemynames=${s.showBars ? 1 : 0}`,
+    `state=${s.stateMode !== false ? 1 : 0}`,
+    `enemynames=${s.enemyNames !== false ? 1 : 0}`,
     `showbars=${s.showBars ? 1 : 0}`,
-    `showpercentages=${s.showBars ? 1 : 0}`,
-    'showinfo=1',
+    `showpercentages=${s.showPct !== false ? 1 : 0}`,
+    `showinfo=${s.showInfo !== false ? 1 : 0}`,
     'framerate=1',
     `showmounts=${s.showMounts ? 1 : 0}`,
     '[video]',
     `texture=${s.textureLod}`,
     'animation=1',
-    'cameraRotate=1',
+    `cameraRotate=${s.cameraRotate !== false ? 1 : 0}`,
     `groundMark=${s.groundMark ? 1 : 0}`,
     'depth32=1',
     `quality=${s.textureLod}`,
@@ -1741,6 +1771,17 @@ function bindWasmExports(mod) {
     setFpsCap: fn('_topcompat_set_fps_cap'),
     setRenderScale: fn('_topcompat_set_render_scale'),
     applySettings: fn('_topcompat_apply_settings'),
+    applyGameOptions: fn('_topcompat_apply_game_options'),
+    switchCharacter: fn('_topcompat_switch_character'),
+    logoutToPortal: fn('_topcompat_logout_to_portal'),
+    getSceneStage: () => {
+      try {
+        if (mod && typeof mod.ccall === 'function') {
+          return mod.ccall('topcompat_get_scene_stage', 'string', [], []);
+        }
+      } catch {}
+      return 'boot';
+    },
     isPointOnUi: fn('_topcompat_is_point_on_ui'),
     setMobileChatVisible: fn('_topcompat_set_mobile_chat_visible'),
     setChatMode: fn('_topcompat_set_chat_mode'),
@@ -3232,7 +3273,7 @@ async function launchWasmClient(downloadedFiles) {
   applySettingsLive();
   syncSettingsModalUi();
 
-  setProgress('Entrando no mundo...', 100);
+  setProgress('Conectando ao servidor...', 97);
   appendLog('Cliente nativo WebAssembly iniciado!');
 
   // Kick off background async asset streaming (maps, buildings, textures, animations)
@@ -3241,14 +3282,105 @@ async function launchWasmClient(downloadedFiles) {
     startBackgroundPrefetcher(modFS, window.__TOP_ASSET_BASE__);
   }
 
-  // Reveal game canvas & HUD (Keep Mobile Touch HUD hidden during Login/Select; it auto-enables once inWorld)
-  dom.bootOverlay.classList.add('hidden');
-  dom.hudCorner.classList.remove('hidden');
-  setTouchOverlayVisible(false);
-  updatePortraitLockOverlay();
-  dom.canvas.focus({ preventScroll: true });
+  // Register clean Disconnect -> Portal redirect (NEVER show classic Region Select!)
+  let disconnectHandled = false;
+  window.__TOP_ON_DISCONNECT__ = (reason) => {
+    if (disconnectHandled) return;
+    disconnectHandled = true;
+    state.running = false;
+    closeAllRpgWindows();
+    dom.settingsModal?.classList.add('hidden');
+    dom.modernMinimap?.classList.add('hidden');
+    dom.modernUnitFrame?.classList.add('hidden');
+    dom.hudCorner?.classList.add('hidden');
+    setTouchOverlayVisible(false);
+    dom.authSection?.classList.add('hidden');
+    dom.loadingSection?.classList.remove('hidden');
+    dom.bootOverlay?.classList.remove('hidden');
+    setProgress(reason || 'Conexão encerrada. Retornando ao portal...', 100);
+    window.setTimeout(() => {
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'arquipelago:exit-game', reason: reason || '' }, window.location.origin);
+          return;
+        } catch {}
+      }
+      window.location.replace(SITE_ROOT);
+    }, 320);
+  };
 
-  startMetricsLoop();
+  // Keep #boot-overlay covering the canvas until the target scene is ready:
+  // - NEVER flash the classic Region Select ("Development") screen on connect!
+  // - If launching a specific character (?char=...), NEVER flash Character Select!
+  const targetAutoChar = String(window.__TOP_AUTOLOGIN__?.autoChar || '').trim();
+  const wantDirectWorld = targetAutoChar.length > 0;
+  const hasAutoLogin = Boolean(window.__TOP_AUTOLOGIN__?.username);
+
+  const revealGameCanvas = () => {
+    if (disconnectHandled) return;
+    dom.bootOverlay.classList.add('hidden');
+    dom.hudCorner.classList.remove('hidden');
+    setTouchOverlayVisible(false);
+    updatePortraitLockOverlay();
+    dom.canvas.focus({ preventScroll: true });
+    startMetricsLoop();
+  };
+
+  if (!hasAutoLogin) {
+    revealGameCanvas();
+    return;
+  }
+
+  await new Promise((resolve) => {
+    const startTs = performance.now();
+    let selectChaSeenAt = 0;
+    const poll = () => {
+      if (disconnectHandled) { resolve(); return; }
+      const stage = state.wasmApi?.getSceneStage?.() || 'boot';
+      const elapsed = performance.now() - startTs;
+
+      if (stage === 'world') {
+        setProgress('Entrando no mundo...', 100);
+        // Wait 2 animation frames so the 3D world renders its first clean frame before fade-out
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          revealGameCanvas();
+          resolve();
+        }));
+        return;
+      }
+
+      if (stage === 'selectcha') {
+        if (!wantDirectWorld) {
+          setProgress('Seleção de personagem...', 100);
+          requestAnimationFrame(() => {
+            revealGameCanvas();
+            resolve();
+          });
+          return;
+        }
+        if (!selectChaSeenAt) selectChaSeenAt = performance.now();
+        setProgress(`Entrando com ${targetAutoChar}...`, 99);
+        // Safety fallback if character name didn't exist or server rejected entry
+        if (performance.now() - selectChaSeenAt > 7000) {
+          revealGameCanvas();
+          resolve();
+          return;
+        }
+      } else if (stage === 'loading_world') {
+        setProgress(wantDirectWorld ? `Carregando ${targetAutoChar}...` : 'Carregando mundo...', 99);
+      } else {
+        setProgress('Conectando ao servidor...', 97);
+      }
+
+      if (elapsed > 18000) {
+        revealGameCanvas();
+        resolve();
+        return;
+      }
+      window.setTimeout(poll, 75);
+    };
+    poll();
+  });
 }
 
 // ============================================================================
@@ -3346,14 +3478,19 @@ function startMetricsLoop() {
       }
       refreshChatOverlay();
       refreshModernMinimapVisibility(inWorld);
+      refreshModernUnitFrame(inWorld);
+      dom.btnSwitchChar?.classList.toggle('hidden', !inWorld);
     }
   }, 650);
 
-  // Smooth ~8 Hz refresh for Modern Minimap & Modern Full Map radar overlays
+  // Smooth ~8 Hz refresh for Modern Minimap, Modern Full Map & Modern Player HP/SP/EXP HUD
   window.setInterval(() => {
     if (!state.running || document.hidden) return;
     if (state.settings?.modernMinimap && dom.modernMinimap && !dom.modernMinimap.classList.contains('hidden')) {
       renderModernMinimap();
+    }
+    if (state.settings?.modernUnitFrame !== false && dom.modernUnitFrame && !dom.modernUnitFrame.classList.contains('hidden')) {
+      renderModernUnitFrame();
     }
     if (fullMapOpen) {
       renderFullMap();
@@ -3671,6 +3808,15 @@ function applySettingsLive() {
   const showStats = s.showStats !== false;
   state.statsVisible = showStats;
   dom.hudStats?.classList.toggle('hidden', !showStats);
+  const muted = Boolean(s.audioMuted);
+  if (state.audioMuted !== muted) {
+    state.audioMuted = muted;
+    audioEngine.setMuted(muted);
+    if (dom.btnToggleAudio) {
+      dom.btnToggleAudio.innerHTML = muted ? hudIco('volumeOff', 14) : hudIco('volumeOn', 14);
+      dom.btnToggleAudio.classList.toggle('active', !muted);
+    }
+  }
   if (!state.running || !state.wasmApi) return;
 
   const chatModeInt = s.chatMode === 'minimal' ? 1 : s.chatMode === 'immersive' ? 2 : 0;
@@ -3685,6 +3831,7 @@ function applySettingsLive() {
     s.modernBigmap ? 1 : 0,
     s.modernMinimap ? 1 : 0,
     s.hdOriginalHud !== false ? 1 : 0,
+    s.modernUnitFrame !== false ? 1 : 0,
   );
   state.wasmApi.applySettings?.(
     s.textureLod,
@@ -3692,17 +3839,27 @@ function applySettingsLive() {
     s.effects ? 1 : 0,
     s.apparel ? 1 : 0,
     s.showMounts ? 1 : 0,
+    s.enemyNames !== false ? 1 : 0,
     s.showBars ? 1 : 0,
-    s.showBars ? 1 : 0,
-    s.showBars ? 1 : 0,
+    s.showPct !== false ? 1 : 0,
     s.musicVol,
     s.sfxVol,
+  );
+  state.wasmApi.applyGameOptions?.(
+    s.cameraRotate !== false ? 1 : 0,
+    s.cameraMode !== false ? 1 : 0,
+    s.stateMode !== false ? 1 : 0,
+    s.helpMode !== false ? 1 : 0,
+    s.showInfo !== false ? 1 : 0,
   );
   // Close modern modals/windows if player turned them off in Settings
   if (!s.modernMenus) closeAllRpgWindows();
   if (!s.modernBigmap && fullMapOpen) closeFullMapModal();
   const ws = state.wasmApi.getWorldState?.();
-  refreshModernMinimapVisibility(Boolean(ws && ws.inWorld));
+  const inWorld = Boolean(ws && ws.inWorld);
+  refreshModernMinimapVisibility(inWorld);
+  refreshModernUnitFrame(inWorld);
+  dom.btnSwitchChar?.classList.toggle('hidden', !inWorld);
   applySavedHudLayout();
   refreshChatOverlay();
 }
@@ -3736,8 +3893,17 @@ function syncSettingsModalUi() {
   if (dom.setEffects) dom.setEffects.checked = Boolean(s.effects);
   if (dom.setApparel) dom.setApparel.checked = Boolean(s.apparel);
   if (dom.setMounts) dom.setMounts.checked = Boolean(s.showMounts);
+  if (dom.setEnemyNames) dom.setEnemyNames.checked = s.enemyNames !== false;
   if (dom.setBars) dom.setBars.checked = Boolean(s.showBars);
+  if (dom.setShowPct) dom.setShowPct.checked = s.showPct !== false;
+  if (dom.setShowInfo) dom.setShowInfo.checked = s.showInfo !== false;
+  if (dom.setStateMode) dom.setStateMode.checked = s.stateMode !== false;
+  if (dom.setCameraRotate) dom.setCameraRotate.checked = s.cameraRotate !== false;
+  if (dom.setCameraMode) dom.setCameraMode.checked = s.cameraMode !== false;
+  if (dom.setHelpMode) dom.setHelpMode.checked = s.helpMode !== false;
+  if (dom.setAudioMute) dom.setAudioMute.checked = Boolean(s.audioMuted);
   if (dom.setTouchHud) dom.setTouchHud.checked = Boolean(state.touchEnabled);
+  if (dom.setModernUnitFrame) dom.setModernUnitFrame.checked = s.modernUnitFrame !== false;
   if (dom.setModernMenus) dom.setModernMenus.checked = Boolean(s.modernMenus);
   if (dom.setModernBigmap) dom.setModernBigmap.checked = Boolean(s.modernBigmap);
   if (dom.setModernMinimap) dom.setModernMinimap.checked = Boolean(s.modernMinimap);
@@ -3749,6 +3915,9 @@ function syncSettingsModalUi() {
   if (dom.setSfxVol) dom.setSfxVol.value = String(s.sfxVol);
   if (dom.setSfxVal) dom.setSfxVal.textContent = String(s.sfxVol);
 
+  const ws = state.wasmApi?.getWorldState?.();
+  dom.btnSwitchChar?.classList.toggle('hidden', !(ws && ws.inWorld));
+
   const needsReload = state.running && (
     (bootAntialiasSnapshot !== null && Boolean(s.antialias) !== Boolean(bootAntialiasSnapshot)) ||
     (bootMobileUiSnapshot !== null && isMobileViewport() && s.mobileUiSize !== bootMobileUiSnapshot)
@@ -3756,11 +3925,24 @@ function syncSettingsModalUi() {
   dom.settingsReloadBanner?.classList.toggle('hidden', !needsReload);
 }
 
+function selectSettingsTab(tabName) {
+  const target = tabName || 'video';
+  document.querySelectorAll('[data-settings-tab]').forEach((t) => {
+    t.classList.toggle('active', t.getAttribute('data-settings-tab') === target);
+  });
+  document.querySelectorAll('[data-settings-pane]').forEach((p) => {
+    p.classList.toggle('hidden', p.getAttribute('data-settings-pane') !== target);
+  });
+}
+
+function openSettingsModal(initialTab = null) {
+  syncSettingsModalUi();
+  if (initialTab) selectSettingsTab(initialTab);
+  dom.settingsModal?.classList.remove('hidden');
+}
+
 function wireSettingsModal() {
-  const openModal = () => {
-    syncSettingsModalUi();
-    dom.settingsModal?.classList.remove('hidden');
-  };
+  const openModal = (tab = null) => openSettingsModal(tab);
   const closeModal = () => {
     dom.settingsModal?.classList.add('hidden');
     if (state.running) dom.canvas.focus({ preventScroll: true });
@@ -3780,10 +3962,7 @@ function wireSettingsModal() {
   document.querySelectorAll('[data-settings-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       const target = tab.getAttribute('data-settings-tab');
-      document.querySelectorAll('[data-settings-tab]').forEach((t) => t.classList.toggle('active', t === tab));
-      document.querySelectorAll('[data-settings-pane]').forEach((p) => {
-        p.classList.toggle('hidden', p.getAttribute('data-settings-pane') !== target);
-      });
+      if (target) selectSettingsTab(target);
     });
   });
 
@@ -3819,7 +3998,15 @@ function wireSettingsModal() {
   dom.setEffects?.addEventListener('change', () => update({ effects: dom.setEffects.checked }));
   dom.setApparel?.addEventListener('change', () => update({ apparel: dom.setApparel.checked }));
   dom.setMounts?.addEventListener('change', () => update({ showMounts: dom.setMounts.checked }));
+  dom.setEnemyNames?.addEventListener('change', () => update({ enemyNames: dom.setEnemyNames.checked }));
   dom.setBars?.addEventListener('change', () => update({ showBars: dom.setBars.checked }));
+  dom.setShowPct?.addEventListener('change', () => update({ showPct: dom.setShowPct.checked }));
+  dom.setShowInfo?.addEventListener('change', () => update({ showInfo: dom.setShowInfo.checked }));
+  dom.setStateMode?.addEventListener('change', () => update({ stateMode: dom.setStateMode.checked }));
+  dom.setCameraRotate?.addEventListener('change', () => update({ cameraRotate: dom.setCameraRotate.checked }));
+  dom.setCameraMode?.addEventListener('change', () => update({ cameraMode: dom.setCameraMode.checked }));
+  dom.setHelpMode?.addEventListener('change', () => update({ helpMode: dom.setHelpMode.checked }));
+  dom.setAudioMute?.addEventListener('change', () => update({ audioMuted: dom.setAudioMute.checked }));
   dom.setTouchHud?.addEventListener('change', () => {
     const show = Boolean(dom.setTouchHud.checked);
     setTouchOverlayVisible(show);
@@ -3827,6 +4014,7 @@ function wireSettingsModal() {
       dom.btnRestoreTouchHud?.classList.toggle('hidden', show);
     }
   });
+  dom.setModernUnitFrame?.addEventListener('change', () => update({ modernUnitFrame: dom.setModernUnitFrame.checked }));
   dom.setModernMenus?.addEventListener('change', () => update({ modernMenus: dom.setModernMenus.checked }));
   dom.setModernBigmap?.addEventListener('change', () => update({ modernBigmap: dom.setModernBigmap.checked }));
   dom.setModernMinimap?.addEventListener('change', () => update({ modernMinimap: dom.setModernMinimap.checked }));
@@ -3834,6 +4022,14 @@ function wireSettingsModal() {
   dom.setHudOpacity?.addEventListener('input', () => update({ hudOpacity: Number(dom.setHudOpacity.value) }));
   dom.setMusicVol?.addEventListener('input', () => update({ musicVol: Number(dom.setMusicVol.value) }));
   dom.setSfxVol?.addEventListener('input', () => update({ sfxVol: Number(dom.setSfxVol.value) }));
+
+  dom.btnSwitchChar?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    closeModal();
+    closeAllRpgWindows();
+    if (fullMapOpen) closeFullMapModal();
+    state.wasmApi?.switchCharacter?.();
+  });
 
   dom.btnSettingsReset?.addEventListener('click', () => {
     state.settings = getDefaultSettings();
@@ -3851,6 +4047,14 @@ function wireSettingsModal() {
     ev.stopPropagation();
     closeModal();
     enterHudEditMode();
+  });
+
+  dom.modernUnitFrame?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!state.running) return;
+    if (state.settings?.modernMenus) toggleRpgWindow('status');
+    else state.wasmApi?.toggleWindow?.('status');
   });
 }
 
@@ -3870,10 +4074,11 @@ const DOCK_BUTTON_LABELS = {
 
 const DOM_EDITABLE_DEFS = [
   // Shared (PC & Mobile)
-  { id: 'stats',         label: 'Estatísticas (FPS/Ping)', shortLabel: 'FPS/Ping', scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
-  { id: 'modernMinimap', label: 'Minimapa Moderno',        shortLabel: 'Minimapa', scope: 'both',   orientable: false, getEl: () => dom.modernMinimap, isFeatureActive: () => Boolean(state.settings?.modernMinimap) },
+  { id: 'modernUnitFrame', label: 'Vida do Personagem',     shortLabel: 'HP/SP',    scope: 'both',   orientable: false, getEl: () => dom.modernUnitFrame, isFeatureActive: () => state.settings?.modernUnitFrame !== false },
+  { id: 'stats',           label: 'Estatísticas (FPS/Ping)', shortLabel: 'FPS/Ping', scope: 'both',   orientable: true,  getEl: () => dom.hudStats },
+  { id: 'modernMinimap',   label: 'Minimapa Moderno',        shortLabel: 'Minimapa', scope: 'both',   orientable: false, getEl: () => dom.modernMinimap, isFeatureActive: () => Boolean(state.settings?.modernMinimap) },
   // PC-only DOM bar
-  { id: 'pcbar',         label: 'Botões do Topo',          shortLabel: 'Ações PC', scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
+  { id: 'pcbar',           label: 'Botões do Topo',          shortLabel: 'Ações PC', scope: 'pc',     orientable: true,  getEl: () => dom.hudPcActions },
   // Mobile-only DOM controls
   { id: 'joystick',      label: 'Analógico',               shortLabel: 'Analógico',scope: 'mobile', orientable: false, getEl: () => dom.mobileJoystick },
   { id: 'attack',        label: 'Botão Ação',              shortLabel: 'Ação',     scope: 'mobile', orientable: false, getEl: () => dom.btnMobileAttack },
@@ -4255,6 +4460,19 @@ function applyHudEditItemTransform(item) {
       }
     }
     if (item.id === 'dock') syncAllDockItemBoxes();
+    // When a child of #hud-corner switches to position:fixed, resync sibling boxes too so none drift
+    if (item.id === 'stats' || item.id === 'pcbar') {
+      for (const other of hudEditItems) {
+        if (other !== item && (other.id === 'stats' || other.id === 'pcbar')) {
+          const or = other.domEl.getBoundingClientRect();
+          if (or.width > 4 && or.height > 4) {
+            other.left = or.left;
+            other.top = or.top;
+          }
+          syncHudEditBoxStyle(other);
+        }
+      }
+    }
   }
   syncHudEditBoxStyle(item);
   renderHudEditorVisibilityList();
@@ -5386,74 +5604,84 @@ function renderRpgStatus() {
   const spPct = Math.max(0, Math.min(100, Math.round((st.sp / Math.max(1, st.maxSp)) * 100)));
   const expPct = Math.max(0, Math.min(100, Math.round((st.exp / Math.max(1, st.expMax)) * 100)));
   const attrs = [
-    { key: 'str', code: 'FOR', label: 'Força (Ataque físico)', val: st.str },
-    { key: 'agi', code: 'AGI', label: 'Agilidade (Esquiva / Vel.)', val: st.agi },
-    { key: 'dex', code: 'ACC', label: 'Precisão (Acerto / Arco)', val: st.dex },
-    { key: 'con', code: 'CON', label: 'Constituição (HP / Def.)', val: st.con },
-    { key: 'sta', code: 'ESP', label: 'Espírito (SP / Magia)', val: st.sta },
+    { key: 'str', code: 'FOR', label: 'Força', val: st.str },
+    { key: 'agi', code: 'AGI', label: 'Agilidade', val: st.agi },
+    { key: 'dex', code: 'ACC', label: 'Precisão', val: st.dex },
+    { key: 'con', code: 'CON', label: 'Constituição', val: st.con },
+    { key: 'sta', code: 'ESP', label: 'Espírito', val: st.sta },
   ];
 
+  // Compact Zero-Scroll Obsidian & Antique-Brass Character Status Layout (PC & Mobile!)
   dom.rpgPaneStatus.innerHTML = `
-    <div class="rpg-status-grid">
-      <div class="rpg-box">
-        <div class="rpg-box-title">
-          <span>Personagem</span>
-          <span class="rpg-tag">Nv. ${st.lv}</span>
-        </div>
-        <div class="rpg-char-name">${escapeHtml(st.name || 'Pirata')}</div>
-        <div class="rpg-char-sub">
-          <span class="rpg-tag">${escapeHtml(st.job || 'Novato')}</span>
-          ${st.guild ? `<span class="rpg-tag">${hudIco('anchor', 11)} ${escapeHtml(st.guild)}</span>` : ''}
-        </div>
-        <div class="rpg-bar-row">
-          <div class="rpg-bar-head"><span>HP</span><span>${st.hp} / ${st.maxHp}</span></div>
-          <div class="rpg-bar-track"><div class="rpg-bar-fill hp" style="width:${hpPct}%"></div></div>
-        </div>
-        <div class="rpg-bar-row">
-          <div class="rpg-bar-head"><span>SP</span><span>${st.sp} / ${st.maxSp}</span></div>
-          <div class="rpg-bar-track"><div class="rpg-bar-fill sp" style="width:${spPct}%"></div></div>
-        </div>
-        <div class="rpg-bar-row">
-          <div class="rpg-bar-head"><span>EXP</span><span>${expPct}%</span></div>
-          <div class="rpg-bar-track"><div class="rpg-bar-fill exp" style="width:${expPct}%"></div></div>
-        </div>
-        <div class="rpg-meta-row"><span>Ouro</span><strong>${Number(st.gold || 0).toLocaleString('pt-BR')} G</strong></div>
-        <div class="rpg-meta-row"><span>Reputação</span><strong>${st.fame}</strong></div>
-      </div>
-
-      <div class="rpg-box">
-        <div class="rpg-box-title">
-          <span>Atributos Base</span>
-          <span class="rpg-ap-badge${st.ap <= 0 ? ' zero' : ''}">Pontos: ${st.ap}</span>
-        </div>
-        ${attrs.map((a) => `
-          <div class="rpg-attr-row">
-            <div class="rpg-attr-name">
-              <strong>${a.code}</strong>
-              <span>${a.label}</span>
-            </div>
-            <div class="rpg-attr-right">
-              <span class="rpg-attr-val">${a.val}</span>
-              <button class="rpg-plus-btn" type="button" data-add-attr="${a.key}" ${st.ap <= 0 ? 'disabled' : ''}>+</button>
-            </div>
+    <div class="rpg-st-sheet">
+      <div class="rpg-st-top">
+        <div class="rpg-st-id">
+          <div class="rpg-st-name-line">
+            <strong class="rpg-st-name">${escapeHtml(st.name || 'Pirata')}</strong>
+            <span class="rpg-tag">${escapeHtml(st.job || 'Novato')}</span>
+            ${st.guild ? `<span class="rpg-tag">${hudIco('anchor', 10)} ${escapeHtml(st.guild)}</span>` : ''}
           </div>
-        `).join('')}
+          <div class="rpg-st-econ">
+            <span>${hudIco('coins', 11)} <b>${Number(st.gold || 0).toLocaleString('pt-BR')} G</b></span>
+            <span>Fama: <b>${st.fame}</b></span>
+            <span>Skills: <b>${st.tp} TP</b></span>
+          </div>
+        </div>
+        <div class="rpg-st-lv">
+          <small>LV.</small>
+          <strong>${String(st.lv).padStart(2, '0')}</strong>
+        </div>
       </div>
 
-      <div class="rpg-box">
-        <div class="rpg-box-title">
-          <span>Combate</span>
-          <span class="rpg-tag">Skills: ${st.tp}</span>
+      <div class="rpg-st-vitals">
+        <div class="rpg-st-vpair">
+          <div class="rpg-st-track hp">
+            <div class="rpg-st-fill hp" style="width:${hpPct}%"></div>
+            <span class="rpg-st-vtxt">HP ${st.hp} / ${st.maxHp}</span>
+          </div>
+          <div class="rpg-st-track sp">
+            <div class="rpg-st-fill sp" style="width:${spPct}%"></div>
+            <span class="rpg-st-vtxt">SP ${st.sp} / ${st.maxSp}</span>
+          </div>
         </div>
-        <div class="rpg-combat-grid">
-          <div class="rpg-stat-tile"><span>Ataque</span><strong>${st.minAtk} – ${st.maxAtk}</strong></div>
-          <div class="rpg-stat-tile"><span>Defesa</span><strong>${st.def}</strong></div>
-          <div class="rpg-stat-tile"><span>Res. Física</span><strong>${st.pdef}</strong></div>
-          <div class="rpg-stat-tile"><span>Precisão</span><strong>${st.hit}</strong></div>
-          <div class="rpg-stat-tile"><span>Esquiva</span><strong>${st.flee}</strong></div>
-          <div class="rpg-stat-tile"><span>Vel. Ataque</span><strong>${st.aspd}</strong></div>
-          <div class="rpg-stat-tile"><span>Vel. Mov.</span><strong>${st.mspd}</strong></div>
-          <div class="rpg-stat-tile"><span>Crítico</span><strong>${st.crt}</strong></div>
+        <div class="rpg-st-xp">
+          <span>EXP</span>
+          <div class="rpg-st-track xp"><div class="rpg-st-fill xp" style="width:${expPct}%"></div></div>
+          <b>${expPct}%</b>
+        </div>
+      </div>
+
+      <div class="rpg-st-cols">
+        <div class="rpg-st-col">
+          <div class="rpg-st-cap">
+            <span>Atributos Base</span>
+            <span class="rpg-ap-badge${st.ap <= 0 ? ' zero' : ''}">AP: ${st.ap}</span>
+          </div>
+          <div class="rpg-st-base-list">
+            ${attrs.map((a) => `
+              <div class="rpg-st-attr">
+                <div class="rpg-st-attr-l"><strong>${a.code}</strong><span>${a.label}</span></div>
+                <div class="rpg-st-attr-r">
+                  <b>${a.val}</b>
+                  <button class="rpg-plus-btn" type="button" data-add-attr="${a.key}" ${st.ap <= 0 ? 'disabled' : ''}>+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="rpg-st-col">
+          <div class="rpg-st-cap"><span>Combate &amp; Defesa</span></div>
+          <div class="rpg-st-combat-grid">
+            <div class="rpg-st-kv"><small>Ataque</small><strong>${st.minAtk}–${st.maxAtk}</strong></div>
+            <div class="rpg-st-kv"><small>Defesa</small><strong>${st.def}</strong></div>
+            <div class="rpg-st-kv"><small>Res. Física</small><strong>${st.pdef}</strong></div>
+            <div class="rpg-st-kv"><small>Precisão</small><strong>${st.hit}</strong></div>
+            <div class="rpg-st-kv"><small>Esquiva</small><strong>${st.flee}</strong></div>
+            <div class="rpg-st-kv"><small>Vel. Ataque</small><strong>${st.aspd}</strong></div>
+            <div class="rpg-st-kv"><small>Vel. Mov.</small><strong>${st.mspd}</strong></div>
+            <div class="rpg-st-kv"><small>Crítico</small><strong>${st.crt}</strong></div>
+          </div>
         </div>
       </div>
     </div>
@@ -5803,9 +6031,18 @@ function wireMobileRpgModal() {
     });
   });
 
-  // C++ CForm::Show() interception callback (opens each window individually!)
+  // C++ CForm::Show() / ShowModal() interception callback
   window.__TOP_ON_MODERN_OPEN__ = (target) => {
     if (!state.running) return;
+    if (target === 'settings' || target === 'settings:video' || target === 'settings:audio' || target === 'settings:game') {
+      const sub = target.includes(':') ? target.split(':')[1] : null;
+      if (dom.settingsModal && !dom.settingsModal.classList.contains('hidden') && !sub) {
+        dom.settingsModal.classList.add('hidden');
+      } else {
+        openSettingsModal(sub);
+      }
+      return;
+    }
     if (target === 'map') {
       if (fullMapOpen) closeFullMapModal();
       else openFullMapModal();
@@ -5815,6 +6052,45 @@ function wireMobileRpgModal() {
       toggleRpgWindow(target);
     }
   };
+}
+
+// ============================================================================
+// Modern Handcrafted Obsidian-Brass Player Unit Frame (Portrait + HP/SP/EXP)
+// ============================================================================
+let lastMufPortraitKey = '';
+function refreshModernUnitFrame(inWorld) {
+  if (!dom.modernUnitFrame) return;
+  const enabled = state.settings?.modernUnitFrame !== false && inWorld;
+  dom.modernUnitFrame.classList.toggle('hidden', !enabled);
+  if (enabled) renderModernUnitFrame();
+}
+
+function renderModernUnitFrame() {
+  if (!dom.modernUnitFrame || !state.wasmApi?.getCharStatus) return;
+  const st = state.wasmApi.getCharStatus();
+  if (!st || !st.ok) return;
+  const hpPct = Math.max(0, Math.min(100, (st.hp / Math.max(1, st.maxHp)) * 100));
+  const spPct = Math.max(0, Math.min(100, (st.sp / Math.max(1, st.maxSp)) * 100));
+  const expPct = Math.max(0, Math.min(100, Math.round((st.exp / Math.max(1, st.expMax)) * 100)));
+
+  if (dom.mufName) dom.mufName.textContent = st.name || 'Pirata';
+  if (dom.mufJob) dom.mufJob.textContent = st.job || 'Novato';
+  if (dom.mufLevel) dom.mufLevel.textContent = String(st.lv || 1);
+  if (dom.mufHpFill) dom.mufHpFill.style.width = `${hpPct.toFixed(1)}%`;
+  if (dom.mufHpText) dom.mufHpText.textContent = `${st.hp} / ${st.maxHp}`;
+  if (dom.mufSpFill) dom.mufSpFill.style.width = `${spPct.toFixed(1)}%`;
+  if (dom.mufSpText) dom.mufSpText.textContent = `${st.sp} / ${st.maxSp}`;
+  if (dom.mufXpFill) dom.mufXpFill.style.width = `${expPct}%`;
+  if (dom.mufXpText) dom.mufXpText.textContent = `${expPct}%`;
+
+  const tid = Math.max(1, Math.min(4, Number(st.typeId) || 1));
+  const pKey = `texture/ui/HEAD/${tid}.tga`;
+  if (dom.mufPortraitImg && lastMufPortraitKey !== pKey) {
+    lastMufPortraitKey = pKey;
+    requestGameIconUrl(pKey, (url) => {
+      if (url && dom.mufPortraitImg) dom.mufPortraitImg.src = url;
+    });
+  }
 }
 
 // ============================================================================
@@ -6244,15 +6520,15 @@ function renderFullMap(rebuildSidebar = false) {
   const minTy = Math.max(0, Math.floor((fullMapCamY - halfH / fullMapZoom) / tileUnits) - 1);
   const maxTy = Math.min(Math.ceil(st.mapH / tileUnits), Math.floor((fullMapCamY + halfH / fullMapZoom) / tileUnits) + 1);
   const totalVisTiles = (maxTx - minTx + 1) * (maxTy - minTy + 1);
-  if (totalVisTiles <= 1200) {
-    // Load at most 40 new uncached tiles per frame so dragging/opening stays silky smooth
+  if (totalVisTiles <= 1600) {
+    // Load at most 48 new uncached tiles per frame so dragging/opening stays silky smooth
     let newLoads = 0;
     for (let ty = minTy; ty <= maxTy; ty++) {
       for (let tx = minTx; tx <= maxTx; tx++) {
         const key = `${st.mapFile}:${tx}:${ty}`;
         const cached = mapTileBitmapCache.get(key);
         let bmp = (cached && cached !== 'miss' && cached !== 'pending') ? cached : null;
-        if (!cached && newLoads < 40) {
+        if (!cached && newLoads < 48) {
           newLoads++;
           bmp = getOrLoadMapTile(st.mapFile, tx, ty);
         }
@@ -6264,23 +6540,22 @@ function renderFullMap(rebuildSidebar = false) {
     }
     if (newLoads > 0) scheduleFullMapRedraw();
   } else if (!ov) {
-    // Extreme zoom-out without overview image: render a crisp 20x14 window centered on camera
-    const cTx = Math.floor(fullMapCamX / tileUnits);
-    const cTy = Math.floor(fullMapCamY / tileUnits);
+    // Zoomed-out fallback without overview image: NEVER clip to a tiny 20x14 box — draw ALL cached tiles
+    // across the full visible map bounds and progressively stream remaining tiles!
     let newLoads = 0;
-    for (let ty = Math.max(0, cTy - 7); ty <= Math.min(Math.ceil(st.mapH / tileUnits), cTy + 7); ty++) {
-      for (let tx = Math.max(0, cTx - 10); tx <= Math.min(Math.ceil(st.mapW / tileUnits), cTx + 10); tx++) {
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
         const key = `${st.mapFile}:${tx}:${ty}`;
         const cached = mapTileBitmapCache.get(key);
         let bmp = (cached && cached !== 'miss' && cached !== 'pending') ? cached : null;
-        if (!cached && newLoads < 32) {
+        if (!cached && newLoads < 60) {
           newLoads++;
           bmp = getOrLoadMapTile(st.mapFile, tx, ty);
         }
         if (!bmp) continue;
         const dx = halfW + (tx * tileUnits - fullMapCamX) * fullMapZoom;
         const dy = halfH + (ty * tileUnits - fullMapCamY) * fullMapZoom;
-        ctx.drawImage(bmp, dx, dy, tilePx + 0.6, tilePx + 0.6);
+        ctx.drawImage(bmp, dx, dy, tilePx + 0.8, tilePx + 0.8);
       }
     }
     if (newLoads > 0) scheduleFullMapRedraw();
@@ -6765,13 +7040,20 @@ function wireUiControls() {
   });
 
   dom.btnToggleAudio.addEventListener('click', () => {
-    state.audioMuted = !state.audioMuted;
-    audioEngine.setMuted(state.audioMuted);
-    dom.btnToggleAudio.innerHTML = state.audioMuted ? hudIco('volumeOff', 14) : hudIco('volumeOn', 14);
-    dom.btnToggleAudio.classList.toggle('active', !state.audioMuted);
+    const nextMuted = !state.audioMuted;
+    state.audioMuted = nextMuted;
+    if (state.settings) {
+      state.settings.audioMuted = nextMuted;
+      savePlayerSettings(state.settings);
+    }
+    audioEngine.setMuted(nextMuted);
+    dom.btnToggleAudio.innerHTML = nextMuted ? hudIco('volumeOff', 14) : hudIco('volumeOn', 14);
+    dom.btnToggleAudio.classList.toggle('active', !nextMuted);
+    if (dom.setAudioMute) dom.setAudioMute.checked = nextMuted;
   });
 
   const returnToPortal = () => {
+    try { state.wasmApi?.logoutToPortal?.(); } catch {}
     if (window.parent && window.parent !== window) {
       try {
         window.parent.postMessage({ type: 'arquipelago:exit-game' }, window.location.origin);
@@ -6835,9 +7117,10 @@ async function main() {
   const fromPortal = params.get('portal') === '1' || IS_PLAY_SUBROUTE;
   const devMode = params.get('dev') === '1';
 
-  // Portal-first architecture: login happens on the Portal (/), NEVER inside /play!
+  // Portal-first architecture: login happens on the Portal (/), NEVER flash Discord login inside /play!
   if (state.sessionToken && (fromPortal || params.get('autostart') === '1')) {
     dom.authSection?.classList.add('hidden');
+    dom.loadingSection?.classList.remove('hidden');
     startBootSequence({ mode: 'oauth' });
     return;
   }
@@ -6850,10 +7133,17 @@ async function main() {
     return;
   }
 
-  await initGoogleSignIn();
   if (params.get('autostart') === '1') {
+    dom.authSection?.classList.add('hidden');
+    dom.loadingSection?.classList.remove('hidden');
     startBootSequence({ mode: state.sessionToken ? 'oauth' : 'dev' });
+    return;
   }
+
+  // Only reveal interactive auth UI in standalone dev/manual mode
+  dom.loadingSection?.classList.add('hidden');
+  dom.authSection?.classList.remove('hidden');
+  await initGoogleSignIn();
 }
 
 main();

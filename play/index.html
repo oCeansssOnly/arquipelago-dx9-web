@@ -6,13 +6,16 @@
     name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
-  <meta name="theme-color" content="#060e1a" />
+  <meta name="theme-color" content="#121110" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Arquipélago DX9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Arquipélago DX9 — Tales of Pirates WebGL</title>
-  <link rel="stylesheet" href="../style.css?v=20261210s" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../style.css?v=20261211a" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -68,7 +71,7 @@
     </div>
   </div>
 
-  <!-- Unified In-Game Settings Modal (PC & Mobile: FPS Cap, Graphics, Audio, HUD) -->
+  <!-- Unified In-Game Settings & System Modal (PC & Mobile — Reorganized into 4 Clear RPG Tabs!) -->
   <div id="settings-modal" class="settings-backdrop hidden" role="dialog" aria-modal="true" aria-label="Configurações do Jogo">
     <div class="settings-card">
       <div class="settings-header">
@@ -80,14 +83,17 @@
       </div>
 
       <div class="settings-tabs" role="tablist">
-        <button class="settings-tab active" data-settings-tab="perf" type="button">Desempenho &amp; Vídeo</button>
-        <button class="settings-tab" data-settings-tab="graphics" type="button">Gráficos</button>
-        <button class="settings-tab" data-settings-tab="hud" type="button">Interface &amp; Áudio</button>
+        <button class="settings-tab active" data-settings-tab="video" type="button">Vídeo</button>
+        <button class="settings-tab" data-settings-tab="game" type="button">Jogo</button>
+        <button class="settings-tab" data-settings-tab="audio" type="button">Áudio</button>
+        <button class="settings-tab" data-settings-tab="hud" type="button">Interface &amp; HUD</button>
       </div>
 
       <div class="settings-body">
-        <!-- Tab 1: Performance & Video -->
-        <div class="settings-pane" data-settings-pane="perf">
+        <!-- Tab 1: Vídeo (Display Settings + Performance + Visual Quality) -->
+        <div class="settings-pane" data-settings-pane="video">
+          <div class="setting-section-title">Desempenho &amp; Tela</div>
+
           <div class="setting-row">
             <div class="setting-meta">
               <div class="setting-label">Limite de FPS</div>
@@ -116,7 +122,7 @@
           <div class="setting-row">
             <div class="setting-meta">
               <div class="setting-label">Qualidade de Texturas</div>
-              <div class="setting-desc">Detalhe de terreno, prédios e personagens</div>
+              <div class="setting-desc">Detalhe de terreno, construções e personagens</div>
             </div>
             <div class="seg-group" id="set-tex-group">
               <button class="seg-btn active" data-tex="0" type="button">Alta</button>
@@ -136,176 +142,150 @@
             </label>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Estatísticas de Desempenho</div>
-              <div class="setting-desc">Exibir contador de FPS, tempo de frame e Ping na tela</div>
+          <div class="setting-section-title">Qualidade Visual</div>
+
+          <div class="setting-grid-2">
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Sombras no Chão</div>
+                <div class="setting-desc">Desligue para ganhar FPS</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-ground-mark" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-show-stats" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
+
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Efeitos Visuais</div>
+                <div class="setting-desc">Skills, auras e partículas</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-effects" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Aparências (Apparels)</div>
+                <div class="setting-desc">Visuais especiais de itens</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-apparel" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Montarias</div>
+                <div class="setting-desc">Montarias de outros jogadores</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-mounts" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
           </div>
         </div>
 
-        <!-- Tab 2: In-Game Graphics Options -->
-        <div class="settings-pane hidden" data-settings-pane="graphics">
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Sombras no Chão</div>
-              <div class="setting-desc">Desligue para ganhar FPS extra no celular</div>
+        <!-- Tab 2: Jogo (Game Settings + Controls + Chat) -->
+        <div class="settings-pane hidden" data-settings-pane="game">
+          <div class="setting-section-title">Combate &amp; Exibição no Mundo</div>
+
+          <div class="setting-grid-2">
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Nomes de Inimigos</div>
+                <div class="setting-desc">Exibir nome sobre monstros</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-enemy-names" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-ground-mark" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Efeitos Visuais</div>
-              <div class="setting-desc">Brilhos de habilidades, auras e partículas</div>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Barras de Vida (HP)</div>
+                <div class="setting-desc">Barra de HP sobre alvos</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-bars" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-effects" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Aparências (Apparels)</div>
-              <div class="setting-desc">Mostrar visuais especiais de equipamentos</div>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Porcentagem de HP</div>
+                <div class="setting-desc">Mostrar % na barra de vida</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-show-pct" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-apparel" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Montarias</div>
-              <div class="setting-desc">Exibir montarias de outros jogadores</div>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Info Detalhada do Alvo</div>
+                <div class="setting-desc">Dados extras de monstros</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-show-info" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-mounts" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Nomes de Inimigos e Barras de HP</div>
-              <div class="setting-desc">Exibir nomes, barras de vida e porcentagens</div>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Estados e Buffs</div>
+                <div class="setting-desc">Ícones de buff/debuff ativos</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-state-mode" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-bars" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-        </div>
 
-        <!-- Tab 3: Interface, HUD Layout & Audio -->
-        <div class="settings-pane hidden" data-settings-pane="hud">
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Personalizar Layout do HUD</div>
-              <div class="setting-desc">Mova, redimensione, oculte, reordene botões e ajuste opacidade individual</div>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Rotação Livre da Câmera</div>
+                <div class="setting-desc">Girar câmera em 360°</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-camera-rotate" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <button id="btn-open-hud-editor" class="btn btn-primary btn-xs" type="button" style="width:auto">Editar HUD</button>
-          </div>
 
-          <div class="setting-section-title"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> Interface Moderna (Opcional)</div>
-
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Menus Modernos (Bolsa, Status, Skills, Quests)</div>
-              <div class="setting-desc">Interface moderna de alto contraste. Desative para usar as janelas originais do jogo</div>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Câmera Livre</div>
+                <div class="setting-desc">Inclinação e alcance amplo</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-camera-mode" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
-            <label class="toggle-switch">
-              <input id="set-modern-menus" type="checkbox" />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
 
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Mapa Completo Moderno</div>
-              <div class="setting-desc">Mapa interativo em HD com zoom, arrasto, NPCs e caminhada automática por clique</div>
-            </div>
-            <label class="toggle-switch">
-              <input id="set-modern-bigmap" type="checkbox" />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Minimapa Moderno</div>
-              <div class="setting-desc">Radar nítido com seta do personagem, cone de visão da câmera, zoom e marcações claras</div>
-            </div>
-            <label class="toggle-switch">
-              <input id="set-modern-minimap" type="checkbox" />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">HUD Original em Alta Definição (HD)</div>
-              <div class="setting-desc">Fontes TrueType 2x nítidas e filtragem suave nos textos e janelas originais do jogo</div>
-            </div>
-            <label class="toggle-switch">
-              <input id="set-hd-original-hud" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-section-title"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Controles, Chat &amp; Opacidade</div>
-
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Opacidade Global do HUD</div>
-              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span> — padrão para todos os elementos (personalizável individualmente no Editor)</div>
-            </div>
-            <input id="set-hud-opacity" class="setting-slider" type="range" min="20" max="100" step="5" value="90" />
-          </div>
-
-          <div class="setting-row mobile-only-setting">
-            <div class="setting-meta">
-              <div class="setting-label">Tamanho da UI Mobile</div>
-              <div class="setting-desc">Ajusta o tamanho base das janelas do jogo (aplica ao recarregar)</div>
-            </div>
-            <div class="seg-group" id="set-mob-ui-group">
-              <button class="seg-btn" data-mobui="large" type="button">Grande</button>
-              <button class="seg-btn active" data-mobui="comfort" type="button">Confortável</button>
-              <button class="seg-btn" data-mobui="compact" type="button">Compacto</button>
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Dicas de Ajuda</div>
+                <div class="setting-desc">Mensagens de auxílio no jogo</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-help-mode" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
             </div>
           </div>
 
-          <div class="setting-row mobile-only-setting">
-            <div class="setting-meta">
-              <div class="setting-label">Controles Touch na Tela</div>
-              <div class="setting-desc">Desligue para jogar apenas tocando no chão (estilo clássico)</div>
-            </div>
-            <label class="toggle-switch">
-              <input id="set-touch-hud" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-meta">
-              <div class="setting-label">Visualização do Chat</div>
-              <div class="setting-desc">Minimalista (mensagens limpas), Padrão ou Imersivo (só botão)</div>
-            </div>
-            <div class="seg-group" id="set-chat-mode-group">
-              <button class="seg-btn active" data-chatmode="minimal" type="button">Minimalista</button>
-              <button class="seg-btn" data-chatmode="default" type="button">Padrão</button>
-              <button class="seg-btn" data-chatmode="immersive" type="button">Imersivo</button>
-            </div>
-          </div>
+          <div class="setting-section-title">Controles &amp; Chat</div>
 
           <div class="setting-row pc-only-setting">
             <div class="setting-meta">
@@ -318,9 +298,48 @@
             </div>
           </div>
 
+          <div class="setting-row mobile-only-setting">
+            <div class="setting-meta">
+              <div class="setting-label">Controles Touch na Tela</div>
+              <div class="setting-desc">Desligue para jogar apenas tocando no chão</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-touch-hud" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">Volume da Música</div>
+              <div class="setting-label">Visualização do Chat</div>
+              <div class="setting-desc">Minimalista (limpo), Padrão ou Imersivo (só botão)</div>
+            </div>
+            <div class="seg-group" id="set-chat-mode-group">
+              <button class="seg-btn active" data-chatmode="minimal" type="button">Minimalista</button>
+              <button class="seg-btn" data-chatmode="default" type="button">Padrão</button>
+              <button class="seg-btn" data-chatmode="immersive" type="button">Imersivo</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Áudio (Volume Settings) -->
+        <div class="settings-pane hidden" data-settings-pane="audio">
+          <div class="setting-section-title">Controle de Volume</div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Silenciar Áudio</div>
+              <div class="setting-desc">Desativa instantaneamente música e efeitos sonoros</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-audio-mute" type="checkbox" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Volume da Música (BGM)</div>
               <div class="setting-desc"><span id="set-music-val">6</span> / 10</div>
             </div>
             <input id="set-music-vol" class="setting-slider" type="range" min="0" max="10" step="1" value="6" />
@@ -328,10 +347,113 @@
 
           <div class="setting-row">
             <div class="setting-meta">
-              <div class="setting-label">Volume dos Efeitos</div>
+              <div class="setting-label">Volume dos Efeitos (SFX)</div>
               <div class="setting-desc"><span id="set-sfx-val">6</span> / 10</div>
             </div>
             <input id="set-sfx-vol" class="setting-slider" type="range" min="0" max="10" step="1" value="6" />
+          </div>
+        </div>
+
+        <!-- Tab 4: Interface & HUD -->
+        <div class="settings-pane hidden" data-settings-pane="hud">
+          <div class="setting-section-title">Layout &amp; Personalização</div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Personalizar Layout do HUD</div>
+              <div class="setting-desc">Arraste, redimensione, oculte e ajuste opacidade individual na tela</div>
+            </div>
+            <button id="btn-open-hud-editor" class="btn btn-primary btn-xs" type="button" style="width:auto">Editar HUD</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Opacidade Global do HUD</div>
+              <div class="setting-desc"><span id="set-hud-opacity-val">90%</span> — padrão para todos os elementos</div>
+            </div>
+            <input id="set-hud-opacity" class="setting-slider" type="range" min="20" max="100" step="5" value="90" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <div class="setting-label">Estatísticas de Desempenho</div>
+              <div class="setting-desc">Contador de FPS, tempo de frame e Ping na tela</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="set-show-stats" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row mobile-only-setting">
+            <div class="setting-meta">
+              <div class="setting-label">Tamanho da UI Mobile</div>
+              <div class="setting-desc">Escala base das janelas nativas (aplica ao recarregar)</div>
+            </div>
+            <div class="seg-group" id="set-mob-ui-group">
+              <button class="seg-btn" data-mobui="large" type="button">Grande</button>
+              <button class="seg-btn active" data-mobui="comfort" type="button">Confortável</button>
+              <button class="seg-btn" data-mobui="compact" type="button">Compacto</button>
+            </div>
+          </div>
+
+          <div class="setting-section-title">Módulos do HUD Moderno</div>
+
+          <div class="setting-grid-2">
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Barra de Vida Moderna</div>
+                <div class="setting-desc">HP, SP, EXP e retrato RPG</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-modern-unitframe" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Menus Modernos</div>
+                <div class="setting-desc">Bolsa, Status, Skills e Quests</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-modern-menus" type="checkbox" />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Minimapa Moderno</div>
+                <div class="setting-desc">Radar HD com cone e zoom</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-modern-minimap" type="checkbox" />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row compact">
+              <div class="setting-meta">
+                <div class="setting-label">Mapa Completo Moderno</div>
+                <div class="setting-desc">Mapa interativo c/ auto-walk</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-modern-bigmap" type="checkbox" />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row compact" style="grid-column: 1 / -1">
+              <div class="setting-meta">
+                <div class="setting-label">HUD Original em Alta Definição (HD)</div>
+                <div class="setting-desc">Fontes TrueType 2x nítidas nas janelas clássicas do jogo</div>
+              </div>
+              <label class="toggle-switch">
+                <input id="set-hd-original-hud" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
           </div>
         </div>
       </div>
@@ -342,9 +464,20 @@
       </div>
 
       <div class="settings-footer">
-        <button id="btn-return-portal" class="btn btn-ghost btn-sm" type="button">← Portal</button>
-        <button id="btn-settings-reset" class="btn btn-ghost btn-sm" type="button">Restaurar Padrões</button>
-        <button id="btn-settings-done" class="btn btn-primary btn-sm" type="button">Concluir</button>
+        <div class="settings-footer-left">
+          <button id="btn-switch-char" class="btn btn-brass btn-sm hidden" type="button" title="Voltar para a tela de seleção de personagem">
+            <svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            Trocar Personagem
+          </button>
+          <button id="btn-return-portal" class="btn btn-danger-soft btn-sm" type="button" title="Sair do jogo e voltar para a página inicial do site">
+            <svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sair para o Portal
+          </button>
+        </div>
+        <div class="settings-footer-right">
+          <button id="btn-settings-reset" class="btn btn-ghost btn-sm" type="button">Padrões</button>
+          <button id="btn-settings-done" class="btn btn-primary btn-sm" type="button">Concluir</button>
+        </div>
       </div>
     </div>
   </div>
@@ -373,6 +506,34 @@
   <button id="btn-collapse-chat" class="btn-collapse-chat hidden" type="button" title="Recolher histórico do chat">
     <svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Recolher Chat
   </button>
+
+  <!-- Modern Handcrafted Obsidian-Brass Player Unit Frame (Portrait + Level Crest + HP / SP / EXP) -->
+  <div id="modern-unit-frame" class="modern-unit-frame hidden" role="region" aria-label="Status do Personagem" title="Clique para abrir Status e Atributos">
+    <div class="muf-portrait-socket">
+      <img id="muf-portrait-img" class="muf-portrait-img" alt="" />
+      <span id="muf-level" class="muf-level-crest">1</span>
+    </div>
+    <div class="muf-bars-col">
+      <div class="muf-name-row">
+        <strong id="muf-name" class="muf-name">Pirata</strong>
+        <span id="muf-job" class="muf-job">Novato</span>
+      </div>
+      <div class="muf-bar-track hp">
+        <div id="muf-hp-fill" class="muf-bar-fill hp" style="width:100%"></div>
+        <span id="muf-hp-text" class="muf-bar-text">0 / 0</span>
+      </div>
+      <div class="muf-bar-track sp">
+        <div id="muf-sp-fill" class="muf-bar-fill sp" style="width:100%"></div>
+        <span id="muf-sp-text" class="muf-bar-text">0 / 0</span>
+      </div>
+      <div class="muf-xp-row">
+        <div class="muf-bar-track xp">
+          <div id="muf-xp-fill" class="muf-bar-fill xp" style="width:0%"></div>
+        </div>
+        <span id="muf-xp-text" class="muf-xp-pct">0%</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Modern High-Definition Minimap Widget (Location only on top; Click opens Full Map; Zoom beside coords + Pinch-to-Zoom!) -->
   <div id="modern-minimap" class="modern-minimap hidden" role="region" aria-label="Minimapa Moderno">
@@ -753,8 +914,8 @@
       <!-- Error Banner -->
       <div id="boot-error" class="boot-error hidden" role="alert"></div>
 
-      <!-- Step 1: Authentication -->
-      <section id="auth-section" class="auth-section">
+      <!-- Step 1: Authentication (Hidden by default to NEVER flash Discord button before loading!) -->
+      <section id="auth-section" class="auth-section hidden">
         <!-- Restored Session Card -->
         <div id="session-card" class="session-card hidden">
           <div class="session-info">
@@ -792,10 +953,10 @@
         </div>
       </section>
 
-      <!-- Step 2: Asset Prefetch & Engine Boot Progress -->
-      <section id="loading-section" class="loading-section hidden">
+      <!-- Step 2: Asset Prefetch & Engine Boot Progress (Visible immediately to avoid login flash!) -->
+      <section id="loading-section" class="loading-section">
         <div class="progress-header">
-          <span id="load-stage">Preparando...</span>
+          <span id="load-stage">Conectando ao Arquipélago...</span>
           <span id="load-percent">0%</span>
         </div>
         <div class="progress-track">
@@ -825,6 +986,6 @@
     </main>
   </div>
 
-  <script type="module" src="../runner.js?v=20261210s"></script>
+  <script type="module" src="../runner.js?v=20261211a"></script>
 </body>
 </html>

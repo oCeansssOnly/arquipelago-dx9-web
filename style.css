@@ -605,12 +605,14 @@ body {
 #hud-corner {
   position: fixed;
   top: calc(6px + var(--safe-top));
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  transform: none;
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -4488,4 +4490,848 @@ body.is-mobile .rpg-win-status .rpg-attr-row {
   display: inline-block;
   vertical-align: -0.15em;
   flex-shrink: 0;
+}
+
+/* =========================================================================
+   UNIFIED OBSIDIAN & ANTIQUE-BRASS HANDCRAFTED MMORPG HUD THEME
+   Matches the Character Sheet's engraved brass bevels, Cinzel typography &
+   obsidian depth across ALL Modern HUD widgets, menus, settings & mobile UI!
+   ========================================================================= */
+:root {
+  --rpg-serif: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --rpg-obs-top: #1b1815;
+  --rpg-obs-mid: #131518;
+  --rpg-obs-deep: #0b0d11;
+  --rpg-brass-hi: #e4c27a;
+  --rpg-brass-mid: #b89150;
+  --rpg-brass-line: rgba(196, 154, 88, 0.44);
+  --rpg-brass-soft: rgba(196, 154, 88, 0.22);
+  --rpg-ivory: #f4ebd8;
+  --rpg-parch: #c5b89e;
+  --rpg-dim: #938b7c;
+}
+
+/* --- 1. MODERN PLAYER UNIT FRAME (Top-Left Portrait + Level Crest + HP/SP/EXP) --- */
+.modern-unit-frame {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: calc(8px + var(--safe-left));
+  z-index: 28;
+  width: 268px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px 6px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(28, 24, 19, 0.94) 0%, rgba(17, 19, 23, 0.95) 56%, rgba(10, 12, 16, 0.96) 100%);
+  border: 1px solid rgba(196, 154, 88, 0.56);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(6, 5, 5, 0.9),
+    inset 0 1px 0 rgba(244, 212, 140, 0.24);
+  cursor: pointer;
+  user-select: none;
+  opacity: var(--hud-el-opacity, var(--mob-hud-opacity, 0.94));
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.modern-unit-frame::before,
+.modern-unit-frame::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.modern-unit-frame::before {
+  left: 0;
+  border-top: 2px solid var(--rpg-brass-hi);
+  border-left: 2px solid var(--rpg-brass-hi);
+}
+
+.modern-unit-frame::after {
+  right: 0;
+  border-top: 2px solid var(--rpg-brass-hi);
+  border-right: 2px solid var(--rpg-brass-hi);
+}
+
+.modern-unit-frame:hover {
+  border-color: var(--rpg-brass-hi);
+}
+
+.muf-portrait-socket {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 35%, rgba(92, 68, 30, 0.55) 0%, #0a0b0e 90%);
+  border: 1.5px solid var(--rpg-brass-mid);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.82), 0 2px 6px rgba(0, 0, 0, 0.65);
+  overflow: visible;
+}
+
+.muf-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+  display: block;
+}
+
+.muf-level-crest {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #271f14 0%, #100c07 100%);
+  border: 1px solid var(--rpg-brass-hi);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 240, 198, 0.28);
+  color: var(--rpg-ivory);
+  font-family: var(--rpg-serif);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.muf-bars-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.muf-name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.muf-name {
+  font-family: var(--rpg-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--rpg-ivory);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.muf-job {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--rpg-brass-hi);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.muf-bar-track {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  border-radius: 2px;
+  background: #07090c;
+  border: 1px solid rgba(196, 154, 88, 0.34);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.muf-bar-track.xp {
+  height: 6px;
+  flex: 1;
+  border-color: rgba(196, 154, 88, 0.26);
+}
+
+.muf-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  transition: width 0.2s ease;
+}
+
+.muf-bar-fill.hp {
+  background: linear-gradient(180deg, #cb3d3d 0%, #992222 55%, #711515 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 200, 200, 0.35);
+}
+
+.muf-bar-fill.sp {
+  background: linear-gradient(180deg, #2e76c8 0%, #1d5496 55%, #133a6b 100%);
+  box-shadow: inset 0 1px 0 rgba(190, 228, 255, 0.35);
+}
+
+.muf-bar-fill.xp {
+  background: linear-gradient(90deg, #a57a2d 0%, #e4c27a 100%);
+}
+
+.muf-bar-text {
+  position: relative;
+  z-index: 2;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.muf-xp-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 1px;
+}
+
+.muf-xp-pct {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: var(--rpg-brass-hi);
+  font-variant-numeric: tabular-nums;
+  min-width: 24px;
+  text-align: right;
+}
+
+body.is-mobile .modern-unit-frame {
+  width: 214px;
+  padding: 4px 7px 4px 5px;
+  gap: 7px;
+  top: calc(6px + var(--safe-top));
+  left: calc(6px + var(--safe-left));
+}
+
+body.is-mobile .muf-portrait-socket {
+  width: 44px;
+  height: 44px;
+}
+
+body.is-mobile .muf-name {
+  font-size: 0.7rem;
+}
+
+body.is-mobile .muf-bar-track {
+  height: 12px;
+}
+
+body.is-mobile .muf-bar-text {
+  font-size: 0.56rem;
+}
+
+/* Tuck mobile telemetry pill cleanly below the Modern Unit Frame */
+body.is-mobile #hud-corner {
+  top: calc(66px + var(--safe-top));
+  left: calc(6px + var(--safe-left));
+  right: auto;
+  justify-content: flex-start;
+}
+
+/* --- 2. COMPACT ZERO-SCROLL IN-GAME STATUS WINDOW (PC & MOBILE!) --- */
+.rpg-win-status {
+  width: min(560px, 94vw);
+  max-height: min(440px, 90vh);
+  top: 56px;
+  left: max(18px, calc(50% - 280px));
+}
+
+.rpg-win-status .rpg-win-body {
+  padding: 10px 12px;
+  overflow: hidden;
+}
+
+body.is-mobile .rpg-win-status {
+  width: min(520px, calc(100vw - 120px));
+  max-height: calc(100vh - 20px);
+  top: calc(10px + var(--safe-top));
+  left: max(8px, calc(50% - 260px));
+}
+
+.rpg-st-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rpg-st-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.26);
+}
+
+.rpg-st-id {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rpg-st-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rpg-st-name {
+  font-family: var(--rpg-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--rpg-ivory);
+  letter-spacing: 0.03em;
+}
+
+.rpg-st-econ {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.7rem;
+  color: var(--rpg-parch);
+}
+
+.rpg-st-econ b {
+  color: var(--rpg-brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.rpg-st-lv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 38px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #221b12 0%, #100d09 100%);
+  border: 1.5px solid var(--rpg-brass-mid);
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.75);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rpg-st-lv small {
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--rpg-brass-mid);
+}
+
+.rpg-st-lv strong {
+  font-family: var(--rpg-serif);
+  font-size: 1.12rem;
+  color: var(--rpg-ivory);
+}
+
+.rpg-st-vitals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rpg-st-vpair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rpg-st-track {
+  position: relative;
+  height: 18px;
+  border-radius: 3px;
+  background: #080a0d;
+  border: 1px solid rgba(196, 154, 88, 0.34);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rpg-st-track.xp {
+  height: 7px;
+  flex: 1;
+}
+
+.rpg-st-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.rpg-st-fill.hp {
+  background: linear-gradient(180deg, #c93b3b 0%, #922020 55%, #6e1515 100%);
+}
+
+.rpg-st-fill.sp {
+  background: linear-gradient(180deg, #2d74c4 0%, #1d5394 55%, #133969 100%);
+}
+
+.rpg-st-fill.xp {
+  background: linear-gradient(90deg, #a57a2d 0%, #e4c27a 100%);
+}
+
+.rpg-st-vtxt {
+  position: relative;
+  z-index: 2;
+  font-size: 0.67rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  font-variant-numeric: tabular-nums;
+}
+
+.rpg-st-xp {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--rpg-brass-hi);
+}
+
+.rpg-st-cols {
+  display: grid;
+  grid-template-columns: 0.95fr 1.15fr;
+  gap: 10px;
+}
+
+.rpg-st-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(16, 18, 22, 0.86) 0%, rgba(10, 12, 15, 0.9) 100%);
+  border: 1px solid rgba(196, 154, 88, 0.24);
+}
+
+.rpg-st-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rpg-brass-hi);
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.18);
+}
+
+.rpg-st-base-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rpg-st-attr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.08);
+}
+
+.rpg-st-attr:last-child {
+  border-bottom: none;
+}
+
+.rpg-st-attr-l {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rpg-st-attr-l strong {
+  font-size: 0.72rem;
+  color: var(--rpg-brass-hi);
+  min-width: 28px;
+}
+
+.rpg-st-attr-l span {
+  font-size: 0.67rem;
+  color: var(--rpg-parch);
+}
+
+.rpg-st-attr-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rpg-st-attr-r b {
+  font-size: 0.78rem;
+  color: var(--rpg-ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.rpg-st-combat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.rpg-st-kv {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.1);
+}
+
+.rpg-st-kv small {
+  font-size: 0.6rem;
+  color: var(--rpg-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rpg-st-kv strong {
+  font-size: 0.77rem;
+  color: var(--rpg-ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+body.is-mobile .rpg-win-status .rpg-win-body {
+  padding: 7px 9px;
+}
+
+body.is-mobile .rpg-st-sheet {
+  gap: 5px;
+}
+
+body.is-mobile .rpg-st-top {
+  padding-bottom: 4px;
+}
+
+body.is-mobile .rpg-st-col {
+  padding: 5px 7px;
+  gap: 3px;
+}
+
+body.is-mobile .rpg-st-kv {
+  padding: 2px 0;
+}
+
+/* --- 3. REORGANIZED OBSIDIAN-BRASS SETTINGS MODAL --- */
+.settings-card,
+.picker-card,
+.boot-card {
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, var(--rpg-obs-top) 0%, var(--rpg-obs-mid) 48%, var(--rpg-obs-deep) 100%) !important;
+  border: 1px solid rgba(196, 154, 88, 0.56) !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(6, 5, 5, 0.92),
+    inset 0 1px 0 rgba(244, 212, 140, 0.24) !important;
+}
+
+.settings-card {
+  width: min(620px, 95vw) !important;
+  max-height: min(640px, 92vh) !important;
+}
+
+.settings-header,
+.rpg-win-header,
+.fullmap-header {
+  background:
+    linear-gradient(90deg, rgba(196, 154, 88, 0.08) 0%, rgba(196, 154, 88, 0.02) 50%, rgba(196, 154, 88, 0.08) 100%),
+    linear-gradient(180deg, #27211a 0%, #1c1814 55%, #141210 100%) !important;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.42) !important;
+}
+
+.settings-header h2,
+.rpg-win-header h3,
+.fullmap-header h2,
+.boot-title {
+  font-family: var(--rpg-serif) !important;
+  color: var(--rpg-ivory) !important;
+  letter-spacing: 0.04em !important;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+.settings-tabs {
+  background: rgba(11, 12, 15, 0.88) !important;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.26) !important;
+  padding: 6px 12px !important;
+  gap: 6px !important;
+}
+
+.settings-tab {
+  border-radius: 3px !important;
+  border: 1px solid rgba(196, 154, 88, 0.22) !important;
+  background: linear-gradient(180deg, #1d1a16 0%, #121110 100%) !important;
+  color: var(--rpg-parch) !important;
+  font-weight: 700 !important;
+}
+
+.settings-tab.active {
+  border-color: var(--rpg-brass-hi) !important;
+  background: linear-gradient(180deg, rgba(196, 154, 88, 0.26) 0%, rgba(120, 88, 38, 0.2) 100%) !important;
+  color: #fce4a2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.22);
+}
+
+.setting-section-title {
+  color: var(--rpg-brass-hi) !important;
+  font-size: 0.69rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid rgba(196, 154, 88, 0.22) !important;
+  padding-bottom: 4px !important;
+  margin-top: 4px !important;
+}
+
+.setting-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 560px) {
+  .setting-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.setting-row {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(22, 21, 20, 0.85) 0%, rgba(14, 15, 18, 0.9) 100%) !important;
+  border: 1px solid rgba(196, 154, 88, 0.2) !important;
+}
+
+.setting-row.compact {
+  padding: 7px 9px !important;
+}
+
+.setting-label {
+  color: var(--rpg-ivory) !important;
+  font-size: 0.78rem !important;
+}
+
+.setting-desc {
+  color: var(--rpg-dim) !important;
+  font-size: 0.67rem !important;
+}
+
+.seg-group {
+  border-radius: 3px !important;
+  background: #0b0c0f !important;
+  border: 1px solid rgba(196, 154, 88, 0.3) !important;
+}
+
+.seg-btn {
+  border-radius: 2px !important;
+  color: var(--rpg-parch) !important;
+}
+
+.seg-btn.active {
+  background: linear-gradient(180deg, #d7ae5a 0%, #a57a2d 100%) !important;
+  color: #161006 !important;
+  font-weight: 800 !important;
+}
+
+.toggle-switch input:checked + .toggle-track {
+  background: linear-gradient(180deg, #c99d4a 0%, #966c22 100%) !important;
+  border-color: var(--rpg-brass-hi) !important;
+}
+
+.settings-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  background: linear-gradient(180deg, #181512 0%, #0f0e0d 100%) !important;
+  border-top: 1px solid rgba(196, 154, 88, 0.34) !important;
+}
+
+.settings-footer-left,
+.settings-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.btn-brass {
+  border: 1px solid rgba(196, 154, 88, 0.56);
+  background: linear-gradient(180deg, #32281c 0%, #1d1710 100%);
+  color: var(--rpg-ivory);
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-brass:hover {
+  border-color: var(--rpg-brass-hi);
+  filter: brightness(1.1);
+}
+
+.btn-danger-soft {
+  border: 1px solid rgba(224, 90, 90, 0.52);
+  background: linear-gradient(180deg, rgba(112, 28, 28, 0.78) 0%, rgba(68, 16, 16, 0.9) 100%);
+  color: #ffd5d5;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-danger-soft:hover {
+  border-color: #f87171;
+  filter: brightness(1.1);
+}
+
+/* --- 4. UNIFIED OBSIDIAN-BRASS LOOK FOR ALL MODERN HUD WIDGETS --- */
+.hud-stats,
+.hud-icon-btn,
+.modern-minimap,
+.fullmap-card,
+.rpg-float-win,
+.hud-editor-toolbar,
+.hud-ed-vis-panel,
+.minimal-chat-feed,
+.immersive-chat-pill,
+.mob-top-cluster {
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(27, 24, 20, 0.93) 0%, rgba(15, 17, 21, 0.95) 100%) !important;
+  border: 1px solid rgba(196, 154, 88, 0.48) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(244, 212, 140, 0.16) !important;
+  color: var(--rpg-ivory) !important;
+}
+
+.hud-icon-btn:hover,
+.mob-rpg-tile:hover,
+.mm-mini-btn:hover {
+  border-color: var(--rpg-brass-hi) !important;
+  color: #fce4a2 !important;
+}
+
+.hud-icon-btn.active {
+  border-color: var(--rpg-brass-hi) !important;
+  background: linear-gradient(180deg, rgba(196, 154, 88, 0.24) 0%, rgba(112, 82, 34, 0.22) 100%) !important;
+  color: #fce4a2 !important;
+}
+
+.mm-top-bar,
+.mm-bottom-bar {
+  background: linear-gradient(180deg, #241f19 0%, #151311 100%) !important;
+  border-color: rgba(196, 154, 88, 0.34) !important;
+}
+
+.mm-map-name {
+  font-family: var(--rpg-serif) !important;
+  color: var(--rpg-ivory) !important;
+  letter-spacing: 0.03em;
+}
+
+.mm-coords {
+  color: var(--rpg-brass-hi) !important;
+}
+
+.mm-mini-btn,
+.settings-close-btn,
+.rpg-win-close {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #24201b 0%, #141311 100%) !important;
+  border: 1px solid rgba(196, 154, 88, 0.36) !important;
+  color: var(--rpg-parch) !important;
+}
+
+.mob-rpg-tile {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(34, 28, 22, 0.92) 0%, rgba(17, 16, 15, 0.95) 100%) !important;
+  border: 1px solid rgba(196, 154, 88, 0.38) !important;
+  color: var(--rpg-ivory) !important;
+}
+
+.mob-rpg-tile.active {
+  border-color: var(--rpg-brass-hi) !important;
+  background: linear-gradient(180deg, rgba(196, 154, 88, 0.32) 0%, rgba(120, 86, 32, 0.36) 100%) !important;
+  color: #fff2cc !important;
+}
+
+.mob-slot-btn,
+.mob-attack-btn,
+.mob-extra-trigger {
+  border-color: rgba(196, 154, 88, 0.58) !important;
+  background: radial-gradient(circle at 50% 35%, rgba(56, 44, 24, 0.9) 0%, rgba(14, 14, 16, 0.94) 90%) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 236, 188, 0.22) !important;
+}
+
+.btn-primary {
+  border-radius: 3px !important;
+  border: 1px solid #e7c67b !important;
+  background: linear-gradient(180deg, #d7ae5a 0%, #a57a2d 100%) !important;
+  color: #161006 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.52), 0 2px 8px rgba(0, 0, 0, 0.5) !important;
+}
+
+.btn-ghost {
+  border-radius: 3px !important;
+  border: 1px solid rgba(196, 154, 88, 0.34) !important;
+  background: linear-gradient(180deg, #24201c 0%, #141311 100%) !important;
+  color: var(--rpg-parch) !important;
+}
+
+.rpg-subtab,
+.bag-storage-tab {
+  border-radius: 3px !important;
+  border: 1px solid rgba(196, 154, 88, 0.26) !important;
+  background: linear-gradient(180deg, #1d1a16 0%, #121110 100%) !important;
+  color: var(--rpg-parch) !important;
+}
+
+.rpg-subtab.active,
+.bag-storage-tab.active {
+  border-color: var(--rpg-brass-hi) !important;
+  background: linear-gradient(180deg, rgba(196, 154, 88, 0.26) 0%, rgba(120, 88, 38, 0.2) 100%) !important;
+  color: #fce4a2 !important;
+}
+
+.bag-slot-cell,
+.rpg-eq-slot {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #090b0e 0%, #12151a 100%) !important;
+  border: 1px solid rgba(150, 134, 108, 0.26) !important;
+}
+
+.bag-slot-cell.filled,
+.rpg-eq-slot.filled {
+  background: radial-gradient(circle at 50% 35%, rgba(92, 68, 30, 0.56) 0%, rgba(18, 15, 12, 0.96) 86%) !important;
+  border-color: #b88f4a !important;
+}
+
+.bag-slot-cell.selected,
+.rpg-eq-slot.selected {
+  border-color: #ffe399 !important;
+  box-shadow: 0 0 10px rgba(232, 184, 75, 0.42) !important;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #a57a2d 0%, #e4c27a 100%) !important;
 }
