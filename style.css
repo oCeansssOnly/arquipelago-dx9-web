@@ -5010,24 +5010,54 @@ body.is-mobile .rpg-win-status {
 }
 
 body.is-mobile .rpg-win-status .rpg-win-body {
-  padding: 7px 9px;
+  padding: 5px 8px;
 }
 
 body.is-mobile .rpg-st-sheet {
-  gap: 5px;
+  gap: 4px;
 }
 
 body.is-mobile .rpg-st-top {
-  padding-bottom: 4px;
+  padding-bottom: 3px;
+}
+
+body.is-mobile .rpg-st-name {
+  font-size: 0.88rem;
+}
+
+body.is-mobile .rpg-st-lv {
+  height: 32px;
+  min-width: 40px;
+}
+
+body.is-mobile .rpg-st-lv strong {
+  font-size: 0.96rem;
+}
+
+body.is-mobile .rpg-st-track {
+  height: 15px;
 }
 
 body.is-mobile .rpg-st-col {
-  padding: 5px 7px;
-  gap: 3px;
+  padding: 4px 7px;
+  gap: 2px;
+}
+
+body.is-mobile .rpg-st-attr {
+  padding: 1px 0;
+}
+
+body.is-mobile .rpg-st-attr-r .rpg-plus-btn {
+  width: 20px;
+  height: 20px;
 }
 
 body.is-mobile .rpg-st-kv {
-  padding: 2px 0;
+  padding: 1px 0;
+}
+
+body.is-mobile .rpg-st-kv strong {
+  font-size: 0.72rem;
 }
 
 /* --- 3. REORGANIZED OBSIDIAN-BRASS SETTINGS MODAL --- */
@@ -5158,18 +5188,37 @@ body.is-mobile .rpg-st-kv {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   gap: 8px !important;
+  padding: 9px 14px !important;
   background: linear-gradient(180deg, #181512 0%, #0f0e0d 100%) !important;
   border-top: 1px solid rgba(196, 154, 88, 0.34) !important;
 }
 
 .settings-footer-left,
 .settings-footer-right {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  flex-wrap: nowrap !important;
+  width: auto !important;
+}
+
+.settings-footer .btn {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  padding: 7px 12px !important;
+  font-size: 0.76rem !important;
+  white-space: nowrap !important;
+}
+
+body.is-mobile .settings-footer {
+  padding: 6px 10px !important;
+}
+
+body.is-mobile .settings-footer .btn {
+  padding: 6px 9px !important;
+  font-size: 0.7rem !important;
 }
 
 .btn-brass {
