@@ -305,6 +305,9 @@ const dom = {
   csCinematicActions: document.getElementById('cs-cinematic-actions'),
   csBtnEnter: document.getElementById('cs-btn-enter'),
   csBtnDelete: document.getElementById('cs-btn-delete'),
+  csBtnPrevPage: document.getElementById('cs-btn-prev-page'),
+  csBtnNextPage: document.getElementById('cs-btn-next-page'),
+  csPagePills: document.getElementById('cs-page-pills'),
   cs3dPedestals: document.getElementById('cs-3d-pedestals'),
   ccBtnBack: document.getElementById('cc-btn-back'),
   ccSlotBadge: document.getElementById('cc-slot-badge'),
@@ -7623,12 +7626,28 @@ function getCanvasVisibleRect() {
   return { left: rect.left, top: rect.top + (rect.height - drawH) * 0.5, width: rect.width, height: drawH };
 }
 
+function syncCharOverlayBounds() {
+  const vis = getCanvasVisibleRect();
+  for (const el of [dom.charSelectOverlay, dom.charCreateOverlay]) {
+    if (!el) continue;
+    el.style.left = `${Math.round(vis.left)}px`;
+    el.style.top = `${Math.round(vis.top)}px`;
+    el.style.width = `${Math.round(vis.width)}px`;
+    el.style.height = `${Math.round(vis.height)}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }
+}
+
 function renderModernCharSelect(data) {
   csLatestData = data;
+  syncCharOverlayBounds();
   const chars = Array.isArray(data.characters) ? data.characters : [];
   const totalSlots = Math.max(3, Math.min(9, Number(data.totalSlots || 9)));
   const unlockedSlots = Math.max(1, Math.min(totalSlots, Number(data.unlockedSlots || 3)));
   const lockedSlots = Math.max(0, totalSlots - unlockedSlots);
+  const curPage = Math.max(0, Number(data.page || 0));
+  const maxPage = Math.max(1, Number(data.maxPage || Math.ceil(totalSlots / 3)));
   const selIdx = Number(data.selectedIndex);
   const selChar = chars.find((c) => c.index === selIdx) || null;
 
@@ -7644,52 +7663,83 @@ function renderModernCharSelect(data) {
     dom.csSlotsPill.textContent = `${chars.length} / ${unlockedSlots} · ${lockedSlots} bloqueados`;
   }
 
+  // Sleek Top-Center Group Switcher Capsule (1-3 | 4-6 🔒 | 7-9 🔒)
+  if (dom.csBtnPrevPage) dom.csBtnPrevPage.disabled = curPage <= 0;
+  if (dom.csBtnNextPage) dom.csBtnNextPage.disabled = curPage >= maxPage - 1;
+  if (dom.csPagePills) {
+    const romans = ['I', 'II', 'III'];
+    const tabs = [];
+    for (let p = 0; p < maxPage; p++) {
+      const sStart = p * 3 + 1;
+      const sEnd = Math.min(totalSlots, sStart + 2);
+      const isLockedGroup = (sStart - 1) >= unlockedSlots || sEnd > unlockedSlots;
+      const lockSvg = isLockedGroup
+        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+        : '';
+      tabs.push(`
+        <button class="cs-group-tab ${p === curPage ? 'active' : ''}" data-cs-page="${p}" type="button" role="tab" aria-selected="${p === curPage ? 'true' : 'false'}">
+          <span>${romans[p] || (p + 1)} · ${sStart}–${sEnd}</span>${lockSvg}
+        </button>
+      `);
+    }
+    dom.csPagePills.innerHTML = tabs.join('');
+    dom.csPagePills.querySelectorAll('[data-cs-page]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.getAttribute('data-cs-page'));
+        state.wasmApi?.charSelectSetPage?.(target);
+        lastCharSelectSig = '';
+      });
+    });
+  }
+
   // Minimalist Cinematic Bottom Vignette Bar (NO redundant +Criar, NO rotate buttons!)
-  if (selChar) {
+  const selOnThisPage = selChar && Math.floor(selChar.index / 3) === curPage;
+  if (selOnThisPage) {
     if (dom.csSelName) dom.csSelName.textContent = selChar.name;
     if (dom.csSelMeta) dom.csSelMeta.textContent = formatRoleJobLabel(selChar);
     dom.csCinematicActions?.classList.remove('hidden');
+  } else if (curPage * 3 >= unlockedSlots) {
+    if (dom.csSelName) dom.csSelName.textContent = `SLOTS ${curPage * 3 + 1} A ${Math.min(totalSlots, curPage * 3 + 3)}`;
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Toque em uma silhueta 3D para desbloquear na Loja do Servidor';
+    dom.csCinematicActions?.classList.add('hidden');
   } else if (chars.length === 0) {
     if (dom.csSelName) dom.csSelName.textContent = 'ARQUIPÉLAGO DX9';
-    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Toque em um slot + no cais para criar seu primeiro pirata';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Toque em um círculo + no cais para criar seu primeiro pirata';
     dom.csCinematicActions?.classList.add('hidden');
   } else {
-    if (dom.csSelName) dom.csSelName.textContent = 'ESCOLHA SEU PIRATA';
-    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um personagem no cais para trazê-lo ao centro';
-    dom.csCinematicActions?.classList.add('hidden');
+    if (dom.csSelName) dom.csSelName.textContent = selChar ? selChar.name : 'ESCOLHA SEU PIRATA';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = selChar ? formatRoleJobLabel(selChar) : 'Clique em um personagem no cais';
+    dom.csCinematicActions?.classList.toggle('hidden', !selChar);
   }
 
-  // Render ALL 9 3D world-projected slot markers simultaneously on the pirate dock!
+  // Render the 3 exact floor-circle markers inside the constrained 3D canvas bounds!
   if (!dom.cs3dPedestals) return;
   const pedestals = Array.isArray(data.pedestals) ? data.pedestals : [];
-  const vis = getCanvasVisibleRect();
   const nodes = [];
   for (const ped of pedestals) {
-    const px = vis.left + vis.width * Number(ped.x ?? 0.5);
+    const leftPct = (Number(ped.x ?? 0.5) * 100).toFixed(2);
     if (ped.state === 'occupied') {
       const isSel = Number(ped.charIndex) === selIdx;
-      // Selected center hero's title is displayed cleanly in the cinematic bottom bar (zero clutter above head!)
       if (isSel) continue;
-      const py = vis.top + vis.height * Number(ped.headY ?? 0.34);
+      const topPct = (Number(ped.headY ?? 0.34) * 100).toFixed(2);
       nodes.push(`
-        <button class="cs-spot-marker is-bg-char" data-cs-char="${ped.charIndex}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button" title="Selecionar ${escapeHtml(ped.name)}">
+        <button class="cs-spot-marker is-bg-char" data-cs-char="${ped.charIndex}" style="left:${leftPct}%;top:${topPct}%" type="button" title="Selecionar ${escapeHtml(ped.name)}">
           <span class="cs-nameplate-text">${escapeHtml(ped.name)}</span>
           <span class="cs-nameplate-sub">Nv.${Number(ped.level || 1)} · ${escapeHtml(ped.job || 'Novato')}</span>
         </button>
       `);
     } else if (ped.state === 'free') {
-      const py = vis.top + vis.height * Number(ped.y ?? 0.54);
+      const topPct = (Number(ped.y ?? 0.58) * 100).toFixed(2);
       nodes.push(`
-        <button class="cs-spot-marker is-free" data-cs-create="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button" title="Criar personagem no Slot #${ped.slotNumber}">
+        <button class="cs-spot-marker is-free" data-cs-create="${ped.slotNumber}" style="left:${leftPct}%;top:${topPct}%" type="button" title="Criar personagem no Slot #${ped.slotNumber}">
           <span class="cs-free-orb">+</span>
           <span class="cs-free-whisper">Criar</span>
         </button>
       `);
     } else {
-      // Locked 3D silhouette stands solidly in 3D! Only show a clean minimal padlock above head + click hitbox
-      const py = vis.top + vis.height * Number(ped.headY ?? 0.36);
+      const topPct = (Number(ped.headY ?? 0.34) * 100).toFixed(2);
       nodes.push(`
-        <button class="cs-spot-marker is-locked" data-cs-locked="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button" title="Slot #${ped.slotNumber} · Desbloquear na Loja">
+        <button class="cs-spot-marker is-locked" data-cs-locked="${ped.slotNumber}" style="left:${leftPct}%;top:${topPct}%" type="button" title="Slot #${ped.slotNumber} · Desbloquear na Loja">
           <span class="cs-lock-pip" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </span>
@@ -7732,6 +7782,7 @@ function renderModernCharSelect(data) {
 }
 
 function renderModernCharCreate(data) {
+  syncCharOverlayBounds();
   const c = data.create || {};
   const roleIdx = Math.max(0, Math.min(3, Number(c.roleIdx ?? 0)));
   const roleInfo = CHAR_ROLE_META[roleIdx] || CHAR_ROLE_META[0];
@@ -7831,7 +7882,28 @@ function wireModernCharSelectUi() {
     state.wasmApi?.charSelectExit?.();
   });
 
-  // Primary Enter World CTA
+  // Group Switcher Prev/Next buttons + Primary Enter World CTA
+  dom.csBtnPrevPage?.addEventListener('click', () => {
+    const cur = Math.max(0, Number(csLatestData?.page || 0));
+    if (cur > 0) {
+      state.wasmApi?.charSelectSetPage?.(cur - 1);
+      lastCharSelectSig = '';
+    }
+  });
+  dom.csBtnNextPage?.addEventListener('click', () => {
+    const cur = Math.max(0, Number(csLatestData?.page || 0));
+    const maxP = Math.max(1, Number(csLatestData?.maxPage || 3));
+    if (cur < maxP - 1) {
+      state.wasmApi?.charSelectSetPage?.(cur + 1);
+      lastCharSelectSig = '';
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (document.body.classList.contains('is-charselect-active')) {
+      syncCharOverlayBounds();
+    }
+  });
+
   dom.csBtnEnter?.addEventListener('click', () => {
     state.wasmApi?.charSelectEnter?.();
   });
