@@ -1260,6 +1260,8 @@ function startBackgroundPrefetcher(FS, assetBase) {
   const highPriority = [];
   const lowPriority = [];
   const createdDirs = new Set();
+  // Shared with C++ topcompat_asset_status(): O(1) "already streamed into MEMFS?" check
+  window.__TOP_MEMFS_WRITTEN__ = written;
 
   function ensureDir(dir) {
     if (!dir || dir === '/' || dir === '.' || createdDirs.has(dir)) return;
@@ -1303,6 +1305,140 @@ function startBackgroundPrefetcher(FS, assetBase) {
     written.add(low);
     if (activeAssetCache && bytes.byteLength <= 60 * 1024 * 1024) {
       activeAssetCache.queuePut(`v1::${low}`, bytes, bytes.byteLength, relPath);
+    }
+  };
+
+  // Non-blocking urgent on-demand micro-batcher for async textures, scene objects & characters
+  // Coalesces all missing files requested in a frame into ONE gzipped /api/assets/batch request!
+  const asyncFailed = Object.create(null);
+  window.__TOP_ASYNC_FAILED__ = asyncFailed;
+  const urgentRetryAt = Object.create(null);
+  const urgentQueued = new Set();
+  const urgentPending = [];
+  let urgentFlushTimer = null;
+  let urgentActiveCount = 0;
+
+  async function processUrgentBatch(batch) {
+    if (!batch || batch.length === 0) return;
+    urgentActiveCount++;
+    try {
+      const missing = [];
+      // 1. Check IndexedDB cache in parallel first (0 network latency!)
+      if (activeAssetCache) {
+        const hits = await Promise.all(
+          batch.map(async (relPath) => {
+            if (existsInMemfs(relPath)) return { relPath, hit: true };
+            const cached = await activeAssetCache.get(`v1::${relPath.toLowerCase()}`);
+            if (cached) {
+              writeToMemfs(relPath, cached, false);
+              return { relPath, hit: true };
+            }
+            return { relPath, hit: false };
+          }),
+        );
+        for (const h of hits) {
+          if (!h.hit) missing.push(h.relPath);
+        }
+      } else {
+        for (const relPath of batch) {
+          if (!existsInMemfs(relPath)) missing.push(relPath);
+        }
+      }
+
+      if (missing.length === 0) return;
+
+      // 2. Fetch all remaining files in ONE gzipped batch HTTP request
+      const returnedSet = new Set();
+      try {
+        const res = await fetch(`${state.config.gatewayUrl}/api/assets/batch`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths: missing }),
+        });
+        if (!res.ok) throw new Error(`Asset batch HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        const view = new DataView(buf);
+        const u8 = new Uint8Array(buf);
+        if (buf.byteLength < 4) throw new Error('Truncated asset batch response');
+        const count = view.getUint32(0, true);
+        let off = 4;
+        for (let i = 0; i < count && off + 6 <= buf.byteLength; i++) {
+          const pathLen = view.getUint16(off, true);
+          off += 2;
+          if (off + pathLen + 4 > buf.byteLength) break;
+          const rel = textDecoder.decode(u8.subarray(off, off + pathLen));
+          off += pathLen;
+          const dataLen = view.getUint32(off, true);
+          off += 4;
+          if (off + dataLen > buf.byteLength) break;
+          const fileBytes = u8.slice(off, off + dataLen);
+          off += dataLen;
+          writeToMemfs(rel, fileBytes, true);
+          returnedSet.add(rel.toLowerCase());
+        }
+        if (returnedSet.size !== count || off !== buf.byteLength) {
+          throw new Error('Incomplete asset batch response');
+        }
+      } catch {
+        // The batch request failed; retry its entries individually below.
+      }
+
+      // The server may omit entries after its byte cap, as well as files that
+      // vanished from the index. Neither case is a permanent miss by itself.
+      await Promise.all(
+        missing.filter(relPath => !returnedSet.has(relPath.toLowerCase())).map(async (relPath) => {
+          try {
+            const enc = relPath.split('/').map(encodeURIComponent).join('/');
+            const r = await fetch(`${assetBase}/${enc}`);
+            if (r.ok) {
+              const bytes = new Uint8Array(await r.arrayBuffer());
+              writeToMemfs(relPath, bytes, true);
+              returnedSet.add(relPath.toLowerCase());
+            } else if (r.status === 404) {
+              asyncFailed[relPath.toLowerCase()] = 1;
+            }
+          } catch {}
+        }),
+      );
+      for (const relPath of missing) {
+        const low = relPath.toLowerCase();
+        if (!returnedSet.has(low) && !existsInMemfs(relPath) && !asyncFailed[low]) {
+          urgentRetryAt[low] = Date.now() + 3000;
+        }
+      }
+    } finally {
+      for (const relPath of batch) {
+        urgentQueued.delete(relPath.toLowerCase());
+      }
+      urgentActiveCount = Math.max(0, urgentActiveCount - 1);
+      if (urgentPending.length > 0 && !urgentFlushTimer) {
+        urgentFlushTimer = setTimeout(flushUrgentQueue, 2);
+      }
+    }
+  }
+
+  function flushUrgentQueue() {
+    urgentFlushTimer = null;
+    while (urgentPending.length > 0 && urgentActiveCount < 2) {
+      const batch = urgentPending.splice(0, 32);
+      processUrgentBatch(batch);
+    }
+  }
+
+  window.__TOP_ASYNC_FETCH_URGENT__ = (relPath) => {
+    if (!relPath || typeof relPath !== 'string') return;
+    const low = relPath.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+    if (!low || asyncFailed[low] || Date.now() < (urgentRetryAt[low] || 0)) return;
+    const canonical = assetIndex[low];
+    if (!canonical) {
+      asyncFailed[low] = 1;
+      return;
+    }
+    if (urgentQueued.has(low) || existsInMemfs(canonical)) return;
+    urgentQueued.add(low);
+    urgentPending.push(canonical);
+    if (!urgentFlushTimer) {
+      urgentFlushTimer = setTimeout(flushUrgentQueue, 4);
     }
   };
 
@@ -1369,12 +1505,12 @@ function startBackgroundPrefetcher(FS, assetBase) {
   ];
   for (const p of tier1Large) enqueue(p, 'high');
 
-  // Tier 2: On desktop, batch-stream ALL scene models & textures + effects & items
-  // using POST /api/assets/batch (32 files per single gzipped HTTP request -> ~50 requests total!)
-  // On mobile, skip bulk low-priority background prefetching so 100% of phone CPU stays on rendering!
-  if (!mobile) {
+  // Tier 2: Gentle zone-prioritized batch prefetcher (both PC and mobile!)
+  // Uses POST /api/assets/batch (24-32 files per gzipped HTTP request) and yields immediately
+  // whenever urgent on-demand streaming requests arrive for visible models/textures.
+  {
     const allKeys = Object.keys(assetIndex);
-    // Argent City first (highest hit rate right at spawn), then all remaining scene models/textures/effects
+    // Argent City buildings/terrain + common NPCs/monsters first, then remaining scene/character assets
     const priorityBuckets = [[], [], []];
     for (const k of allKeys) {
       if (
@@ -1389,15 +1525,19 @@ function startBackgroundPrefetcher(FS, assetBase) {
         k.startsWith('texture/scene/') ||
         k.startsWith('effect/') ||
         k.startsWith('model/item/') ||
-        k.startsWith('texture/item/')
+        k.startsWith('texture/item/') ||
+        k.startsWith('animation/00') ||
+        k.startsWith('animation/01') ||
+        k.startsWith('animation/02') ||
+        k.startsWith('model/character/00') ||
+        k.startsWith('model/character/01') ||
+        k.startsWith('model/character/02') ||
+        k.startsWith('texture/character/00') ||
+        k.startsWith('texture/character/01') ||
+        k.startsWith('texture/character/02')
       ) {
         priorityBuckets[1].push(k);
-      } else if (
-        k.startsWith('texture/effect/') ||
-        k.startsWith('animation/00') ||
-        k.startsWith('animation/02') ||
-        k.startsWith('texture/icon/')
-      ) {
+      } else if (!mobile && (k.startsWith('texture/effect/') || k.startsWith('texture/icon/'))) {
         priorityBuckets[2].push(k);
       }
     }
@@ -1407,7 +1547,7 @@ function startBackgroundPrefetcher(FS, assetBase) {
   }
 
   let prefetchedCount = 0;
-  const maxLowCount = mobile ? 0 : 4000;
+  const maxLowCount = mobile ? 650 : 5000;
   const textDecoder = new TextDecoder('utf-8');
 
   function writeToMemfs(relPath, bytes, saveToCache = true) {
@@ -1428,12 +1568,16 @@ function startBackgroundPrefetcher(FS, assetBase) {
     }
   }
 
+  async function waitForIdleUrgent() {
+    while (state.vfsActiveFetches > 0 || urgentActiveCount > 0 || urgentPending.length > 0) {
+      await new Promise((r) => setTimeout(r, 60));
+    }
+  }
+
   async function fetchSingleAndHydrate(relPath) {
     const low = relPath.toLowerCase();
     if (existsInMemfs(relPath)) return;
-    while (state.vfsActiveFetches > 0) {
-      await new Promise((r) => setTimeout(r, 80));
-    }
+    await waitForIdleUrgent();
     const cacheKey = `v1::${low}`;
     if (activeAssetCache) {
       const cached = await activeAssetCache.get(cacheKey);
@@ -1453,12 +1597,16 @@ function startBackgroundPrefetcher(FS, assetBase) {
 
   async function fetchBatchAndHydrate(relPaths) {
     const needed = [];
+    let cacheHydrated = 0;
     for (const relPath of relPaths) {
       if (existsInMemfs(relPath)) continue;
       if (activeAssetCache) {
         const cached = await activeAssetCache.get(`v1::${relPath.toLowerCase()}`);
         if (cached) {
           writeToMemfs(relPath, cached, false);
+          if (++cacheHydrated % 6 === 0) {
+            await new Promise((r) => setTimeout(r, 8));
+          }
           continue;
         }
       }
@@ -1466,9 +1614,7 @@ function startBackgroundPrefetcher(FS, assetBase) {
     }
     if (needed.length === 0) return;
 
-    while (state.vfsActiveFetches > 0) {
-      await new Promise((r) => setTimeout(r, 80));
-    }
+    await waitForIdleUrgent();
 
     try {
       const res = await fetch(`${state.config.gatewayUrl}/api/assets/batch`, {
@@ -1496,6 +1642,9 @@ function startBackgroundPrefetcher(FS, assetBase) {
         const fileBytes = u8.slice(off, off + dataLen);
         off += dataLen;
         writeToMemfs(rel, fileBytes, true);
+        if ((i + 1) % 8 === 0) {
+          await new Promise((r) => setTimeout(r, 4));
+        }
       }
     } catch {}
   }
@@ -1507,6 +1656,7 @@ function startBackgroundPrefetcher(FS, assetBase) {
 
   async function bgWorker() {
     while (true) {
+      await waitForIdleUrgent();
       if (highPriority.length > 0) {
         const first = highPriority[0];
         if (isLargeSingleFile(first)) {
@@ -1519,20 +1669,20 @@ function startBackgroundPrefetcher(FS, assetBase) {
           }
           await fetchBatchAndHydrate(batch);
         }
-        await new Promise((r) => setTimeout(r, mobile ? 140 : 16));
+        await new Promise((r) => setTimeout(r, mobile ? 140 : 24));
         continue;
       }
       if (lowPriority.length > 0 && prefetchedCount < maxLowCount) {
-        const batch = lowPriority.splice(0, 32);
+        const batch = lowPriority.splice(0, mobile ? 16 : 24);
         await fetchBatchAndHydrate(batch);
-        await new Promise((r) => setTimeout(r, 25));
+        await new Promise((r) => setTimeout(r, mobile ? 180 : 40));
         continue;
       }
       await new Promise((r) => setTimeout(r, 600));
     }
   }
 
-  const concurrency = mobile ? 1 : 3;
+  const concurrency = mobile ? 1 : 2;
   for (let i = 0; i < concurrency; i++) {
     bgWorker();
   }
@@ -3840,14 +3990,33 @@ async function launchWasmClient(downloadedFiles) {
   await new Promise((resolve) => {
     const startTs = performance.now();
     let selectChaSeenAt = 0;
+    let worldSeenAt = 0;
+    let healthyRenderSince = 0;
     const poll = () => {
       if (disconnectHandled) { resolve(); return; }
       const stage = state.wasmApi?.getSceneStage?.() || 'boot';
       const elapsed = performance.now() - startTs;
 
       if (stage === 'world') {
+        syncWorldHudSettings(state.wasmApi?.getWorldState?.());
         setProgress('Entrando no mundo...', 100);
-        // Wait 2 animation frames so the 3D world renders its first clean frame before fade-out
+        const now = performance.now();
+        if (!worldSeenAt) worldSeenAt = now;
+        const wantedFps = Math.min(state.settings?.fpsCap || 60, 60);
+        const measuredFps = state.wasmApi?.getFps?.() || 0;
+        if (measuredFps >= wantedFps * 0.8) {
+          if (!healthyRenderSince) healthyRenderSince = now;
+        } else {
+          healthyRenderSince = 0;
+        }
+        // Keep initial scene uploads behind the loader until the engine is presenting steadily.
+        const worldAge = now - worldSeenAt;
+        const renderingSteadily = healthyRenderSince && now - healthyRenderSince >= 500;
+        if (worldAge < 2500 && (worldAge < 1000 || !renderingSteadily)) {
+          window.setTimeout(poll, 75);
+          return;
+        }
+        // Let the browser present the warmed-up frame before revealing the canvas.
         requestAnimationFrame(() => requestAnimationFrame(() => {
           revealGameCanvas();
           resolve();
@@ -3896,6 +4065,19 @@ let metricsStarted = false;
 let lastRafTickMs = performance.now();
 let bgKeepaliveWorker = null;
 let hudLayoutAppliedForWorld = false;
+let lastWorldMapFile = '';
+
+function syncWorldHudSettings(world) {
+  if (!world?.inWorld) return;
+  const mapFile = String(world.mapFile || '');
+  const mapChanged = Boolean(mapFile && lastWorldMapFile && mapFile !== lastWorldMapFile);
+  if (mapFile) lastWorldMapFile = mapFile;
+  if (hudLayoutAppliedForWorld && !mapChanged) return;
+  hudLayoutAppliedForWorld = true;
+  if (isMobileViewport()) state.wasmApi?.setMobileMode?.(1);
+  applySettingsLive();
+  applySavedHudLayout();
+}
 
 function startBackgroundKeepaliveWorker() {
   if (bgKeepaliveWorker) return;
@@ -3954,16 +4136,11 @@ function startMetricsLoop() {
     }
   }, 15000);
 
-  let lastWorldMapFile = '';
   window.setInterval(() => {
     if (state.running && !document.hidden) {
       const ws = state.wasmApi?.getWorldState?.();
       const inWorld = Boolean(ws && ws.inWorld);
       if (inWorld) {
-        const curMapFile = String(ws.mapFile || '');
-        const mapChanged = Boolean(curMapFile && lastWorldMapFile && curMapFile !== lastWorldMapFile);
-        if (curMapFile) lastWorldMapFile = curMapFile;
-
         if (isMobileViewport()) {
           const wantTouch = state.settings?.touchHud !== false;
           if (state.touchEnabled !== wantTouch) {
@@ -3971,14 +4148,7 @@ function startMetricsLoop() {
             dom.btnRestoreTouchHud?.classList.toggle('hidden', wantTouch);
           }
         }
-        if (!hudLayoutAppliedForWorld || mapChanged) {
-          hudLayoutAppliedForWorld = true;
-          if (isMobileViewport()) {
-            state.wasmApi?.setMobileMode?.(1);
-          }
-          applySettingsLive();
-          applySavedHudLayout();
-        }
+        syncWorldHudSettings(ws);
       } else {
         hudLayoutAppliedForWorld = false;
         lastWorldMapFile = '';
