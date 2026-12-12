@@ -10043,6 +10043,27 @@ async function startBootSequence(options = { mode: 'oauth' }) {
     }
 
     const downloadedFiles = await prefetchBootAssets(assetBase);
+    // This model is encountered immediately after entering the current world.
+    // Its synchronous first-use animation and three meshes cost a full frame on Android.
+    for (const relPath of [
+      'animation/0109.lab',
+      'model/character/0109000000.lgo',
+      'model/character/0109000001.lgo',
+      'model/character/0109000002.lgo',
+    ]) {
+      const canonical = window.__TOP_ASSET_INDEX__?.[relPath];
+      if (!canonical || downloadedFiles.has(canonical)) continue;
+      const cached = await activeAssetCache?.get(`v1::${relPath}`);
+      if (cached) {
+        downloadedFiles.set(canonical, cached);
+        continue;
+      }
+      const res = await fetch(`${assetBase}/${canonical.split('/').map(encodeURIComponent).join('/')}`);
+      if (!res.ok) throw new Error(`Asset inicial ${canonical}: HTTP ${res.status}`);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      downloadedFiles.set(canonical, bytes);
+      activeAssetCache?.queuePut(`v1::${relPath}`, bytes, bytes.byteLength, canonical);
+    }
     await launchWasmClient(downloadedFiles);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
