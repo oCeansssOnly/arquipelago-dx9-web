@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261211n" />
+  <link rel="stylesheet" href="./style.css?v=20261211o" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v24</span>
+      <span style="opacity:.55;font-size:.6rem">v25</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -1004,13 +1004,23 @@
       </div>
     </header>
 
-    <div class="cs-stage-shell">
-      <div id="cs-stage-drag" class="cs-stage-zone" title="Arraste para girar o personagem">
-        <div class="cs-stage-hint">Arraste ou use ⟲ ⟳ para girar</div>
+    <div class="cs-stage-shell cs-stage-full">
+      <div id="cs-stage-drag" class="cs-stage-zone" title="Clique em um slot 3D ou arraste para girar o personagem">
+        <button id="cs-btn-prev-page" class="cs-edge-arrow cs-edge-prev" type="button" title="Página anterior de slots 3D" aria-label="Página anterior">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button id="cs-btn-next-page" class="cs-edge-arrow cs-edge-next" type="button" title="Próxima página de slots 3D" aria-label="Próxima página">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <!-- 3D World-Projected Pedestal Markers (anchored directly onto the 3 native 3D spots!) -->
+        <div id="cs-3d-pedestals" class="cs-3d-pedestals"></div>
+
         <div class="cs-bottom-dock">
+          <div id="cs-page-pills" class="cs-page-pills" role="tablist" aria-label="Páginas de slots 3D"></div>
           <div id="cs-hero-banner" class="cs-hero-banner">
             <div class="cs-hero-name" id="cs-sel-name">Selecione um Personagem</div>
-            <div class="cs-hero-meta" id="cs-sel-meta">Escolha um slot à direita ou crie um novo pirata</div>
+            <div class="cs-hero-meta" id="cs-sel-meta">Clique em um personagem 3D ou em um slot livre</div>
           </div>
           <div class="cs-action-row">
             <button id="cs-btn-rot-left" class="cs-ico-btn" type="button" title="Girar à esquerda" aria-label="Girar à esquerda">⟲</button>
@@ -1019,6 +1029,9 @@
               <span>ENTRAR NO MUNDO</span>
             </button>
             <button id="cs-btn-rot-right" class="cs-ico-btn" type="button" title="Girar à direita" aria-label="Girar à direita">⟳</button>
+            <button id="cs-btn-new-top" class="cs-pill-btn cs-create-dock-btn" type="button" title="Criar novo personagem">
+              <span>+ Criar</span>
+            </button>
             <button id="cs-btn-delete" class="cs-danger-btn" type="button" title="Excluir personagem selecionado" disabled>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
               <span>Excluir</span>
@@ -1026,19 +1039,6 @@
           </div>
         </div>
       </div>
-
-      <aside class="cs-roster-panel" aria-label="Lista de Slots de Personagem">
-        <div class="cs-roster-head">
-          <div class="cs-roster-title-group">
-            <h3>PERSONAGENS</h3>
-            <span id="cs-roster-sub" class="cs-roster-sub">3 gratuitos · 6 na Loja</span>
-          </div>
-          <button id="cs-btn-new-top" class="cs-new-mini-btn" type="button" title="Criar novo personagem">
-            <span>+ Criar</span>
-          </button>
-        </div>
-        <div id="cs-slot-list" class="cs-slot-list"></div>
-      </aside>
     </div>
   </div>
 
@@ -1418,6 +1418,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261211n"></script>
+  <script type="module" src="./runner.js?v=20261211o"></script>
 </body>
 </html>

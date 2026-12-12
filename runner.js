@@ -306,9 +306,11 @@ const dom = {
   csBtnRotRight: document.getElementById('cs-btn-rot-right'),
   csBtnEnter: document.getElementById('cs-btn-enter'),
   csBtnDelete: document.getElementById('cs-btn-delete'),
-  csRosterSub: document.getElementById('cs-roster-sub'),
   csBtnNewTop: document.getElementById('cs-btn-new-top'),
-  csSlotList: document.getElementById('cs-slot-list'),
+  csBtnPrevPage: document.getElementById('cs-btn-prev-page'),
+  csBtnNextPage: document.getElementById('cs-btn-next-page'),
+  cs3dPedestals: document.getElementById('cs-3d-pedestals'),
+  csPagePills: document.getElementById('cs-page-pills'),
   ccBtnBack: document.getElementById('cc-btn-back'),
   ccSlotBadge: document.getElementById('cc-slot-badge'),
   ccStageDrag: document.getElementById('cc-stage-drag'),
@@ -2003,6 +2005,7 @@ function bindWasmExports(mod) {
       return null;
     },
     charSelectSelect: fn('_topcompat_charselect_select'),
+    charSelectSetPage: fn('_topcompat_charselect_set_page'),
     charSelectRotate: fn('_topcompat_charselect_rotate'),
     charSelectEnter: fn('_topcompat_charselect_enter'),
     charSelectOpenCreate: fn('_topcompat_charselect_open_create'),
@@ -7611,12 +7614,31 @@ function openDeleteCharModal(ch) {
   window.setTimeout(() => dom.csDelConfirmInput?.focus?.(), 40);
 }
 
+function getCanvasVisibleRect() {
+  const canvas = dom.canvas;
+  if (!canvas) return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.classList.contains('mobile-fill') || !canvas.width || !canvas.height) {
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  }
+  const srcRatio = canvas.width / canvas.height;
+  const dstRatio = rect.width / Math.max(1, rect.height);
+  if (dstRatio > srcRatio) {
+    const drawW = rect.height * srcRatio;
+    return { left: rect.left + (rect.width - drawW) * 0.5, top: rect.top, width: drawW, height: rect.height };
+  }
+  const drawH = rect.width / srcRatio;
+  return { left: rect.left, top: rect.top + (rect.height - drawH) * 0.5, width: rect.width, height: drawH };
+}
+
 function renderModernCharSelect(data) {
   csLatestData = data;
   const chars = Array.isArray(data.characters) ? data.characters : [];
   const totalSlots = Math.max(3, Math.min(9, Number(data.totalSlots || 9)));
   const unlockedSlots = Math.max(1, Math.min(totalSlots, Number(data.unlockedSlots || 3)));
   const lockedSlots = Math.max(0, totalSlots - unlockedSlots);
+  const curPage = Math.max(0, Number(data.page || 0));
+  const maxPage = Math.max(1, Number(data.maxPage || Math.ceil(totalSlots / 3)));
   const selIdx = Number(data.selectedIndex);
   const selChar = chars.find((c) => c.index === selIdx) || null;
   const canCreate = chars.length < unlockedSlots;
@@ -7632,14 +7654,38 @@ function renderModernCharSelect(data) {
   if (dom.csSlotsPill) {
     dom.csSlotsPill.textContent = `${chars.length} / ${unlockedSlots} ativos · ${lockedSlots} bloqueados`;
   }
-  if (dom.csRosterSub) {
-    dom.csRosterSub.textContent = lockedSlots > 0
-      ? `${unlockedSlots} desbloqueados · ${lockedSlots} na Loja`
-      : `${unlockedSlots} / ${totalSlots} slots desbloqueados`;
-  }
   if (dom.csBtnNewTop) {
     dom.csBtnNewTop.disabled = !canCreate;
     dom.csBtnNewTop.title = canCreate ? 'Criar novo personagem' : 'Todos os slots desbloqueados estão ocupados';
+  }
+  if (dom.csBtnPrevPage) dom.csBtnPrevPage.disabled = curPage <= 0;
+  if (dom.csBtnNextPage) dom.csBtnNextPage.disabled = curPage >= maxPage - 1;
+
+  // Page switcher pills in bottom dock (Slots 1-3, 4-6, 7-9)
+  if (dom.csPagePills) {
+    const pills = [];
+    for (let p = 0; p < maxPage; p++) {
+      const sStart = p * 3 + 1;
+      const sEnd = Math.min(totalSlots, sStart + 2);
+      const allLocked = (sStart - 1) >= unlockedSlots;
+      const someLocked = !allLocked && sEnd > unlockedSlots;
+      const lockIcon = allLocked || someLocked
+        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+        : '';
+      pills.push(`
+        <button class="cs-page-pill ${p === curPage ? 'active' : ''}" data-cs-page="${p}" type="button" role="tab" aria-selected="${p === curPage ? 'true' : 'false'}">
+          <span>Slots ${sStart}–${sEnd}</span>${lockIcon}
+        </button>
+      `);
+    }
+    dom.csPagePills.innerHTML = pills.join('');
+    dom.csPagePills.querySelectorAll('[data-cs-page]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.getAttribute('data-cs-page'));
+        state.wasmApi?.charSelectSetPage?.(target);
+        lastCharSelectSig = '';
+      });
+    });
   }
 
   // Bottom selected hero dock
@@ -7654,7 +7700,7 @@ function renderModernCharSelect(data) {
     if (dom.csBtnDelete) dom.csBtnDelete.disabled = false;
   } else if (chars.length === 0) {
     if (dom.csSelName) dom.csSelName.textContent = 'Nenhum Personagem Criado';
-    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um Slot Livre à direita para forjar seu primeiro pirata';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um Slot Livre no palco 3D para forjar seu primeiro pirata';
     if (dom.csBtnEnter) {
       dom.csBtnEnter.disabled = false;
       const span = dom.csBtnEnter.querySelector('span');
@@ -7663,58 +7709,56 @@ function renderModernCharSelect(data) {
     if (dom.csBtnDelete) dom.csBtnDelete.disabled = true;
   } else {
     if (dom.csSelName) dom.csSelName.textContent = 'Selecione um Personagem';
-    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Escolha um personagem na lista à direita';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um personagem 3D para selecioná-lo';
     if (dom.csBtnEnter) dom.csBtnEnter.disabled = true;
     if (dom.csBtnDelete) dom.csBtnDelete.disabled = true;
   }
 
-  // Render all 9 slots (occupied -> free unlocked -> locked store slots)
-  if (!dom.csSlotList) return;
-  const rows = [];
-  for (let slot = 0; slot < totalSlots; slot++) {
-    const ch = chars[slot];
-    if (ch) {
-      const isSel = ch.index === selIdx;
-      const typeId = Number(ch.typeId || 1);
-      const letter = (ch.role || 'P')[0].toUpperCase();
-      rows.push(`
-        <button class="cs-slot-card ${isSel ? 'is-selected' : ''}" data-cs-char="${ch.index}" type="button">
-          <span class="cs-slot-crest role-${typeId}">${escapeHtml(letter)}</span>
-          <div class="cs-slot-info">
-            <span class="cs-slot-name">${escapeHtml(ch.name)}</span>
-            <span class="cs-slot-meta">${escapeHtml(ch.job || 'Novato')} · ${escapeHtml(ch.role || 'Pirata')}</span>
+  // Render the 3 native 3D pedestal anchors directly over the 3D scene!
+  if (!dom.cs3dPedestals) return;
+  const pedestals = Array.isArray(data.pedestals) ? data.pedestals : [];
+  const vis = getCanvasVisibleRect();
+  const nodes = [];
+  for (const ped of pedestals) {
+    const px = vis.left + vis.width * Number(ped.x ?? 0.5);
+    const py = vis.top + vis.height * Number(ped.state === 'occupied' ? (ped.headY ?? 0.28) : (ped.y ?? 0.48));
+    if (ped.state === 'occupied') {
+      const isSel = Number(ped.charIndex) === selIdx;
+      nodes.push(`
+        <button class="cs-pedestal-anchor ${isSel ? 'is-selected' : ''}" data-cs-char="${ped.charIndex}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button">
+          <div class="cs-ped-plaque">
+            <span class="cs-ped-name">${escapeHtml(ped.name)}</span>
+            <span class="cs-ped-sub">${escapeHtml(formatRoleJobLabel(ped))}</span>
           </div>
-          <span class="cs-slot-tag tag-lv">Nv.${Number(ch.level || 1)}</span>
         </button>
       `);
-    } else if (slot < unlockedSlots) {
-      rows.push(`
-        <button class="cs-slot-card is-empty" data-cs-create="${slot + 1}" type="button">
-          <span class="cs-slot-crest is-plus">+</span>
-          <div class="cs-slot-info">
-            <span class="cs-slot-name">Slot Livre #${slot + 1}</span>
-            <span class="cs-slot-meta">Clique para criar personagem</span>
+    } else if (ped.state === 'free') {
+      nodes.push(`
+        <button class="cs-pedestal-anchor is-free" data-cs-create="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button">
+          <div class="cs-ped-free">
+            <span class="cs-ped-free-ico">+</span>
+            <span class="cs-ped-free-title">SLOT #${ped.slotNumber}</span>
+            <span class="cs-ped-free-sub">Criar Personagem</span>
           </div>
         </button>
       `);
     } else {
-      rows.push(`
-        <button class="cs-slot-card is-locked" data-cs-locked="${slot + 1}" type="button">
-          <span class="cs-slot-crest is-lock" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          </span>
-          <div class="cs-slot-info">
-            <span class="cs-slot-name">Slot #${slot + 1} · Bloqueado</span>
-            <span class="cs-slot-meta">Desbloqueável na Loja do Servidor</span>
+      nodes.push(`
+        <button class="cs-pedestal-anchor is-locked" data-cs-locked="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button">
+          <div class="cs-ped-locked">
+            <span class="cs-ped-lock-ico" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <span class="cs-ped-lock-title">SLOT #${ped.slotNumber}</span>
+            <span class="cs-ped-lock-badge">LIBERAR NA LOJA</span>
           </div>
-          <span class="cs-slot-tag tag-store">LOJA</span>
         </button>
       `);
     }
   }
-  dom.csSlotList.innerHTML = rows.join('');
+  dom.cs3dPedestals.innerHTML = nodes.join('');
 
-  dom.csSlotList.querySelectorAll('[data-cs-char]').forEach((btn) => {
+  dom.cs3dPedestals.querySelectorAll('[data-cs-char]').forEach((btn) => {
     const idx = Number(btn.getAttribute('data-cs-char'));
     btn.addEventListener('click', () => {
       state.wasmApi?.charSelectSelect?.(idx);
@@ -7726,7 +7770,7 @@ function renderModernCharSelect(data) {
     });
   });
 
-  dom.csSlotList.querySelectorAll('[data-cs-create]').forEach((btn) => {
+  dom.cs3dPedestals.querySelectorAll('[data-cs-create]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const rc = state.wasmApi?.charSelectOpenCreate?.();
       if (rc === -2) {
@@ -7737,7 +7781,7 @@ function renderModernCharSelect(data) {
     });
   });
 
-  dom.csSlotList.querySelectorAll('[data-cs-locked]').forEach((btn) => {
+  dom.cs3dPedestals.querySelectorAll('[data-cs-locked]').forEach((btn) => {
     const num = Number(btn.getAttribute('data-cs-locked'));
     btn.addEventListener('click', () => {
       openLockedSlotModal(num, unlockedSlots, totalSlots);
@@ -7818,11 +7862,16 @@ function pollModernCharSelect() {
   const sig = JSON.stringify([
     stage,
     data.selectedIndex,
+    data.page,
+    data.maxPage,
     data.unlockedSlots,
     data.totalSlots,
     data.characters,
+    data.pedestals?.map((p) => [p.slotNumber, p.state, Math.round((p.x || 0) * 100), Math.round((p.y || 0) * 100), p.name]),
     data.create,
     ccSelectedCity,
+    window.innerWidth,
+    window.innerHeight,
   ]);
   if (sig !== lastCharSelectSig) {
     lastCharSelectSig = sig;
@@ -7840,9 +7889,24 @@ function wireModernCharSelectUi() {
     state.wasmApi?.charSelectExit?.();
   });
 
-  // Rotate buttons on Character Select
+  // Rotate & 3D Page Arrows on Character Select
   dom.csBtnRotLeft?.addEventListener('click', () => state.wasmApi?.charSelectRotate?.(-25));
   dom.csBtnRotRight?.addEventListener('click', () => state.wasmApi?.charSelectRotate?.(25));
+  dom.csBtnPrevPage?.addEventListener('click', () => {
+    const cur = Math.max(0, Number(csLatestData?.page || 0));
+    if (cur > 0) {
+      state.wasmApi?.charSelectSetPage?.(cur - 1);
+      lastCharSelectSig = '';
+    }
+  });
+  dom.csBtnNextPage?.addEventListener('click', () => {
+    const cur = Math.max(0, Number(csLatestData?.page || 0));
+    const maxP = Math.max(1, Number(csLatestData?.maxPage || 3));
+    if (cur < maxP - 1) {
+      state.wasmApi?.charSelectSetPage?.(cur + 1);
+      lastCharSelectSig = '';
+    }
+  });
 
   // Primary Enter World / Create First Pirate CTA
   dom.csBtnEnter?.addEventListener('click', () => {
