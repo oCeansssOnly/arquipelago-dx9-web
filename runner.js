@@ -221,6 +221,7 @@ const dom = {
   btnHudEdFlip: document.getElementById('btn-hud-ed-flip'),
   btnHudEdDock: document.getElementById('btn-hud-ed-dock'),
   btnHudEdHide: document.getElementById('btn-hud-ed-hide'),
+  btnHudEdResetItem: document.getElementById('btn-hud-ed-reset-item'),
   btnHudEdVisibility: document.getElementById('btn-hud-ed-visibility'),
   hudEdVisPanel: document.getElementById('hud-ed-vis-panel'),
   btnHudEdVisClose: document.getElementById('btn-hud-ed-vis-close'),
@@ -2229,6 +2230,7 @@ function bindWasmExports(mod) {
       return 0;
     },
     resetHudFormLayouts: fn('_topcompat_reset_hud_form_layouts'),
+    resetHudFormLayout: (formName) => mod.ccall('topcompat_reset_hud_form_layout', 'number', ['string'], [formName]),
     setModernUiFlags: fn('_topcompat_set_modern_ui_flags'),
     getBagState: () => {
       try {
@@ -5092,6 +5094,7 @@ function selectHudEditItem(item) {
     dom.hudEdScaleWrap?.classList.add('hidden');
     dom.btnHudEdFlip?.classList.add('hidden');
     dom.btnHudEdDock?.classList.add('hidden');
+    clampHudEditorToolbar();
     return;
   }
   if (dom.hudEdSelectedName) {
@@ -5126,6 +5129,10 @@ function selectHudEditItem(item) {
   if (dom.btnHudEdHide) {
     dom.btnHudEdHide.innerHTML = item.hidden ? `${hudIco('eye', 12)} Exibir` : `${hudIco('eyeOff', 12)} Ocultar`;
   }
+  if (dom.btnHudEdResetItem) {
+    dom.btnHudEdResetItem.title = `Restaurar apenas: ${item.label}`;
+  }
+  clampHudEditorToolbar();
 }
 
 function syncHudEditBoxStyle(item) {
@@ -5260,6 +5267,28 @@ function applyHudEditItemTransform(item) {
   renderHudEditorVisibilityList();
 }
 
+function restoreHudEditItem(item) {
+  if (!item || !hudEditDraft) return;
+  if (item.kind === 'native') {
+    delete hudEditDraft.native[item.id];
+    state.wasmApi?.resetHudFormLayout?.(item.id);
+  } else if (item.kind === 'dockItem') {
+    delete hudEditDraft.dockItems[item.dockKey];
+    const order = hudEditDraft.dockOrder.filter((key) => key !== item.dockKey);
+    const defaultIndex = DEFAULT_DOCK_ORDER.indexOf(item.dockKey);
+    const insertAt = order.findIndex((key) => DEFAULT_DOCK_ORDER.indexOf(key) > defaultIndex);
+    order.splice(insertAt < 0 ? order.length : insertAt, 0, item.dockKey);
+    hudEditDraft.dockOrder = order;
+    applyDockLayout(hudEditDraft);
+  } else {
+    delete hudEditDraft.mobile[item.id];
+    applyMobileDomEntry(item.domEl, null, item.def);
+    if (item.id === 'dock') applyDockLayout(hudEditDraft);
+  }
+  buildHudEditorHandles();
+  selectHudEditItem(hudEditItems.find((entry) => entry.id === item.id) || null);
+}
+
 function renderHudEditorVisibilityList() {
   if (!dom.hudEdVisList) return;
   const hiddenCount = hudEditItems.filter((i) => i.hidden).length;
@@ -5282,11 +5311,17 @@ function renderHudEditorVisibilityList() {
         <strong>${escapeHtml(item.label)}</strong>
         <span class="hud-ed-vis-row-sub">${opLabel}${extra}</span>
       </div>
+      <button type="button" class="hud-ed-vis-reset" title="Restaurar ${escapeHtml(item.label)}" aria-label="Restaurar ${escapeHtml(item.label)}">Restaurar</button>
       <button type="button" class="hud-ed-vis-toggle${item.hidden ? ' hidden-state' : ''}">
         ${item.hidden ? 'Oculto' : 'Visível'}
       </button>
     `;
-    row.querySelector('button')?.addEventListener('click', (ev) => {
+    row.querySelector('.hud-ed-vis-reset')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      restoreHudEditItem(item);
+    });
+    row.querySelector('.hud-ed-vis-toggle')?.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       item.hidden = !item.hidden;
@@ -5545,9 +5580,11 @@ function enterHudEditMode() {
   dom.hudEditorOverlay.classList.remove('hidden');
   dom.hudEdVisPanel?.classList.add('hidden');
   if (dom.hudEditorToolbar) {
+    dom.hudEditorToolbar.style.width = '';
     dom.hudEditorToolbar.style.left = '50%';
     dom.hudEditorToolbar.style.top = isMobileViewport() ? '52px' : '58px';
     dom.hudEditorToolbar.style.transform = 'translateX(-50%)';
+    delete dom.hudEditorToolbar.dataset.dragged;
   }
   buildHudEditorHandles();
 }
@@ -5641,6 +5678,12 @@ function wireHudEditorControls() {
     selectHudEditItem(hudEditSelected);
   });
 
+  dom.btnHudEdResetItem?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    restoreHudEditItem(hudEditSelected);
+  });
+
   dom.btnHudEdVisibility?.addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -5701,9 +5744,12 @@ function wireHudEditorControls() {
       ev.stopPropagation();
       const tb = dom.hudEditorToolbar;
       const rect = tb.getBoundingClientRect();
+      // Only convert the centered position to absolute px; never lock width (that deformed the bar)
+      tb.style.width = '';
       tb.style.left = `${rect.left}px`;
       tb.style.top = `${rect.top}px`;
       tb.style.transform = 'none';
+      tb.dataset.dragged = '1';
       tb.classList.add('dragging');
       try { tb.setPointerCapture?.(ev.pointerId); } catch {}
       const startX = ev.clientX;
@@ -5724,6 +5770,7 @@ function wireHudEditorControls() {
       };
       const onUp = () => {
         tb.classList.remove('dragging');
+        clampHudEditorToolbar();
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
@@ -5732,7 +5779,22 @@ function wireHudEditorControls() {
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     });
+    window.addEventListener('resize', () => clampHudEditorToolbar());
   }
+}
+
+// Keep the floating editor toolbar fully on-screen (after drag, selection changes or resize)
+function clampHudEditorToolbar() {
+  const tb = dom.hudEditorToolbar;
+  if (!tb || tb.dataset.dragged !== '1') return;
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 720;
+  const w = tb.offsetWidth;
+  const h = tb.offsetHeight;
+  const l = parseFloat(tb.style.left) || 0;
+  const t = parseFloat(tb.style.top) || 0;
+  tb.style.left = `${Math.max(4, Math.min(vw - w - 4, l))}px`;
+  tb.style.top = `${Math.max(4, Math.min(vh - h - 4, t))}px`;
 }
 
 // ============================================================================

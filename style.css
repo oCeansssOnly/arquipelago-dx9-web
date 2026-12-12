@@ -1864,9 +1864,13 @@ body.is-mobile .pc-only-setting {
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px 8px;
   padding: 6px 10px;
-  max-width: 96vw;
+  box-sizing: border-box;
+  /* Compact size that does NOT depend on the bar's left position, so it keeps
+     the same shape when dragged (left:50% used to cap it at 50vw; once moved it stretched) */
+  width: max-content;
+  max-width: min(94vw, max(50vw, 460px));
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(11, 24, 44, 0.96), rgba(6, 14, 28, 0.97));
   border: 1.5px solid rgba(230, 186, 97, 0.78);
@@ -2621,8 +2625,23 @@ body.is-mobile .rpg-card {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 0.74rem;
   color: var(--text-main);
+}
+
+.hud-ed-info strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-ed-badge,
+.hud-ed-grip,
+.hud-ed-actions {
+  flex-shrink: 0;
 }
 
 .hud-ed-badge {
@@ -2637,6 +2656,13 @@ body.is-mobile .rpg-card {
 }
 
 .hud-ed-scale-wrap {
+  /* Per-item controls always on their own full-width row */
+  order: 3;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 6px;
+  border-top: 1px solid rgba(196, 154, 88, 0.28);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2659,6 +2685,8 @@ body.is-mobile .rpg-card {
 .hud-ed-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 5px;
 }
 
@@ -3468,6 +3496,19 @@ body.is-mobile .modern-minimap {
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.hud-ed-vis-reset {
+  appearance: none;
+  border: 1px solid rgba(230, 186, 97, 0.48);
+  background: rgba(42, 36, 26, 0.9);
+  color: #f5d594;
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: auto;
 }
 
 .hud-ed-vis-toggle.hidden-state {

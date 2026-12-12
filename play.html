@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261212t" />
+  <link rel="stylesheet" href="./style.css?v=20261212u" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -1266,10 +1266,11 @@
         <button id="btn-hud-ed-flip" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Alternar entre Horizontal e Vertical">↻ Vertical</button>
         <button id="btn-hud-ed-dock" class="btn btn-ghost btn-xs hidden" type="button" style="width:auto" title="Encaixar ou soltar botão da barra"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg> Soltar</button>
         <button id="btn-hud-ed-hide" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Ocultar ou exibir este elemento"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg> Ocultar</button>
+        <button id="btn-hud-ed-reset-item" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Restaurar apenas o elemento selecionado">Restaurar item</button>
       </div>
       <div class="hud-ed-actions">
         <button id="btn-hud-ed-visibility" class="btn btn-ghost btn-xs" type="button" style="width:auto" title="Gerenciar visibilidade de todos os elementos"><svg class="ui-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Visibilidade</button>
-        <button id="btn-hud-ed-reset" class="btn btn-ghost btn-xs" type="button" style="width:auto">Restaurar</button>
+        <button id="btn-hud-ed-reset" class="btn btn-ghost btn-xs" type="button" style="width:auto">Restaurar tudo</button>
         <button id="btn-hud-ed-cancel" class="btn btn-ghost btn-xs" type="button" style="width:auto">Cancelar</button>
         <button id="btn-hud-ed-save" class="btn btn-primary btn-xs" type="button" style="width:auto">Salvar</button>
       </div>
@@ -1388,6 +1389,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261212t"></script>
+  <script type="module" src="./runner.js?v=20261212u"></script>
 </body>
 </html>
