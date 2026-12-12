@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261211o" />
+  <link rel="stylesheet" href="./style.css?v=20261211p" />
 </head>
 <body>
   <!-- Main WebGL2 Game Canvas -->
@@ -53,7 +53,7 @@
         <span id="hud-fetch-dot" class="hud-fetch-dot"></span>
         <strong id="hud-fetch-count">0</strong>
       </span>
-      <span style="opacity:.55;font-size:.6rem">v25</span>
+      <span style="opacity:.55;font-size:.6rem">v26</span>
     </div>
     <div id="hud-pc-actions" class="hud-pc-actions">
       <button id="btn-hud-portal" class="hud-icon-btn" type="button" title="Voltar ao Portal" aria-label="Voltar ao Portal" style="width:auto;padding:0 8px;font-size:.7rem;font-weight:700;gap:4px">← Portal</button>
@@ -982,183 +982,148 @@
     </div>
   </div>
 
-  <!-- Modern Character Select Screen (Obsidian-Gold — replaces legacy frmSelect / PIN / Change Password UI) -->
+  <!-- Modern Character Select Screen (Cinematic Full-Screen 3D Stage — ALL 9 slots on stage!) -->
   <div id="modern-charselect-overlay" class="cs-overlay hidden" role="region" aria-label="Seleção de Personagem">
-    <header class="cs-topbar">
-      <div class="cs-top-left">
-        <button id="cs-btn-portal" class="cs-pill-btn" type="button" title="Desconectar e voltar ao Portal">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
-          <span>Portal</span>
-        </button>
-        <div class="cs-brand-block">
-          <span class="cs-brand-title">SELEÇÃO DE PERSONAGEM</span>
-          <span class="cs-brand-sub">Arquipélago DX9</span>
-        </div>
-      </div>
-      <div class="cs-top-right">
-        <div id="cs-account-pill" class="cs-account-pill" title="Conta autenticada pelo Portal">
+    <div class="cs-float-top">
+      <button id="cs-btn-portal" class="cs-glass-pill" type="button" title="Voltar ao Portal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+        <span>Portal</span>
+      </button>
+      <div class="cs-float-top-right">
+        <div id="cs-account-pill" class="cs-glass-pill cs-acct-chip" title="Conta conectada pelo Portal">
           <span id="cs-provider-dot" class="cs-provider-dot"></span>
           <span id="cs-account-name">Conta Conectada</span>
         </div>
-        <div id="cs-slots-pill" class="cs-slots-pill">0 / 3 slots</div>
+        <div id="cs-slots-pill" class="cs-glass-pill cs-slots-chip">0 / 3</div>
       </div>
-    </header>
+    </div>
 
-    <div class="cs-stage-shell cs-stage-full">
-      <div id="cs-stage-drag" class="cs-stage-zone" title="Clique em um slot 3D ou arraste para girar o personagem">
-        <button id="cs-btn-prev-page" class="cs-edge-arrow cs-edge-prev" type="button" title="Página anterior de slots 3D" aria-label="Página anterior">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    <!-- Full-screen drag/click stage + 3D World-Projected Markers for ALL 9 Slots -->
+    <div id="cs-stage-drag" class="cs-stage-zone" title="Arraste para girar o personagem selecionado">
+      <div id="cs-3d-pedestals" class="cs-3d-pedestals"></div>
+    </div>
+
+    <!-- Minimalist Cinematic Bottom Vignette Bar (no boxy card, no rotate buttons, no redundant +Criar) -->
+    <div class="cs-cinematic-bottom">
+      <div id="cs-hero-banner" class="cs-cinematic-title">
+        <div class="cs-cinematic-name" id="cs-sel-name">Arquipélago DX9</div>
+        <div class="cs-cinematic-rule" aria-hidden="true"><span></span><i></i><span></span></div>
+        <div class="cs-cinematic-meta" id="cs-sel-meta">Escolha um slot livre no cais para forjar seu primeiro pirata</div>
+      </div>
+      <div id="cs-cinematic-actions" class="cs-cinematic-actions hidden">
+        <button id="cs-btn-enter" class="cs-gold-cta" type="button">
+          <span>ENTRAR NO MUNDO</span>
         </button>
-        <button id="cs-btn-next-page" class="cs-edge-arrow cs-edge-next" type="button" title="Próxima página de slots 3D" aria-label="Próxima página">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <button id="cs-btn-delete" class="cs-trash-icon-btn" type="button" title="Excluir personagem selecionado" aria-label="Excluir personagem">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         </button>
-
-        <!-- 3D World-Projected Pedestal Markers (anchored directly onto the 3 native 3D spots!) -->
-        <div id="cs-3d-pedestals" class="cs-3d-pedestals"></div>
-
-        <div class="cs-bottom-dock">
-          <div id="cs-page-pills" class="cs-page-pills" role="tablist" aria-label="Páginas de slots 3D"></div>
-          <div id="cs-hero-banner" class="cs-hero-banner">
-            <div class="cs-hero-name" id="cs-sel-name">Selecione um Personagem</div>
-            <div class="cs-hero-meta" id="cs-sel-meta">Clique em um personagem 3D ou em um slot livre</div>
-          </div>
-          <div class="cs-action-row">
-            <button id="cs-btn-rot-left" class="cs-ico-btn" type="button" title="Girar à esquerda" aria-label="Girar à esquerda">⟲</button>
-            <button id="cs-btn-enter" class="cs-cta-primary" type="button" disabled>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-              <span>ENTRAR NO MUNDO</span>
-            </button>
-            <button id="cs-btn-rot-right" class="cs-ico-btn" type="button" title="Girar à direita" aria-label="Girar à direita">⟳</button>
-            <button id="cs-btn-new-top" class="cs-pill-btn cs-create-dock-btn" type="button" title="Criar novo personagem">
-              <span>+ Criar</span>
-            </button>
-            <button id="cs-btn-delete" class="cs-danger-btn" type="button" title="Excluir personagem selecionado" disabled>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-              <span>Excluir</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   </div>
 
-  <!-- Modern Character Creation Screen (Obsidian-Gold — replaces legacy frmFound / frmChaCity / frmRoleInfo) -->
-  <div id="modern-charcreate-overlay" class="cs-overlay cs-create-overlay hidden" role="region" aria-label="Criar Personagem">
-    <header class="cs-topbar">
-      <div class="cs-top-left">
-        <button id="cc-btn-back" class="cs-pill-btn" type="button">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
-          <span>Voltar</span>
+  <!-- Modern Character Creation Screen (Cinematic Center-Stage 3D Hero Showcase — Drag to Rotate!) -->
+  <div id="modern-charcreate-overlay" class="cs-overlay cc-cinematic-overlay hidden" role="region" aria-label="Criar Personagem">
+    <div class="cs-float-top">
+      <button id="cc-btn-back" class="cs-glass-pill" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="cc-top-crest">
+        <span class="cc-top-title">FORJAR PIRATA</span>
+        <span class="cc-top-sub">Arraste o herói para girar</span>
+      </div>
+      <div class="cs-glass-pill cs-slots-chip" id="cc-slot-badge">3 / 9 slots</div>
+    </div>
+
+    <!-- Center 3D Drag Zone -->
+    <div id="cc-stage-drag" class="cs-stage-zone cc-center-stage" title="Arraste para girar o herói 3D"></div>
+
+    <!-- Left Floating Hero Archetype Medallions -->
+    <aside class="cc-left-rail" aria-label="Escolha o herói">
+      <span class="cc-rail-kicker">HERÓI</span>
+      <div id="cc-role-grid" class="cc-medallion-list">
+        <button class="cc-medallion active" data-cc-role="0" type="button">
+          <span class="cc-med-crest role-lance">L</span>
+          <div class="cc-med-text">
+            <strong>Lance</strong>
+            <span>Espadachim · Caçador · Explorador</span>
+          </div>
         </button>
-        <div class="cs-brand-block">
-          <span class="cs-brand-title">CRIAR PERSONAGEM</span>
-          <span class="cs-brand-sub">Forje seu novo pirata no Arquipélago</span>
+        <button class="cc-medallion" data-cc-role="1" type="button">
+          <span class="cc-med-crest role-carsise">C</span>
+          <div class="cc-med-text">
+            <strong>Carsise</strong>
+            <span>Campeão · Vanguarda Pesada</span>
+          </div>
+        </button>
+        <button class="cc-medallion" data-cc-role="2" type="button">
+          <span class="cc-med-crest role-phyllis">P</span>
+          <div class="cc-med-text">
+            <strong>Phyllis</strong>
+            <span>Caçadora · Cruzada · Clériga</span>
+          </div>
+        </button>
+        <button class="cc-medallion" data-cc-role="3" type="button">
+          <span class="cc-med-crest role-ami">A</span>
+          <div class="cc-med-text">
+            <strong>Ami</strong>
+            <span>Clériga · Mestre dos Mares</span>
+          </div>
+        </button>
+      </div>
+      <p id="cc-role-lore" class="cc-role-lore">Ágil e versátil nos sete mares, domina lâminas, armas de fogo e exploração.</p>
+    </aside>
+
+    <!-- Right Floating Appearance & Origin Chips -->
+    <aside class="cc-right-rail" aria-label="Aparência e Cidade Inicial">
+      <div class="cc-float-group">
+        <span class="cc-rail-kicker">APARÊNCIA</span>
+        <div class="cc-pill-stepper">
+          <button id="cc-hair-prev" class="cc-arrow-mini" type="button" aria-label="Cabelo anterior">‹</button>
+          <div class="cc-pill-mid">
+            <small>Cabelo</small>
+            <strong id="cc-hair-label">Padrão</strong>
+          </div>
+          <button id="cc-hair-next" class="cc-arrow-mini" type="button" aria-label="Próximo cabelo">›</button>
+        </div>
+        <div class="cc-pill-stepper">
+          <button id="cc-face-prev" class="cc-arrow-mini" type="button" aria-label="Rosto anterior">‹</button>
+          <div class="cc-pill-mid">
+            <small>Rosto</small>
+            <strong id="cc-face-label">Padrão</strong>
+          </div>
+          <button id="cc-face-next" class="cc-arrow-mini" type="button" aria-label="Próximo rosto">›</button>
         </div>
       </div>
-      <div class="cs-top-right">
-        <div class="cs-slots-pill" id="cc-slot-badge">Novo Pirata</div>
-      </div>
-    </header>
 
-    <div class="cs-stage-shell cc-stage-shell">
-      <div id="cc-stage-drag" class="cs-stage-zone cc-preview-zone" title="Arraste para girar o modelo 3D">
-        <div class="cc-rot-controls">
-          <button id="cc-btn-rot-left" class="cs-ico-btn" type="button" aria-label="Girar à esquerda">⟲</button>
-          <span class="cc-rot-label" id="cc-role-preview-tag">Lance</span>
-          <button id="cc-btn-rot-right" class="cs-ico-btn" type="button" aria-label="Girar à direita">⟳</button>
-        </div>
-      </div>
-
-      <aside class="cs-roster-panel cc-form-panel">
-        <div class="cc-scroll">
-          <div class="cc-section">
-            <label class="cc-label" for="cc-name-input">NOME DO PERSONAGEM</label>
-            <input id="cc-name-input" class="cc-input" type="text" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Ex: CapitaoJack (letras e números)" />
-            <div id="cc-name-hint" class="cc-hint">Use de 3 a 16 caracteres (apenas letras e números, sem espaços).</div>
-          </div>
-
-          <div class="cc-section">
-            <span class="cc-label">HERÓI BASE</span>
-            <div id="cc-role-grid" class="cc-role-grid">
-              <button class="cc-role-card active" data-cc-role="0" type="button">
-                <span class="cc-role-badge role-lance">L</span>
-                <div class="cc-role-info">
-                  <strong>Lance</strong>
-                  <span>Espadachim · Caçador · Explorador</span>
-                </div>
-              </button>
-              <button class="cc-role-card" data-cc-role="1" type="button">
-                <span class="cc-role-badge role-carsise">C</span>
-                <div class="cc-role-info">
-                  <strong>Carsise</strong>
-                  <span>Campeão · Guerreiro Pesado</span>
-                </div>
-              </button>
-              <button class="cc-role-card" data-cc-role="2" type="button">
-                <span class="cc-role-badge role-phyllis">P</span>
-                <div class="cc-role-info">
-                  <strong>Phyllis</strong>
-                  <span>Caçadora · Cruzada · Clériga · Mar</span>
-                </div>
-              </button>
-              <button class="cc-role-card" data-cc-role="3" type="button">
-                <span class="cc-role-badge role-ami">A</span>
-                <div class="cc-role-info">
-                  <strong>Ami</strong>
-                  <span>Clériga · Mestre dos Mares</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          <div class="cc-section">
-            <span class="cc-label">APARÊNCIA</span>
-            <div class="cc-appear-grid">
-              <div class="cc-stepper">
-                <span class="cc-step-title">Cabelo</span>
-                <div class="cc-step-ctrl">
-                  <button id="cc-hair-prev" class="cc-step-btn" type="button" aria-label="Cabelo anterior">‹</button>
-                  <span id="cc-hair-label" class="cc-step-val">Padrão</span>
-                  <button id="cc-hair-next" class="cc-step-btn" type="button" aria-label="Próximo cabelo">›</button>
-                </div>
-              </div>
-              <div class="cc-stepper">
-                <span class="cc-step-title">Rosto</span>
-                <div class="cc-step-ctrl">
-                  <button id="cc-face-prev" class="cc-step-btn" type="button" aria-label="Rosto anterior">‹</button>
-                  <span id="cc-face-label" class="cc-step-val">Padrão</span>
-                  <button id="cc-face-next" class="cc-step-btn" type="button" aria-label="Próximo rosto">›</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="cc-section">
-            <span class="cc-label">CIDADE INICIAL</span>
-            <div id="cc-city-grid" class="cc-city-grid">
-              <button class="cc-city-btn active" data-cc-city="0" type="button">
-                <strong>Argent City</strong>
-                <span>Porto Central</span>
-              </button>
-              <button class="cc-city-btn" data-cc-city="1" type="button">
-                <strong>Shaitan City</strong>
-                <span>Deserto Mágico</span>
-              </button>
-              <button class="cc-city-btn" data-cc-city="2" type="button">
-                <strong>Icicle Castle</strong>
-                <span>Terras Geladas</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="cc-footer">
-          <button id="cc-btn-cancel" class="cs-pill-btn" type="button">Cancelar</button>
-          <button id="cc-btn-submit" class="cs-cta-primary cc-submit-btn" type="button">
-            <span>CRIAR PERSONAGEM</span>
+      <div class="cc-float-group">
+        <span class="cc-rail-kicker">PORTO DE ORIGEM</span>
+        <div id="cc-city-grid" class="cc-origin-list">
+          <button class="cc-origin-chip active" data-cc-city="0" type="button">
+            <span class="cc-origin-dot dot-argent"></span>
+            <div><strong>Argent City</strong><span>Porto Central</span></div>
+          </button>
+          <button class="cc-origin-chip" data-cc-city="1" type="button">
+            <span class="cc-origin-dot dot-shaitan"></span>
+            <div><strong>Shaitan City</strong><span>Oásis Arcano</span></div>
+          </button>
+          <button class="cc-origin-chip" data-cc-city="2" type="button">
+            <span class="cc-origin-dot dot-icicle"></span>
+            <div><strong>Icicle Castle</strong><span>Cidadela Gélida</span></div>
           </button>
         </div>
-      </aside>
+      </div>
+    </aside>
+
+    <!-- Bottom-Center Cinematic Name & Forge Bar -->
+    <div class="cs-cinematic-bottom cc-bottom-forge">
+      <div class="cc-forge-row">
+        <input id="cc-name-input" class="cc-forge-input" type="text" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Digite o nome do seu pirata..." />
+        <button id="cc-btn-submit" class="cs-gold-cta cc-forge-cta" type="button">
+          <span>FORJAR PIRATA</span>
+        </button>
+      </div>
+      <div id="cc-name-hint" class="cc-forge-hint">3 a 16 letras ou números, sem espaços</div>
     </div>
   </div>
 
@@ -1418,6 +1383,6 @@
     </main>
   </div>
 
-  <script type="module" src="./runner.js?v=20261211o"></script>
+  <script type="module" src="./runner.js?v=20261211p"></script>
 </body>
 </html>

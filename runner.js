@@ -302,21 +302,14 @@ const dom = {
   csStageDrag: document.getElementById('cs-stage-drag'),
   csSelName: document.getElementById('cs-sel-name'),
   csSelMeta: document.getElementById('cs-sel-meta'),
-  csBtnRotLeft: document.getElementById('cs-btn-rot-left'),
-  csBtnRotRight: document.getElementById('cs-btn-rot-right'),
+  csCinematicActions: document.getElementById('cs-cinematic-actions'),
   csBtnEnter: document.getElementById('cs-btn-enter'),
   csBtnDelete: document.getElementById('cs-btn-delete'),
-  csBtnNewTop: document.getElementById('cs-btn-new-top'),
-  csBtnPrevPage: document.getElementById('cs-btn-prev-page'),
-  csBtnNextPage: document.getElementById('cs-btn-next-page'),
   cs3dPedestals: document.getElementById('cs-3d-pedestals'),
-  csPagePills: document.getElementById('cs-page-pills'),
   ccBtnBack: document.getElementById('cc-btn-back'),
   ccSlotBadge: document.getElementById('cc-slot-badge'),
   ccStageDrag: document.getElementById('cc-stage-drag'),
-  ccBtnRotLeft: document.getElementById('cc-btn-rot-left'),
-  ccBtnRotRight: document.getElementById('cc-btn-rot-right'),
-  ccRolePreviewTag: document.getElementById('cc-role-preview-tag'),
+  ccRoleLore: document.getElementById('cc-role-lore'),
   ccNameInput: document.getElementById('cc-name-input'),
   ccNameHint: document.getElementById('cc-name-hint'),
   ccRoleGrid: document.getElementById('cc-role-grid'),
@@ -327,7 +320,6 @@ const dom = {
   ccFaceLabel: document.getElementById('cc-face-label'),
   ccFaceNext: document.getElementById('cc-face-next'),
   ccCityGrid: document.getElementById('cc-city-grid'),
-  ccBtnCancel: document.getElementById('cc-btn-cancel'),
   ccBtnSubmit: document.getElementById('cc-btn-submit'),
   csSlotModal: document.getElementById('cs-slot-modal'),
   csSlotModalTitle: document.getElementById('cs-slot-modal-title'),
@@ -7561,10 +7553,10 @@ function renderModernSysModal(m) {
 // Modern Character Select & Character Creation Controller (PC + Mobile)
 // ============================================================================
 const CHAR_ROLE_META = [
-  { id: 0, name: 'Lance',   desc: 'Espadachim · Caçador · Explorador', letter: 'L' },
-  { id: 1, name: 'Carsise', desc: 'Campeão · Guerreiro Pesado',        letter: 'C' },
-  { id: 2, name: 'Phyllis', desc: 'Caçadora · Cruzada · Clériga · Mar', letter: 'P' },
-  { id: 3, name: 'Ami',     desc: 'Clériga · Mestre dos Mares',        letter: 'A' },
+  { id: 0, name: 'Lance',   desc: 'Espadachim · Caçador · Explorador', letter: 'L', lore: 'Ágil e versátil nos sete mares, domina lâminas duplas, mosquetes e exploração naval.' },
+  { id: 1, name: 'Carsise', desc: 'Campeão · Vanguarda Pesada',        letter: 'C', lore: 'Colosso invencível de espada larga, forjado para segurar a linha de frente.' },
+  { id: 2, name: 'Phyllis', desc: 'Caçadora · Cruzada · Clériga',      letter: 'P', lore: 'Veloz e letal, combina precisão mortal com magias sagradas e domínio marítimo.' },
+  { id: 3, name: 'Ami',     desc: 'Clériga · Mestre dos Mares',        letter: 'A', lore: 'Guardiã mística das marés, mestre em selos arcanos, cura e tempestades.' },
 ];
 
 let lastCharSelectSig = '';
@@ -7637,13 +7629,10 @@ function renderModernCharSelect(data) {
   const totalSlots = Math.max(3, Math.min(9, Number(data.totalSlots || 9)));
   const unlockedSlots = Math.max(1, Math.min(totalSlots, Number(data.unlockedSlots || 3)));
   const lockedSlots = Math.max(0, totalSlots - unlockedSlots);
-  const curPage = Math.max(0, Number(data.page || 0));
-  const maxPage = Math.max(1, Number(data.maxPage || Math.ceil(totalSlots / 3)));
   const selIdx = Number(data.selectedIndex);
   const selChar = chars.find((c) => c.index === selIdx) || null;
-  const canCreate = chars.length < unlockedSlots;
 
-  // Header account badge (OAuth Discord / Google)
+  // Minimal floating top-right OAuth badge & slot pill
   const acctName = state.accountMeta?.displayName || state.user?.name || window.__TOP_AUTOLOGIN__?.username || 'Pirata';
   const provider = (state.accountMeta?.provider || state.user?.provider || '').toLowerCase();
   if (dom.csAccountName) dom.csAccountName.textContent = acctName;
@@ -7652,106 +7641,59 @@ function renderModernCharSelect(data) {
     dom.csProviderDot.classList.toggle('is-google', provider === 'google');
   }
   if (dom.csSlotsPill) {
-    dom.csSlotsPill.textContent = `${chars.length} / ${unlockedSlots} ativos · ${lockedSlots} bloqueados`;
-  }
-  if (dom.csBtnNewTop) {
-    dom.csBtnNewTop.disabled = !canCreate;
-    dom.csBtnNewTop.title = canCreate ? 'Criar novo personagem' : 'Todos os slots desbloqueados estão ocupados';
-  }
-  if (dom.csBtnPrevPage) dom.csBtnPrevPage.disabled = curPage <= 0;
-  if (dom.csBtnNextPage) dom.csBtnNextPage.disabled = curPage >= maxPage - 1;
-
-  // Page switcher pills in bottom dock (Slots 1-3, 4-6, 7-9)
-  if (dom.csPagePills) {
-    const pills = [];
-    for (let p = 0; p < maxPage; p++) {
-      const sStart = p * 3 + 1;
-      const sEnd = Math.min(totalSlots, sStart + 2);
-      const allLocked = (sStart - 1) >= unlockedSlots;
-      const someLocked = !allLocked && sEnd > unlockedSlots;
-      const lockIcon = allLocked || someLocked
-        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
-        : '';
-      pills.push(`
-        <button class="cs-page-pill ${p === curPage ? 'active' : ''}" data-cs-page="${p}" type="button" role="tab" aria-selected="${p === curPage ? 'true' : 'false'}">
-          <span>Slots ${sStart}–${sEnd}</span>${lockIcon}
-        </button>
-      `);
-    }
-    dom.csPagePills.innerHTML = pills.join('');
-    dom.csPagePills.querySelectorAll('[data-cs-page]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = Number(btn.getAttribute('data-cs-page'));
-        state.wasmApi?.charSelectSetPage?.(target);
-        lastCharSelectSig = '';
-      });
-    });
+    dom.csSlotsPill.textContent = `${chars.length} / ${unlockedSlots} · ${lockedSlots} bloqueados`;
   }
 
-  // Bottom selected hero dock
+  // Minimalist Cinematic Bottom Vignette Bar (NO redundant +Criar, NO rotate buttons!)
   if (selChar) {
     if (dom.csSelName) dom.csSelName.textContent = selChar.name;
     if (dom.csSelMeta) dom.csSelMeta.textContent = formatRoleJobLabel(selChar);
-    if (dom.csBtnEnter) {
-      dom.csBtnEnter.disabled = false;
-      const span = dom.csBtnEnter.querySelector('span');
-      if (span) span.textContent = 'ENTRAR NO MUNDO';
-    }
-    if (dom.csBtnDelete) dom.csBtnDelete.disabled = false;
+    dom.csCinematicActions?.classList.remove('hidden');
   } else if (chars.length === 0) {
-    if (dom.csSelName) dom.csSelName.textContent = 'Nenhum Personagem Criado';
-    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um Slot Livre no palco 3D para forjar seu primeiro pirata';
-    if (dom.csBtnEnter) {
-      dom.csBtnEnter.disabled = false;
-      const span = dom.csBtnEnter.querySelector('span');
-      if (span) span.textContent = 'CRIAR PRIMEIRO PIRATA';
-    }
-    if (dom.csBtnDelete) dom.csBtnDelete.disabled = true;
+    if (dom.csSelName) dom.csSelName.textContent = 'ARQUIPÉLAGO DX9';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Toque em um slot + no cais para criar seu primeiro pirata';
+    dom.csCinematicActions?.classList.add('hidden');
   } else {
-    if (dom.csSelName) dom.csSelName.textContent = 'Selecione um Personagem';
-    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um personagem 3D para selecioná-lo';
-    if (dom.csBtnEnter) dom.csBtnEnter.disabled = true;
-    if (dom.csBtnDelete) dom.csBtnDelete.disabled = true;
+    if (dom.csSelName) dom.csSelName.textContent = 'ESCOLHA SEU PIRATA';
+    if (dom.csSelMeta) dom.csSelMeta.textContent = 'Clique em um personagem no cais para trazê-lo ao centro';
+    dom.csCinematicActions?.classList.add('hidden');
   }
 
-  // Render the 3 native 3D pedestal anchors directly over the 3D scene!
+  // Render ALL 9 3D world-projected slot markers simultaneously on the pirate dock!
   if (!dom.cs3dPedestals) return;
   const pedestals = Array.isArray(data.pedestals) ? data.pedestals : [];
   const vis = getCanvasVisibleRect();
   const nodes = [];
   for (const ped of pedestals) {
     const px = vis.left + vis.width * Number(ped.x ?? 0.5);
-    const py = vis.top + vis.height * Number(ped.state === 'occupied' ? (ped.headY ?? 0.28) : (ped.y ?? 0.48));
     if (ped.state === 'occupied') {
       const isSel = Number(ped.charIndex) === selIdx;
+      // Selected center hero's title is displayed cleanly in the cinematic bottom bar (zero clutter above head!)
+      if (isSel) continue;
+      const py = vis.top + vis.height * Number(ped.headY ?? 0.34);
       nodes.push(`
-        <button class="cs-pedestal-anchor ${isSel ? 'is-selected' : ''}" data-cs-char="${ped.charIndex}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button">
-          <div class="cs-ped-plaque">
-            <span class="cs-ped-name">${escapeHtml(ped.name)}</span>
-            <span class="cs-ped-sub">${escapeHtml(formatRoleJobLabel(ped))}</span>
-          </div>
+        <button class="cs-spot-marker is-bg-char" data-cs-char="${ped.charIndex}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button" title="Selecionar ${escapeHtml(ped.name)}">
+          <span class="cs-nameplate-text">${escapeHtml(ped.name)}</span>
+          <span class="cs-nameplate-sub">Nv.${Number(ped.level || 1)} · ${escapeHtml(ped.job || 'Novato')}</span>
         </button>
       `);
     } else if (ped.state === 'free') {
+      const py = vis.top + vis.height * Number(ped.y ?? 0.54);
       nodes.push(`
-        <button class="cs-pedestal-anchor is-free" data-cs-create="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button">
-          <div class="cs-ped-free">
-            <span class="cs-ped-free-ico">+</span>
-            <span class="cs-ped-free-title">SLOT #${ped.slotNumber}</span>
-            <span class="cs-ped-free-sub">Criar Personagem</span>
-          </div>
+        <button class="cs-spot-marker is-free" data-cs-create="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button" title="Criar personagem no Slot #${ped.slotNumber}">
+          <span class="cs-free-orb">+</span>
+          <span class="cs-free-whisper">Criar</span>
         </button>
       `);
     } else {
+      // Locked 3D silhouette stands solidly in 3D! Only show a clean minimal padlock above head + click hitbox
+      const py = vis.top + vis.height * Number(ped.headY ?? 0.36);
       nodes.push(`
-        <button class="cs-pedestal-anchor is-locked" data-cs-locked="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button">
-          <div class="cs-ped-locked">
-            <span class="cs-ped-lock-ico" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </span>
-            <span class="cs-ped-lock-title">SLOT #${ped.slotNumber}</span>
-            <span class="cs-ped-lock-badge">LIBERAR NA LOJA</span>
-          </div>
+        <button class="cs-spot-marker is-locked" data-cs-locked="${ped.slotNumber}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" type="button" title="Slot #${ped.slotNumber} · Desbloquear na Loja">
+          <span class="cs-lock-pip" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <span class="cs-lock-whisper">Loja</span>
         </button>
       `);
     }
@@ -7793,13 +7735,13 @@ function renderModernCharCreate(data) {
   const c = data.create || {};
   const roleIdx = Math.max(0, Math.min(3, Number(c.roleIdx ?? 0)));
   const roleInfo = CHAR_ROLE_META[roleIdx] || CHAR_ROLE_META[0];
-  if (dom.ccRolePreviewTag) dom.ccRolePreviewTag.textContent = roleInfo.name;
+  if (dom.ccRoleLore) dom.ccRoleLore.textContent = roleInfo.lore || roleInfo.desc;
   if (dom.ccHairLabel) dom.ccHairLabel.textContent = c.hairName || `Estilo #${Number(c.hairIdx || 0)}`;
   if (dom.ccFaceLabel) dom.ccFaceLabel.textContent = c.faceName || `Rosto #${Number(c.faceIdx || 0)}`;
   if (dom.ccSlotBadge) {
     const unlocked = Number(data.unlockedSlots || 3);
     const total = Number(data.totalSlots || 9);
-    dom.ccSlotBadge.textContent = `Slots ${unlocked}/${total}`;
+    dom.ccSlotBadge.textContent = `${unlocked} / ${total} slots`;
   }
   dom.ccRoleGrid?.querySelectorAll('[data-cc-role]').forEach((btn) => {
     btn.classList.toggle('active', Number(btn.getAttribute('data-cc-role')) === roleIdx);
@@ -7889,46 +7831,9 @@ function wireModernCharSelectUi() {
     state.wasmApi?.charSelectExit?.();
   });
 
-  // Rotate & 3D Page Arrows on Character Select
-  dom.csBtnRotLeft?.addEventListener('click', () => state.wasmApi?.charSelectRotate?.(-25));
-  dom.csBtnRotRight?.addEventListener('click', () => state.wasmApi?.charSelectRotate?.(25));
-  dom.csBtnPrevPage?.addEventListener('click', () => {
-    const cur = Math.max(0, Number(csLatestData?.page || 0));
-    if (cur > 0) {
-      state.wasmApi?.charSelectSetPage?.(cur - 1);
-      lastCharSelectSig = '';
-    }
-  });
-  dom.csBtnNextPage?.addEventListener('click', () => {
-    const cur = Math.max(0, Number(csLatestData?.page || 0));
-    const maxP = Math.max(1, Number(csLatestData?.maxPage || 3));
-    if (cur < maxP - 1) {
-      state.wasmApi?.charSelectSetPage?.(cur + 1);
-      lastCharSelectSig = '';
-    }
-  });
-
-  // Primary Enter World / Create First Pirate CTA
+  // Primary Enter World CTA
   dom.csBtnEnter?.addEventListener('click', () => {
-    const chars = Array.isArray(csLatestData?.characters) ? csLatestData.characters : [];
-    if (chars.length === 0) {
-      state.wasmApi?.charSelectOpenCreate?.();
-      lastCharSelectSig = '';
-      return;
-    }
     state.wasmApi?.charSelectEnter?.();
-  });
-
-  // "+ Criar" quick button in roster header
-  dom.csBtnNewTop?.addEventListener('click', () => {
-    const unlocked = Number(csLatestData?.unlockedSlots || 3);
-    const total = Number(csLatestData?.totalSlots || 9);
-    const rc = state.wasmApi?.charSelectOpenCreate?.();
-    if (rc === -2) {
-      openLockedSlotModal(unlocked + 1, unlocked, total);
-    } else {
-      lastCharSelectSig = '';
-    }
   });
 
   // Delete Character flow (no PIN required!)
@@ -8027,16 +7932,13 @@ function wireModernCharSelectUi() {
     }
   }, false);
 
-  // Character Creation controls
+  // Character Creation controls (drag-to-rotate directly on 3D hero, zero rotate buttons!)
   const cancelCreate = () => {
     ccSubmitting = false;
     state.wasmApi?.charCreateCancel?.();
     lastCharSelectSig = '';
   };
   dom.ccBtnBack?.addEventListener('click', cancelCreate);
-  dom.ccBtnCancel?.addEventListener('click', cancelCreate);
-  dom.ccBtnRotLeft?.addEventListener('click', () => state.wasmApi?.charCreateRotate?.(-1));
-  dom.ccBtnRotRight?.addEventListener('click', () => state.wasmApi?.charCreateRotate?.(1));
   dom.ccHairPrev?.addEventListener('click', () => { state.wasmApi?.charCreateHair?.(-1); lastCharSelectSig = ''; });
   dom.ccHairNext?.addEventListener('click', () => { state.wasmApi?.charCreateHair?.(1); lastCharSelectSig = ''; });
   dom.ccFacePrev?.addEventListener('click', () => { state.wasmApi?.charCreateFace?.(-1); lastCharSelectSig = ''; });
